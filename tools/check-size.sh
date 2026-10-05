@@ -15,7 +15,7 @@ if [ -f "$BASELINE" ]; then
 	while read -r count path; do
 		[ -z "${count:-}" ] || [[ "$count" == \#* ]] && continue
 		allowed["$path"]=$count
-	done < <(tr -d $'' <"$BASELINE") # the baseline may have CRLF endings after a checkout
+	done < <(sed 's/\r$//' "$BASELINE") # the baseline may have CRLF endings after a checkout
 fi
 
 while read -r lines path; do
