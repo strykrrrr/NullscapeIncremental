@@ -35,7 +35,9 @@ local PartyMath = require(Shared.PartyMath)
 local AltarLogic = require(Shared.AltarLogic)
 local WardenLogic = require(Shared.WardenLogic)
 local TileCrumble = require(script.Parent.TileCrumble)
+local UnlockAnnouncer = require(script.Parent.UnlockAnnouncer)
 local PlotBuilder = require(script.Parent.PlotBuilder)
+local PartUtil = require(script.Parent.PartUtil)
 local PropBuilder = require(script.Parent.PropBuilder)
 local TrialService = require(script.Parent.TrialService)
 local TrialMath = require(Shared.TrialMath)
@@ -143,29 +145,6 @@ local function rt(player: Player): Runtime
 		runtimes[player] = r
 	end
 	return r
-end
-
--- Unlock messages already shown to each player (one line the first time a feature can appear on their plot).
-local announced: { [Player]: { [number]: boolean } } = {}
-
-local function announceUnlocks(state: PlotState)
-	local host = state.Player
-	if TrialMath.IsActive(DataService.GetProfile(host).Data) then
-		return -- trial runs replay low Depths; their unlocks were already shown on the real run
-	end
-	local shown = announced[host]
-	if not shown then
-		shown = {}
-		announced[host] = shown
-	end
-	for _, unlock in Config.UnlockMessages do
-		if unlock.Depth == state.Round.Depth and not shown[unlock.Depth] then
-			shown[unlock.Depth] = true
-			for member in state.Members do
-				StateSync:FireClient(member, "Toast", unlock.Text)
-			end
-		end
-	end
 end
 
 -- plots[player] is the state the player is currently playing on: their own plot, or the host's while in a party.
@@ -431,7 +410,7 @@ local function beginRound(state: PlotState)
 		end
 	end
 	state.RoundStart = os.clock()
-	announceUnlocks(state)
+	UnlockAnnouncer.Announce(state.Player, state.Members, state.Round.Depth)
 	for member in state.Members do
 		StateSync:FireClient(member, "RoundIntro", {
 			Depth = state.Round.Depth,
@@ -535,9 +514,12 @@ local function raiseBeacon(state: PlotState)
 	column.Transparency = cfg.ColumnTransparency
 	column.Size = Vector3.new(cfg.ColumnWidth, 1, cfg.ColumnWidth)
 	column.Position = hub
-	-- The beacon waits lowered inside the hub; its decoration is welded to the main Part, so one tween raises it all.
+	-- The beacon waits lowered inside the hub; every part of it is tweened up by the same amount (they are anchored, not welded).
 	local info = TweenInfo.new(cfg.RiseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(beacon, info, { Position = beacon:GetAttribute("FinalPosition") :: Vector3 }):Play()
+	local lift = (beacon:GetAttribute("FinalPosition") :: Vector3) - beacon.Position
+	for _, part in PartUtil.PartsOf(beacon) do
+		TweenService:Create(part, info, { Position = part.Position + lift }):Play()
+	end
 	TweenService:Create(column, info, {
 		Size = Vector3.new(cfg.ColumnWidth, cfg.ColumnHeight, cfg.ColumnWidth),
 		Position = hub + Vector3.new(0, cfg.ColumnHeight / 2, 0),
@@ -1185,7 +1167,7 @@ end
 local function onPlayerRemoving(player: Player)
 	local state = ownPlots[player]
 	runtimes[player] = nil
-	announced[player] = nil
+	UnlockAnnouncer.Forget(player)
 	if not state then
 		return
 	end

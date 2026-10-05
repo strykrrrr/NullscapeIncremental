@@ -170,6 +170,9 @@ function CFrame.Angles(x, y, z)
 	return cf
 end
 -- Rotation is not modelled by the mock: only the position survives.
+function CFrame.ToObjectSpace(self, other)
+	return CFrame.new(other.Position - self.Position) -- rotation is not modelled
+end
 function CFrame.fromMatrix(position)
 	return CFrame.new(position)
 end

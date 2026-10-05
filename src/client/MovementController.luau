@@ -47,7 +47,7 @@ local stepConnection: RBXScriptConnection? = nil
 MovementController.AbilitySpeedMult = 1 -- e.g. Runner sprint x2
 
 -- What the pose and effects controllers read each frame.
-MovementController.Snapshot = { Speed = 0, VY = 0, Grounded = true, Sliding = false, Top = Config.Movement.MaxSpeed }
+MovementController.Snapshot = { Speed = 0, VY = 0, Grounded = true, Sliding = false, Top = Config.Movement.MaxSpeed, Yaw = 0 }
 
 -- "ready", "sliding" or the seconds of cooldown left (for the HUD).
 function MovementController.GetSlideStatus(): (string, number)
@@ -282,6 +282,7 @@ local function bind(character: Model)
 		root.CFrame = CFrame.new(state.X, state.Y, state.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(lean, 0, 0)
 		local snap = MovementController.Snapshot
 		snap.Speed, snap.VY, snap.Grounded, snap.Sliding, snap.Top = speed, state.VY, state.Grounded, sliding, top
+		snap.Yaw = yaw
 		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
 		if sliding and now - lastSlideFx > 0.04 then
 			lastSlideFx = now

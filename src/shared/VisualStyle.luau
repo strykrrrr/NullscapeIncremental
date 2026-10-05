@@ -76,20 +76,20 @@ VisualStyle.Materials = {
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Ambient = Color3.fromRGB(96, 108, 148), -- raised so the play area and the player read; the void stays dark through the atmosphere
+	Ambient = Color3.fromRGB(110, 124, 168), -- raised so the play area and the player read; the void stays dark through the atmosphere
 	OutdoorAmbient = Color3.fromRGB(150, 166, 214),
-	Brightness = 2.6,
+	Brightness = 3,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
 	ClockTime = 0,
-	Atmosphere = { Density = 0.35, Offset = 0.1, Haze = 1.5, Glare = 0 },
+	Atmosphere = { Density = 0.38, Offset = 0.2, Haze = 1.8, Glare = 0 },
 	Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
 	ColorCorrection = { Contrast = 0.08, Saturation = 0.05 },
 }
 
 -- Depth bands change only the void and fog colours, never meaning colours.
 VisualStyle.DepthBands = {
-	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("1E2A44"), Void = Color3.fromHex("0E1424") },
+	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("1E2A44"), Void = Color3.fromHex("141B30") },
 	{ MinDepth = 25, Name = "Tide", Fog = Color3.fromHex("1C3B44"), Void = Color3.fromHex("0C1E22") },
 	{ MinDepth = 50, Name = "Dusk", Fog = Color3.fromHex("33294A"), Void = Color3.fromHex("161226") },
 	{ MinDepth = 75, Name = "Ash", Fog = Color3.fromHex("3A3A40"), Void = Color3.fromHex("18181C") },

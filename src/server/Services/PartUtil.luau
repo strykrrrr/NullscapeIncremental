@@ -1,4 +1,8 @@
--- PartUtil: the two small helpers every model builder needs (PlotBuilder, PropBuilder).
+-- PartUtil: the small helpers every model builder needs (PlotBuilder, PropBuilder, EnemyService).
+--
+-- Two ways to attach decoration to a main Part. Attach WELDS it (unanchored): right for things that fall under physics,
+-- like tiles. Fixture ANCHORS it as a child: right for anything a script moves, because Roblox does not reliably drag welded
+-- parts along when an anchored part is moved by script. Move such props with MoveTo (and tween them with PartsOf).
 
 local PartUtil = {}
 
@@ -27,6 +31,32 @@ function PartUtil.Attach(host: Part, decor: Part, collide: boolean)
 	weld.Part0, weld.Part1 = host, decor
 	weld.Parent = decor
 	decor.Parent = host
+end
+
+-- Decoration for a prop that scripts move: anchored, a child of `host` (so destroying the host destroys it), no weld.
+function PartUtil.Fixture(host: Part, decor: Part)
+	decor.Anchored = true
+	decor.CanCollide, decor.CanQuery, decor.CanTouch, decor.CastShadow = false, false, false, false
+	decor.Parent = host
+end
+
+-- `host` and every part under it.
+function PartUtil.PartsOf(host: Part): { BasePart }
+	local parts: { BasePart } = { host }
+	for _, descendant in host:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			table.insert(parts, descendant)
+		end
+	end
+	return parts
+end
+
+-- Moves a prop made of anchored parts: `host` goes to `position` and every part under it shifts by the same amount.
+function PartUtil.MoveTo(host: Part, position: Vector3)
+	local delta = position - host.Position
+	for _, part in PartUtil.PartsOf(host) do
+		part.Position += delta
+	end
 end
 
 return PartUtil

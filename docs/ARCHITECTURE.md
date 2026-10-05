@@ -75,9 +75,12 @@ bank:     player touches the beacon (TickTriggers reads positions) -> bank -> pa
 | `PartyService` | Party invites and membership, private servers | Data, Economy | Main (wires PlotService handlers) |
 | `DailyService`, `BadgeService`, `LeaderboardService`, `EventService`, `PassService` | Daily reward and quests, badges, leaderstats/OrderedDataStore, server-wide events, gamepass multipliers | Data, Economy | PlotService |
 | `EnvironmentService` | Template cleanup, lighting, sky, void debris | Config, VisualStyle | Main |
-| `PlotBuilder` | Turns a TileGen plot into Parts (slabs, slopes, stairs, pillars, hub emblem) | Config, VisualStyle | PlotService |
+| `PlotBuilder` | Turns a TileGen plot into Parts (bevelled slabs, slopes, stairs, launchers, pillars, hub emblem) | Config, VisualStyle, PartUtil | PlotService |
+| `PropBuilder` | The 3D props that are not tiles: gifts, beacon, altars, mines, Echo, Warden | Config, VisualStyle, PartUtil | PlotService, EnemyService |
+| `PartUtil` | Part helpers: anchored `Fixture` for script-moved props, welded `Attach` for falling tiles, `MoveTo`, `PartsOf` | - | PlotBuilder, PropBuilder, EnemyService, PlotService |
+| `UnlockAnnouncer` | The one-line message the first time a feature unlocks | Config, TrialMath, DataService | PlotService |
 | `TileCrumble` | The only way a tile breaks: warn, then drop | Config | PlotService, EnemyService |
-| `EnemyService` | Plot hazards as server parts driven by `EnemyLogic` state machines | Data, EnemyLogic, TileCrumble | PlotService |
+| `EnemyService` | Plot hazards as hitboxes (sprite enemies) and small 3D models (Mine, Echo), driven by `EnemyLogic` state machines; publishes a `State` attribute | Data, EnemyLogic, TileCrumble | PlotService |
 | `SpriteService` | Gift Sprites (idle collectors) | Config, EnemyLogic | PlotService |
 | `PlotService` | **Everything about a plot at runtime** (see "Oversized modules") | ~30 modules | Main |
 | `DebugService` | Studio-only playtest commands (`RunService:IsStudio()` guard) | Data, Economy, Offer | Main |
@@ -94,7 +97,8 @@ Services never require `PlotService`; it injects handlers into them (`SetHitHand
 | `PoseController` | Drives R15 joints from `PoseMath`; disables Roblox animations. |
 | `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). |
 | `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |
-| `FeedbackController` | Juice: gift bob, pickup pops, tile warnings, death screen, surge meter. |
+| `FeedbackController` | Juice: gift bob and prism cycle, pickup pops, tile warnings, death screen, surge meter. |
+| `EnemySprites`, `SpriteSheet` | Billboard sprite enemies: in-engine placeholder sheets from `SpriteShapes`, flipbook at 8-12 fps, telegraph glow and cue. |
 | `EnvironmentController` | Depth-band fog and void tint. |
 | `PlotLocator`, `ArrowGuide`, `UIScaler` | Which plot am I on, gift arrow, viewport scaling and safe insets. |
 

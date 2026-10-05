@@ -42,8 +42,8 @@ World.Environment = {
 	DebrisMinSize = 10,
 	DebrisMaxSize = 70,
 	BandTweenSeconds = 2.5,
-	PlayerLightRange = 38, -- a subtle light that follows the player, so the character reads against the void
-	PlayerLightBrightness = 1.1,
+	PlayerLightRange = 26, -- a subtle light that follows the player, so the character reads against the void
+	PlayerLightBrightness = 2.2,
 }
 
 -- The beacon waits hidden inside the spawn hub. When the quota fills the collapse starts and it rises with a light

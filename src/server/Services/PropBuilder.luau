@@ -1,6 +1,7 @@
 -- PropBuilder: the 3D props that are not tiles, built to the style guide (sizes in Config.Props / Config.Beacon, colours and
 -- materials from VisualStyle). Every prop has one main Part (what the game moves, names and attaches attributes to) and welded,
--- non-colliding decoration, so moving or destroying the main Part moves or destroys the whole prop.
+-- anchored, non-colliding decoration as children, so destroying the main Part destroys the whole prop and PartUtil.MoveTo
+-- (or tweening PartUtil.PartsOf) moves it.
 --   Gift       rounded cube, ribbon girdle, oversized bow (golden: metal, ember knot, small light)
 --   Beacon     tapered pillar, metal collar, glass lantern with an ember core (also the plum-cored False Beacon decoy)
 --   Altar      stacked stone with a hovering gem
@@ -18,12 +19,12 @@ local PartUtil = require(script.Parent.PartUtil)
 local PropBuilder = {}
 
 local Palette, Materials = VisualStyle.Palette, VisualStyle.Materials
-local newPart, attach = PartUtil.New, PartUtil.Attach
+local newPart = PartUtil.New
 
--- Decoration welded to `host`, at `offset` from the host's own CFrame.
+-- Decoration under `host`, at `offset` from the host's own CFrame.
 local function decor(host: Part, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material): Part
 	local part = newPart(name, size, host.CFrame * offset, color, material, nil)
-	attach(host, part, false)
+	PartUtil.Fixture(host, part)
 	return part
 end
 

@@ -696,7 +696,10 @@ do
 		step(0.03)
 		maxHip = math.max(maxHip, math.abs(joint("RightHip")[1]))
 	end
-	assert(maxHip > 0.25, "running should swing the legs, max hip angle " .. maxHip)
+	-- Legs glide: a small mirrored sway (8 degrees), never a big stride; the torso leans forward and the head cancels it.
+	assert(maxHip > 0.1 and maxHip < 0.16, "running should sway the legs a little, max hip angle " .. maxHip)
+	assert(joint("Waist")[1] < -0.45, "running should lean the torso forward, waist " .. joint("Waist")[1])
+	assert(math.abs(joint("Waist")[1] + joint("Neck")[1]) < 0.01, "the head should cancel the torso lean")
 	humanoid.MoveDirection = Vector3.zero
 	step(0.6)
 	assert(math.abs(joint("RightHip")[1]) < 0.15, "legs should settle when standing still")

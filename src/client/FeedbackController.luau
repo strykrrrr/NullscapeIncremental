@@ -34,6 +34,7 @@ local surgeLabel: TextLabel
 type Anim = { Kind: string, Part: Part, Age: number, Life: number, From: Vector3?, Label: TextLabel? }
 local anims: { Anim } = {}
 local giftBase: { [Instance]: Vector3 } = {}
+local giftParts: { [Instance]: { { Part: BasePart, Offset: CFrame } } } = {} -- a gift's other parts, relative to its body
 
 local function fmt(value): string
 	return Formatter.format(value, ClientState.Settings.NumberFormat)
@@ -246,9 +247,22 @@ local function animateGifts(dt: number)
 			if not base then
 				base = child.Position
 				giftBase[child] = base
+				-- The ribbon and bow are anchored children, so they are moved along with the body each frame.
+				local rest = child.CFrame
+				local others = {}
+				for _, descendant in child:GetDescendants() do
+					if descendant:IsA("BasePart") then
+						table.insert(others, { Part = descendant, Offset = rest:ToObjectSpace(descendant.CFrame) })
+					end
+				end
+				giftParts[child] = others
 			end
 			local bob = math.sin(t * gift.BobSpeed + id) * gift.BobAmplitude
-			child.CFrame = CFrame.new(base + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * gift.SpinSpeed + id, 0)
+			local placed = CFrame.new(base + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * gift.SpinSpeed + id, 0)
+			child.CFrame = placed
+			for _, other in giftParts[child] do
+				other.Part.CFrame = placed * other.Offset
+			end
 			if child:GetAttribute("Variant") == "Prism" then
 				-- The prism gift is the only rainbow object in the game, and the cycle stays on the gift itself.
 				child.Color = Color3.fromHSV((t * gift.PrismHueSpeed + id * 0.1) % 1, 0.35, 1)
@@ -259,6 +273,7 @@ local function animateGifts(dt: number)
 	for part in giftBase do
 		if not part.Parent then
 			giftBase[part] = nil
+			giftParts[part] = nil
 		end
 	end
 	_ = dt

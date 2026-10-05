@@ -106,6 +106,36 @@ Config.Slide = {
 	StandHeight = 2.2, -- crouched root height (normal is 3)
 }
 
+-- Procedural animation (style guide "Animation language"): angles in degrees, times in seconds. The pose is evaluated in
+-- 12 fps steps for the stepped look, and eased only for BlendSeconds when the state changes (run to slide and so on).
+Config.Pose = {
+	StepsPerSecond = 12,
+	BlendSeconds = 0.1,
+	WalkSpeed = 7, -- studs/s that count as a walk (below it the lean scales down to standing)
+	LeanWalkDeg = 18, -- torso pitch forward at a walk...
+	LeanRunDeg = 40, -- ...and at top speed; the head counter-pitches to keep the eyes level
+	BreathDeg = 3, -- +/- torso breathing
+	BreathWalkSeconds = 0.9, -- breathing cycle at a walk...
+	BreathRunSeconds = 0.75, -- ...and at top speed
+	ArmBackWalkDeg = 50, -- arms swept back and out
+	ArmBackRunDeg = 80,
+	ArmOutWalkDeg = 18,
+	ArmOutRunDeg = 26,
+	ArmSwayDeg = 4,
+	LegSwayDeg = 8, -- legs stay close together: only a small mirrored sway
+	KneeBendDeg = 8,
+	TurnLeanDeg = 15, -- lean into a turn, at full turn rate
+	MaxTurnRate = 5, -- rad/s of heading change that counts as a full turn
+	IdleBreathDeg = 1.2,
+	SlideCrouchSeconds = 0.08, -- quick crouch...
+	SlideSnapSeconds = 0.16, -- ...then snap into the slide pose by here
+	SlideLeanBackDeg = 25,
+	SlideJitterDeg = 1.5, -- tiny jitter while holding the slide pose
+	SlideExitCrouchSeconds = 0.25, -- pop up through a crouch...
+	SlideExitSettleSeconds = 0.5, -- ...and settle into the walk lean by here
+	SlideExitExtraLeanDeg = 10,
+}
+
 -- Death: enemy KOs and falls cost TIME. You are out for a lockout that grows with deaths in a row, lose a slice of the
 -- round's progress while gathering, and come back dazed. Saved progress is never touched.
 Config.Death = {

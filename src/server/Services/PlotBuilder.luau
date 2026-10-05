@@ -284,7 +284,8 @@ local function buildPillar(piece, host: Part, origin: CFrame)
 	end
 end
 
--- The hub is larger and raised, with an emblem: a teal inlay ring around a gold diamond with a small ember core.
+-- The hub is larger and raised, with an emblem: a teal inlay ring around a stone diamond with a small ember core, the one warm
+-- element (rewards, not the hub, must be the brightest thing on screen).
 -- Anchored: the hub never falls, so nothing here needs welding.
 local function buildHubEmblem(piece, host: Part, origin: CFrame)
 	local inlay = 0.2
@@ -301,11 +302,11 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	end
 	local teal, paint = Palette.FrostTeal, VisualStyle.Materials.Painted
-	mark("EmblemNorth", Vector3.new(edge * 2, inlay, 1), 0, -edge, teal, paint)
-	mark("EmblemSouth", Vector3.new(edge * 2, inlay, 1), 0, edge, teal, paint)
-	mark("EmblemEast", Vector3.new(1, inlay, edge * 2), edge, 0, teal, paint)
-	mark("EmblemWest", Vector3.new(1, inlay, edge * 2), -edge, 0, teal, paint)
-	mark("EmblemDiamond", Vector3.new(9, inlay, 9), 0, 0, Palette.Gold, VisualStyle.Materials.Metal, math.rad(45))
+	mark("EmblemNorth", Vector3.new(edge * 2, inlay, 0.8), 0, -edge, teal, paint)
+	mark("EmblemSouth", Vector3.new(edge * 2, inlay, 0.8), 0, edge, teal, paint)
+	mark("EmblemEast", Vector3.new(0.8, inlay, edge * 2), edge, 0, teal, paint)
+	mark("EmblemWest", Vector3.new(0.8, inlay, edge * 2), -edge, 0, teal, paint)
+	mark("EmblemDiamond", Vector3.new(6, inlay, 6), 0, 0, Palette.StoneLight, VisualStyle.Materials.Metal, math.rad(45))
 	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.EmberCore, VisualStyle.Materials.Emissive, math.rad(45)) -- the one glowing element
 end
 

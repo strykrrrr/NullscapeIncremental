@@ -1,5 +1,5 @@
 # Oversized modules (> 600 lines) and the most lines each is allowed. This is a ratchet: it only goes down.
 # Proposed splits are in docs/ARCHITECTURE.md. Lower the number when you split a file; remove the line at <= 600.
-1528 src/server/Services/PlotService.luau
+1510 src/server/Services/PlotService.luau
 704 src/shared/TileGen.luau
 677 src/client/MenuController.luau

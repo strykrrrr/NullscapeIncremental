@@ -10,6 +10,7 @@ local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 local VisualStyle = require(Shared.VisualStyle)
 local DataService = require(script.Parent.DataService)
+local PartUtil = require(script.Parent.PartUtil)
 local PropBuilder = require(script.Parent.PropBuilder)
 local TileCrumble = require(script.Parent.TileCrumble)
 
@@ -233,7 +234,7 @@ local function step(state, runtime, dt: number)
 		if enemy.Id == "Wisp" then
 			local target = nearest(pos)
 			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed * speedMult, dt)
-			part.Position = Vector3.new(x, pos.Y, z)
+			PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
 			strikes = function(root)
 				local dx, dz = horizontal(part.Position, root.Position)
 				return EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
@@ -255,7 +256,7 @@ local function step(state, runtime, dt: number)
 			EnemyLogic.Record(rec, now, followed.Position.X, followed.Position.Z)
 			local x, z = EnemyLogic.Replay(rec, now)
 			if x and z then
-				part.Position = Vector3.new(x, pos.Y, z)
+				PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
 				strikes = function(root)
 					local dx, dz = horizontal(part.Position, root.Position)
 					return EnemyLogic.InRange(dx, dz, def.Radius)
@@ -277,7 +278,7 @@ local function step(state, runtime, dt: number)
 				end
 				enemy.Target = if best then standAt(best, enemy.Id) else nil
 			elseif changed == "Act" and enemy.Target then
-				part.Position = enemy.Target
+				PartUtil.MoveTo(part, enemy.Target)
 				-- Landing shockwave: only this frame counts.
 				strikes = function(root)
 					local sx, sz = horizontal(part.Position, root.Position)
@@ -293,7 +294,7 @@ local function step(state, runtime, dt: number)
 				-- Warning cue: glow where it will arrive, a little in front of where the player is heading.
 				local ahead = target.CFrame.LookVector * def.Lead
 				enemy.Target = Vector3.new(target.Position.X + ahead.X, pos.Y, target.Position.Z + ahead.Z)
-				part.Position = enemy.Target
+				PartUtil.MoveTo(part, enemy.Target)
 			elseif changed == "Act" then
 				strikes = function(root)
 					local sx, sz = horizontal(part.Position, root.Position)
@@ -354,7 +355,7 @@ local function step(state, runtime, dt: number)
 			-- Drifts toward the nearest player; tiles under its reach rot and fall after a short delay.
 			local target = nearest(pos)
 			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed, dt)
-			part.Position = Vector3.new(x, pos.Y, z)
+			PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
 			local rot = enemy.Rot :: { [Part]: number }
 			for _, tile in solidTiles(state) do
 				local tx, tz = horizontal(part.Position, tile.Position)
