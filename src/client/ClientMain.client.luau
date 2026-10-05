@@ -3,3 +3,5 @@ local Controllers = script.Parent
 
 require(Controllers:WaitForChild("ClientState")).Start()
 require(Controllers:WaitForChild("CollectController")).Start()
+require(Controllers:WaitForChild("UIController")).Start()
+require(Controllers:WaitForChild("MovementController")).Start()

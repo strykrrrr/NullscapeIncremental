@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local EconomyMath = require(Shared.EconomyMath)
+local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
 local TileGen = require(Shared.TileGen)
 local VisualStyle = require(Shared.VisualStyle)
@@ -41,6 +42,10 @@ type PlotState = {
 	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
 	NextGiftId: number,
 	Falling: boolean,
+	SpeedAllowance: number?, -- raised briefly by movement abilities (dash, sprint)
+	Meters: Momentum.State,
+	LastPos: Vector3?,
+	MetersSentAt: number,
 	Beacon: Part?,
 	CollapsePrompt: ProximityPrompt?,
 	BankPrompt: ProximityPrompt?,
@@ -231,6 +236,8 @@ local function onFall(state: PlotState)
 	end
 	state.Falling = true
 	-- Falling loses this collapse's Gold only, never Gifts.
+	Momentum.Reset(state.Meters)
+	Momentum.BreakCombo(state.Meters)
 	if state.Round.Phase == "Collapsing" then
 		state.PendingGold = BigNum.Zero
 		syncRound(state)
@@ -367,7 +374,10 @@ local function collect(player: Player, giftId)
 		end
 		state.PendingGold = BigNum.add(state.PendingGold, EconomyService.GoldenValue(player))
 	else
-		EconomyService.GrantGifts(player, 1, gift.Mult)
+		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
+		local combo = Momentum.Pickup(state.Meters, os.clock())
+		local skill = combo * Momentum.Multiplier(state.Meters)
+		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
 		RoundLogic.AddCollected(state.Round, 1)
 	end
 	refreshBeacon(state)
@@ -394,6 +404,9 @@ local function onProfileLoaded(player: Player)
 		GenerationId = 0,
 		NextGiftId = 1,
 		Falling = false,
+		Meters = Momentum.new(),
+		LastPos = nil,
+		MetersSentAt = 0,
 	}
 	plots[player] = state
 	beginRound(state)
@@ -413,6 +426,33 @@ local function onPlayerRemoving(player: Player)
 	plots[player] = nil
 	usedSlots[state.Slot] = nil
 	state.Model:Destroy()
+end
+
+-- Samples the player's horizontal speed from server-side positions (never client-reported).
+function PlotService.SampleMeters(state: PlotState, dt: number)
+	local root = state.Player.Character and state.Player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local m = Config.Movement
+	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
+	if state.LastPos and not state.Falling then
+		local speed = (pos - state.LastPos).Magnitude / dt
+		local possibleMax = m.MaxSpeed * m.IceSpeed
+		if not Momentum.CheckSpeed(state.Meters, speed, possibleMax * (state.SpeedAllowance or 1)) then
+			Momentum.Update(state.Meters, dt, speed, m.MaxSpeed)
+		end
+	end
+	state.LastPos = pos
+	local now = os.clock()
+	Momentum.Tick(state.Meters, now)
+	if now - state.MetersSentAt >= 0.2 then
+		state.MetersSentAt = now
+		StateSync:FireClient(state.Player, "Meters", {
+			Combo = state.Meters.Combo,
+			Momentum = math.floor(state.Meters.Value),
+		})
+	end
 end
 
 local started = false
@@ -464,6 +504,7 @@ function PlotService.Start()
 						end
 					end
 					refreshBeacon(state)
+					PlotService.SampleMeters(state, dt)
 					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 					if root and root.Position.Y < state.Origin.Position.Y + VOID_Y then
 						root.AssemblyLinearVelocity = Vector3.zero

@@ -53,6 +53,34 @@ Config.TileTypes = {
 	{ Id = "Gilded", UnlockDepth = 15, GiftMult = 1, GoldenChanceMult = 3 },
 }
 
+-- Movement tuning (design doc "Movement"). All starting values; keep every feel number here.
+Config.Movement = {
+	MaxSpeed = 20, -- studs/s
+	Accel = 60, -- studs/s^2
+	Friction = 8, -- decel = Friction * FrictionScale studs/s^2 when there is no input
+	FrictionScale = 4, -- placeholder conversion; tune for feel
+	TurnPenalty = 0.3, -- fraction of speed lost on a 90 degree turn
+	AirControl = 0.3,
+	IceFriction = 0.15, -- friction multiplier on ice
+	IceSpeed = 1.25,
+	IceMomentum = 2,
+	MomentumThreshold = 0.7, -- fraction of max speed needed to fill
+	MomentumFill = 25, -- per second
+	MomentumDrain = 60, -- per second
+	MomentumMax = 2, -- gift value multiplier at 100 Momentum (Ember/Shard nodes raise it)
+	SpeedCheat = 1.5, -- server flags speeds above this x the possible max
+	ComboWindow = 2, -- seconds between pickups
+	ComboStep = 0.02,
+	ComboCap = 3, -- value multiplier cap (combo 100)
+}
+
+-- Stances unlock at Depth 8: friction / turn penalty / Momentum gain multipliers.
+Config.Stances = {
+	Grip = { Friction = 2, Turn = 0.1 / 0.3, Momentum = 0.5 },
+	Balanced = { Friction = 1, Turn = 1, Momentum = 1 },
+	Slide = { Friction = 0.5, Turn = 0.45 / 0.3, Momentum = 1.5 },
+}
+
 Config.TileGen = {
 	TileSize = 16, -- studs
 	EmptyChance = 0.15, -- chance a non-spawn, non-beacon tile is void

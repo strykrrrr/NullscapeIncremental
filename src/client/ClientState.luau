@@ -12,6 +12,7 @@ local ClientState = {
 	Stats = {} :: { [string]: any },
 	Settings = {} :: { [string]: any },
 	GiftUpgrades = {} :: { [string]: number }, -- [upgradeId] = level
+	Meters = { Combo = 0, Momentum = 0 },
 	Round = nil :: { [string]: any }?, -- { Phase, Depth, Quota, Collected, PendingGold }
 }
 
@@ -21,6 +22,8 @@ ClientState.LoadedSignal = loadedEvent.Event
 ClientState.CurrencyChanged = currencyEvent.Event -- (name, BigNum)
 local upgradeEvent = Instance.new("BindableEvent")
 ClientState.UpgradeChanged = upgradeEvent.Event -- (upgradeId, level)
+local metersEvent = Instance.new("BindableEvent")
+ClientState.MetersChanged = metersEvent.Event -- ({ Combo, Momentum })
 local roundEvent = Instance.new("BindableEvent")
 ClientState.RoundChanged = roundEvent.Event -- (round table)
 
@@ -66,6 +69,13 @@ function handlers.Round(round)
 	end
 	ClientState.Round = round
 	roundEvent:Fire(round)
+end
+
+function handlers.Meters(meters)
+	if type(meters) == "table" then
+		ClientState.Meters = meters
+		metersEvent:Fire(meters)
+	end
 end
 
 local started = false
