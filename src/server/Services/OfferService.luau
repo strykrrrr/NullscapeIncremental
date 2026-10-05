@@ -26,6 +26,8 @@ local queued: { [Player]: { any } } = {}
 
 local function present(player: Player)
 	if pending[player] then
+		-- An offer is still open: send it again so a client that dismissed or missed it gets the cards back.
+		StateSync:FireClient(player, "Offer", pending[player])
 		return
 	end
 	local offer = table.remove(queued[player] or {}, 1)
@@ -33,6 +35,18 @@ local function present(player: Player)
 		pending[player] = offer
 		StateSync:FireClient(player, "Offer", offer)
 	end
+end
+
+-- The offer currently waiting for an answer, if any (for tests and the debug tools).
+function OfferService.GetPending(player: Player)
+	return pending[player]
+end
+
+-- Shows an offer to a player now (used by the Studio debug panel). Queues behind any offer already open.
+function OfferService.Present(player: Player, offer)
+	queued[player] = queued[player] or {}
+	table.insert(queued[player], offer)
+	present(player)
 end
 
 -- Called after a round banks into `depth`. Queues any offer that is now due.
@@ -119,6 +133,15 @@ function OfferService.Start()
 	end
 	started = true
 	ChooseOffer.OnServerEvent:Connect(resolve)
+	DataService.ClientReady:Connect(function(player)
+		local profile = DataService.GetProfile(player)
+		if profile then
+			StateSync:FireClient(player, "Hazards", { Curses = profile.Data.Curses, Enemies = profile.Data.Enemies })
+		end
+		if pending[player] then
+			StateSync:FireClient(player, "Offer", pending[player])
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		pending[player] = nil
 		queued[player] = nil

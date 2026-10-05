@@ -26,6 +26,16 @@ LUAU=/path/to/luau tools/run-tests.sh          # tests only
 LUAU=/path/to/luau tools/run-tests.sh --sim    # tests + economy pacing simulator
 ```
 
+The integration harness boots the real server and client scripts on a mock Roblox API and plays a bot through
+rounds, menus, prestige layers, offers and a Warden fight. It catches script errors and broken wiring (not feel):
+
+```bash
+LUAU=/path/to/luau tools/run-tests.sh --integration 600   # seconds of virtual play
+```
+
+In Studio, a **Debug** button (bottom-left) offers playtest shortcuts: force an enemy/curse/Greater Curse offer,
+jump Depth, give currency. It is disabled outside Studio.
+
 ## Status
 
 Phases 1–3 of the roadmap and most of Phases 4–5 are implemented; see `docs/Implementation Status.md` for the full

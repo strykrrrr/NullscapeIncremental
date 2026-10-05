@@ -254,6 +254,21 @@ end
 
 local started = false
 
+-- Tells the server every controller has connected its handlers, so it re-sends current state (anything fired before
+-- this may have been missed). Retries until the first snapshot lands.
+function ClientState.RequestSync()
+	local ready = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ClientReady") :: RemoteEvent
+	task.spawn(function()
+		for _ = 1, 10 do
+			ready:FireServer()
+			task.wait(2)
+			if ClientState.Loaded then
+				return
+			end
+		end
+	end)
+end
+
 function ClientState.Start()
 	if started then
 		return

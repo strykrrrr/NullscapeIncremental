@@ -19,3 +19,11 @@ cp tools/Simulator.luau "$OUT/tools/"
 if [ "${1:-}" = "--sim" ]; then
 	"$LUAU" "$OUT/tools/Simulator.luau"
 fi
+if [ "${1:-}" = "--integration" ]; then
+	# Boots the real server/client scripts on a mock Roblox API and plays a bot through rounds.
+	python3 tools/bundle.py . "$OUT/bundle.luau"
+	mkdir -p "$OUT/harness"
+	cp tools/harness/*.luau "$OUT/harness/"
+	cp tests/Integration.luau "$OUT/Integration.luau"
+	"$LUAU" "$OUT/Integration.luau" -a "${2:-600}"
+fi

@@ -2,9 +2,10 @@
 
 What is built in `src/`, mapped to the roadmap in the Game Design Plan. Last updated with the Phase 1–5 build.
 
-**Verification level.** Pure logic (`src/shared/*`) is covered by 100 Luau tests (`tools/run-tests.sh`).
-Everything that touches Roblox instances (`src/server/Services/*`, `src/client/*`) compiles and is lint-checked with
-`luau-analyze`, but **has not been run in Studio**. Expect tuning and bug-fixing on the first Rojo playtest.
+**Verification level.** Pure logic (`src/shared/*`) is covered by 100 Luau tests (`tools/run-tests.sh`). The
+Roblox-facing code (`src/server/Services/*`, `src/client/*`) also runs end to end against a mock Roblox API
+(`tools/run-tests.sh --integration`), which found real wiring bugs, but it cannot judge movement feel, physics or
+visuals, so **real Studio playtests are still the source of truth**.
 
 ## Phase 1 — Foundation: done
 BigNum + Formatter, string-stored currencies, session-locked saving with `Version` + migrations, multiplier pipeline

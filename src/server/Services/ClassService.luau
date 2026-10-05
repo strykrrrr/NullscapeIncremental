@@ -114,6 +114,7 @@ function ClassService.Start(onAbility: ((Player, any) -> ())?)
 		cooldowns[player] = nil
 	end)
 	DataService.ProfileLoaded:Connect(syncClasses)
+	DataService.ClientReady:Connect(syncClasses)
 
 	EquipClass.OnServerEvent:Connect(function(player, className)
 		if type(className) == "string" then

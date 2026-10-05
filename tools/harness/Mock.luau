@@ -1,0 +1,779 @@
+-- Mock: just enough of the Roblox API to run the real server and client scripts in the standalone Luau CLI.
+-- It is a smoke-test harness, not an emulator: no physics, no rendering. Anything the game calls that is not
+-- mocked here fails loudly (nil call), which is how missing APIs and real nil-index bugs get found.
+
+local Mock = {}
+
+-- ===== Virtual clock and scheduler =====
+
+local Sched = { time = 0, queue = {}, errors = {}, warnings = {} }
+Mock.Sched = Sched
+
+local function report(kind: string, message: string)
+	table.insert(Sched.errors, message)
+	print(string.format("  [%s @%.1fs] %s", kind, Sched.time, message))
+end
+
+local function resume(co: thread, ...)
+	local ok, err = coroutine.resume(co, ...)
+	if not ok then
+		report("SCRIPT ERROR", tostring(err) .. "\n" .. debug.traceback(co))
+	end
+end
+
+local task = {}
+
+function task.spawn(fn, ...)
+	local co = coroutine.create(fn)
+	resume(co, ...)
+	return co
+end
+task.defer = task.spawn
+
+function task.delay(seconds: number, fn, ...)
+	table.insert(Sched.queue, { at = Sched.time + (seconds or 0), fn = fn, args = table.pack(...) })
+end
+
+function task.wait(seconds: number?)
+	local co = coroutine.running()
+	local started = Sched.time
+	table.insert(Sched.queue, { at = Sched.time + (seconds or 0.03), co = co })
+	coroutine.yield()
+	return Sched.time - started
+end
+
+-- ===== Signals =====
+
+local Signal = {}
+Signal.__index = Signal
+
+function Signal.new()
+	return setmetatable({ handlers = {} }, Signal)
+end
+
+function Signal:Connect(fn)
+	local conn = { fn = fn, Connected = true }
+	function conn:Disconnect()
+		self.Connected = false
+	end
+	table.insert(self.handlers, conn)
+	return conn
+end
+
+function Signal:Once(fn)
+	local conn
+	conn = self:Connect(function(...)
+		conn:Disconnect()
+		fn(...)
+	end)
+	return conn
+end
+
+function Signal:Fire(...)
+	for _, conn in table.clone(self.handlers) do
+		if conn.Connected then
+			task.spawn(conn.fn, ...)
+		end
+	end
+end
+
+function Signal:Wait()
+	local co = coroutine.running()
+	self:Once(function(...)
+		resume(co, ...)
+	end)
+	return coroutine.yield()
+end
+
+-- ===== Datatypes =====
+
+local Vector3 = {}
+Vector3.__index = function(v, key)
+	if key == "Magnitude" then
+		return math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)
+	elseif key == "Unit" then
+		local m = math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)
+		return if m == 0 then v else Vector3.new(v.X / m, v.Y / m, v.Z / m)
+	elseif key == "Dot" then
+		return function(a, b)
+			return a.X * b.X + a.Y * b.Y + a.Z * b.Z
+		end
+	end
+	return rawget(Vector3, key)
+end
+Vector3.__add = function(a, b)
+	return Vector3.new(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
+end
+Vector3.__sub = function(a, b)
+	return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z)
+end
+Vector3.__mul = function(a, b)
+	if type(a) == "number" then
+		return Vector3.new(a * b.X, a * b.Y, a * b.Z)
+	elseif type(b) == "number" then
+		return Vector3.new(a.X * b, a.Y * b, a.Z * b)
+	end
+	return Vector3.new(a.X * b.X, a.Y * b.Y, a.Z * b.Z)
+end
+Vector3.__div = function(a, b)
+	return Vector3.new(a.X / b, a.Y / b, a.Z / b)
+end
+Vector3.__unm = function(a)
+	return Vector3.new(-a.X, -a.Y, -a.Z)
+end
+Vector3.__eq = function(a, b)
+	return a.X == b.X and a.Y == b.Y and a.Z == b.Z
+end
+Vector3.__tostring = function(v)
+	return string.format("(%.1f, %.1f, %.1f)", v.X, v.Y, v.Z)
+end
+function Vector3.new(x: number?, y: number?, z: number?)
+	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0, _type = "Vector3" }, Vector3)
+end
+Vector3.zero = Vector3.new(0, 0, 0)
+Vector3.xAxis = Vector3.new(1, 0, 0)
+Vector3.yAxis = Vector3.new(0, 1, 0)
+Vector3.zAxis = Vector3.new(0, 0, 1)
+
+local Vector2 = {}
+function Vector2.new(x: number?, y: number?)
+	return { X = x or 0, Y = y or 0, _type = "Vector2" }
+end
+Vector2.zero = Vector2.new(0, 0)
+
+local CFrame = {}
+CFrame.__index = function(c, key)
+	if key == "LookVector" then
+		return Vector3.new(0, 0, -1)
+	end
+	return rawget(CFrame, key)
+end
+CFrame.__mul = function(a, b)
+	if getmetatable(b) == CFrame then
+		return CFrame.new(a.Position + b.Position)
+	end
+	return a.Position + b -- CFrame * Vector3
+end
+CFrame.VectorToWorldSpace = function(_, v)
+	return v
+end
+function CFrame.new(x, y, z)
+	local pos
+	if type(x) == "table" then
+		pos = x
+	else
+		pos = Vector3.new(x or 0, y or 0, z or 0)
+	end
+	return setmetatable({ Position = pos, _type = "CFrame" }, CFrame)
+end
+
+local Color3 = {}
+function Color3.fromHex(hex: string)
+	return { _type = "Color3", hex = hex }
+end
+function Color3.fromRGB(r, g, b)
+	return { _type = "Color3", r = r, g = g, b = b }
+end
+function Color3.new(r, g, b)
+	return { _type = "Color3", r = r, g = g, b = b }
+end
+
+local UDim = { new = function(s, o) return { Scale = s, Offset = o } end }
+local UDim2 = {
+	new = function(xs, xo, ys, yo) return { X = UDim.new(xs, xo), Y = UDim.new(ys, yo) } end,
+	fromOffset = function(x, y) return { X = UDim.new(0, x), Y = UDim.new(0, y) } end,
+	fromScale = function(x, y) return { X = UDim.new(x, 0), Y = UDim.new(y, 0) } end,
+}
+
+-- Enum values are memoised so `humanoid.FloorMaterial == Enum.Material.Air` compares by identity.
+local Enum = setmetatable({}, {
+	__index = function(t, enumName)
+		local items = setmetatable({}, {
+			__index = function(items, itemName)
+				local value = { EnumType = enumName, Name = itemName, Value = 100 }
+				rawset(items, itemName, value)
+				return value
+			end,
+		})
+		rawset(t, enumName, items)
+		return items
+	end,
+})
+
+local Random = {}
+Random.__index = Random
+function Random.new(seed: number?)
+	return setmetatable({ state = ((seed or 1) * 2654435761 + 12345) % 4294967296 }, Random)
+end
+function Random:NextNumber(): number
+	self.state = (self.state * 1664525 + 1013904223) % 4294967296
+	return self.state / 4294967296
+end
+function Random:NextInteger(lo: number, hi: number): number
+	return lo + math.floor(self:NextNumber() * (hi - lo + 1))
+end
+
+-- ===== Instances =====
+
+local Instance = {}
+Instance.__index = function(self, key)
+	local method = rawget(Instance, key)
+	if method ~= nil then
+		return method
+	end
+	-- Event properties are created on first use.
+	if key == "Touched" or key == "Triggered" or key == "Activated" or key == "Event" or key == "OnServerEvent"
+		or key == "OnClientEvent" or key == "StateChanged" or key == "Changed" or key == "Died" or key == "CharacterAdded"
+		or key == "JumpRequest" or key == "PreSimulation" or key == "Heartbeat" or key == "ChildAdded" then
+		local signal = Signal.new()
+		rawset(self, key, signal)
+		return signal
+	end
+	-- `instance.ChildName` finds a child by name, like Roblox.
+	local children = rawget(self, "_children")
+	if children then
+		for _, child in children do
+			if child.Name == key then
+				return child
+			end
+		end
+	end
+	return nil
+end
+
+local function setParent(self, parent)
+	local old = rawget(self, "_parent")
+	if old then
+		local list = old._children
+		local at = table.find(list, self)
+		if at then
+			table.remove(list, at)
+		end
+	end
+	rawset(self, "_parent", parent)
+	if parent then
+		table.insert(parent._children, self)
+	end
+end
+
+Instance.__newindex = function(self, key, value)
+	if key == "Parent" then
+		setParent(self, value)
+	elseif key == "CFrame" then
+		rawset(self, "CFrame", value)
+		rawset(self, "Position", value.Position)
+	elseif key == "Position" then
+		rawset(self, "Position", value)
+		rawset(self, "CFrame", CFrame.new(value))
+	else
+		rawset(self, key, value)
+	end
+end
+
+local ROOT_KEYS = { Parent = true }
+local originalIndex = Instance.__index
+Instance.__index = function(self, key)
+	if key == "Parent" then
+		return rawget(self, "_parent")
+	end
+	return originalIndex(self, key)
+end
+
+local function newInstance(className: string)
+	local inst = setmetatable({
+		ClassName = className,
+		Name = className,
+		_children = {},
+		_attributes = {},
+	}, Instance)
+	if className == "Part" or className == "MeshPart" or className == "SpawnLocation" then
+		rawset(inst, "Position", Vector3.zero)
+		rawset(inst, "CFrame", CFrame.new(0, 0, 0))
+		rawset(inst, "Size", Vector3.new(1, 1, 1))
+		rawset(inst, "AssemblyLinearVelocity", Vector3.zero)
+		rawset(inst, "Anchored", false)
+	end
+	return inst
+end
+
+function Instance.new(className: string, parent)
+	local inst = newInstance(className)
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+function Instance:Destroy()
+	setParent(self, nil)
+	rawset(self, "_destroyed", true)
+	for _, child in table.clone(self._children) do
+		child:Destroy()
+	end
+end
+
+function Instance:ClearAllChildren()
+	for _, child in table.clone(self._children) do
+		child:Destroy()
+	end
+end
+
+function Instance:GetChildren()
+	return table.clone(self._children)
+end
+
+function Instance:GetDescendants()
+	local out = {}
+	local function walk(node)
+		for _, child in node._children do
+			table.insert(out, child)
+			walk(child)
+		end
+	end
+	walk(self)
+	return out
+end
+
+function Instance:FindFirstChild(name: string)
+	for _, child in self._children do
+		if child.Name == name then
+			return child
+		end
+	end
+	return nil
+end
+
+function Instance:FindFirstChildOfClass(className: string)
+	for _, child in self._children do
+		if child.ClassName == className then
+			return child
+		end
+	end
+	return nil
+end
+Instance.FindFirstChildWhichIsA = Instance.FindFirstChildOfClass
+
+-- Real WaitForChild yields until the child exists; poll the virtual clock for a few seconds, then give up loudly.
+function Instance:WaitForChild(name: string, timeout: number?)
+	local deadline = Sched.time + (timeout or 5)
+	while Sched.time < deadline do
+		local found = self:FindFirstChild(name)
+		if found then
+			return found
+		end
+		task.wait(0.05)
+	end
+	report("WaitForChild", "'" .. name .. "' never appeared under " .. tostring(self.Name))
+	return nil
+end
+
+function Instance:IsA(className: string): boolean
+	if className == "Instance" or self.ClassName == className then
+		return true
+	end
+	if className == "BasePart" then
+		return self.ClassName == "Part" or self.ClassName == "MeshPart" or self.ClassName == "SpawnLocation"
+	end
+	return false
+end
+
+function Instance:IsDescendantOf(ancestor): boolean
+	local node = rawget(self, "_parent")
+	while node do
+		if node == ancestor then
+			return true
+		end
+		node = rawget(node, "_parent")
+	end
+	return false
+end
+
+function Instance:SetAttribute(key: string, value)
+	self._attributes[key] = value
+end
+
+function Instance:GetAttribute(key: string)
+	return self._attributes[key]
+end
+
+function Instance:PivotTo(cframe)
+	local root = self:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Position = cframe.Position
+	end
+end
+
+-- BindableEvent / RemoteEvent behaviour
+function Instance:Fire(...)
+	self.Event:Fire(...)
+end
+
+local currentClientPlayer: any = nil
+
+function Instance:FireServer(...)
+	self.OnServerEvent:Fire(currentClientPlayer, ...)
+end
+
+function Instance:FireClient(player, ...)
+	if player == currentClientPlayer then
+		self.OnClientEvent:Fire(...)
+	end
+end
+
+function Instance:FireAllClients(...)
+	self.OnClientEvent:Fire(...)
+end
+
+function Instance:ChangeState(_state) end
+function Instance:Move(direction)
+	rawset(self, "_move", direction)
+end
+
+-- ===== Services =====
+
+local services: { [string]: any } = {}
+
+local function makeService(name: string)
+	local inst = newInstance(name)
+	inst.Name = name
+	services[name] = inst
+	return inst
+end
+
+local ReplicatedStorage = makeService("ReplicatedStorage")
+local ServerScriptService = makeService("ServerScriptService")
+local StarterPlayer = makeService("StarterPlayer")
+local StarterPlayerScripts = newInstance("Folder")
+StarterPlayerScripts.Name = "StarterPlayerScripts"
+StarterPlayerScripts.Parent = StarterPlayer
+local Workspace = makeService("Workspace")
+Workspace.Gravity = 196.2
+function Workspace:Raycast()
+	return nil
+end
+Workspace.CurrentCamera = { CFrame = CFrame.new(0, 0, 0) }
+
+local Players = makeService("Players")
+Players.PlayerAdded = Signal.new()
+Players.PlayerRemoving = Signal.new()
+Players.list = {}
+function Players:GetPlayers()
+	return table.clone(self.list)
+end
+function Players:GetPlayerFromCharacter(model)
+	for _, p in self.list do
+		if p.Character == model then
+			return p
+		end
+	end
+	return nil
+end
+function Players:GetPlayerByUserId(id: number)
+	for _, p in self.list do
+		if p.UserId == id then
+			return p
+		end
+	end
+	return nil
+end
+
+function Mock.setLocalPlayer(player)
+	currentClientPlayer = player
+	Players.LocalPlayer = player
+end
+
+local DataStores: { [string]: { [string]: any } } = {}
+local DataStoreService = makeService("DataStoreService")
+function DataStoreService:GetDataStore(name: string)
+	DataStores[name] = DataStores[name] or {}
+	local data = DataStores[name]
+	return {
+		UpdateAsync = function(_, key: string, fn)
+			local result = fn(data[key])
+			if result ~= nil then
+				data[key] = result
+			end
+			return data[key]
+		end,
+	}
+end
+Mock.DataStores = DataStores
+
+local HttpService = makeService("HttpService")
+local guid = 0
+function HttpService:GenerateGUID()
+	guid += 1
+	return "guid-" .. guid
+end
+
+local RunService = makeService("RunService")
+RunService.PreSimulation = Signal.new()
+RunService.Heartbeat = Signal.new()
+function RunService:IsStudio()
+	return true
+end
+Mock.renderSteps = {}
+function RunService:BindToRenderStep(name: string, _priority, fn)
+	Mock.renderSteps[name] = fn
+end
+function RunService:UnbindFromRenderStep(name: string)
+	Mock.renderSteps[name] = nil
+end
+
+local UserInputService = makeService("UserInputService")
+UserInputService.JumpRequest = Signal.new()
+
+local ContextActionService = makeService("ContextActionService")
+Mock.Actions = {}
+function ContextActionService:BindAction(name: string, fn, _touch, ...)
+	Mock.Actions[name] = fn
+end
+function ContextActionService:SetTitle() end
+
+local MarketplaceService = makeService("MarketplaceService")
+MarketplaceService.PromptGamePassPurchaseFinished = Signal.new()
+function MarketplaceService:UserOwnsGamePassAsync()
+	return false
+end
+
+local AnalyticsService = makeService("AnalyticsService")
+Mock.Analytics = {}
+function AnalyticsService:LogCustomEvent(_player, name)
+	table.insert(Mock.Analytics, name)
+end
+function AnalyticsService:LogOnboardingFunnelStepEvent() end
+
+local game = newInstance("DataModel")
+game.JobId = ""
+function game:GetService(name: string)
+	local service = services[name]
+	if not service then
+		error("Mock: service not mocked: " .. name)
+	end
+	return service
+end
+Mock.closeCallbacks = {}
+function game:BindToClose(fn)
+	table.insert(Mock.closeCallbacks, fn)
+end
+
+-- ===== Players and characters =====
+
+local nextUserId = 1000
+function Mock.newPlayer(name: string)
+	nextUserId += 1
+	local player = newInstance("Player")
+	player.Name = name
+	player.UserId = nextUserId
+	player.CharacterAdded = Signal.new()
+	player.Parent = Players
+	local gui = newInstance("PlayerGui")
+	gui.Name = "PlayerGui"
+	gui.Parent = player
+	local scripts = newInstance("Folder")
+	scripts.Name = "PlayerScripts"
+	scripts.Parent = player
+	local module = newInstance("ModuleScript")
+	module.Name = "PlayerModule"
+	module._path = "PlayerModule"
+	module._source = "return { GetControls = function() return { GetMoveVector = function() return Vector3.zero end } end }"
+	module.Parent = scripts
+	function player:Kick(message: string)
+		report("KICK", name .. ": " .. tostring(message))
+	end
+	return player
+end
+
+function Mock.addPlayer(player)
+	table.insert(Players.list, player)
+	Players.PlayerAdded:Fire(player)
+end
+
+function Mock.removePlayer(player)
+	Players.PlayerRemoving:Fire(player)
+	local at = table.find(Players.list, player)
+	if at then
+		table.remove(Players.list, at)
+	end
+	player.Parent = nil
+end
+
+function Mock.spawnCharacter(player, position)
+	local character = newInstance("Model")
+	character.Name = player.Name
+	local root = newInstance("Part")
+	root.Name = "HumanoidRootPart"
+	root.Position = position
+	root.Parent = character
+	local humanoid = newInstance("Humanoid")
+	humanoid.Name = "Humanoid"
+	humanoid.FloorMaterial = Enum.Material.Plastic
+	humanoid.MoveDirection = Vector3.zero
+	humanoid.WalkSpeed = 16
+	humanoid.Health = 100
+	humanoid.Parent = character
+	player.Character = character
+	player.CharacterAdded:Fire(character)
+	return character
+end
+
+-- ===== Module loading =====
+
+local globalsBase
+
+local function buildEnv(scriptInstance)
+	local env = setmetatable({
+		task = task,
+		game = game,
+		Instance = Instance,
+		Vector3 = Vector3,
+		Vector2 = Vector2,
+		CFrame = CFrame,
+		Color3 = Color3,
+		UDim = UDim,
+		UDim2 = UDim2,
+		Enum = Enum,
+		Random = Random,
+		RaycastParams = { new = function() return {} end },
+		script = scriptInstance,
+		typeof = function(v)
+			if type(v) == "table" and rawget(v, "_type") then
+				return rawget(v, "_type")
+			elseif type(v) == "table" and getmetatable(v) == Instance then
+				return "Instance"
+			end
+			return type(v)
+		end,
+		warn = function(...)
+			local parts = {}
+			for _, v in { ... } do
+				table.insert(parts, tostring(v))
+			end
+			table.insert(Sched.warnings, table.concat(parts, " "))
+			print(string.format("  [warn @%.1fs] %s", Sched.time, table.concat(parts, " ")))
+		end,
+		os = setmetatable({
+			clock = function()
+				return Sched.time
+			end,
+			time = function()
+				return 1700000000 + math.floor(Sched.time)
+			end,
+		}, { __index = os }),
+	}, { __index = _G })
+	return env
+end
+
+local moduleCache = {}
+
+local function loadModule(inst)
+	if moduleCache[inst] ~= nil then
+		return moduleCache[inst].value
+	end
+	local entry = { value = nil }
+	moduleCache[inst] = entry
+	local fn, err = loadstring(inst._source, "=" .. inst._path)
+	if not fn then
+		error("compile error in " .. inst._path .. ": " .. tostring(err))
+	end
+	local env = buildEnv(inst)
+	env.require = function(target)
+		if type(target) == "table" and target.ClassName == "ModuleScript" then
+			return loadModule(target)
+		end
+		error("Mock require: not a ModuleScript: " .. tostring(target))
+	end
+	setfenv(fn, env)
+	entry.value = fn()
+	return entry.value
+end
+
+-- Builds the Rojo tree from the bundle ({ path, kind, source } entries).
+function Mock.buildTree(bundle)
+	local roots = {
+		ReplicatedStorage = ReplicatedStorage,
+		ServerScriptService = ServerScriptService,
+		StarterPlayer = StarterPlayer,
+	}
+	local scripts = {}
+	for _, entry in bundle do
+		local parts = string.split(entry.path, "/")
+		local node = roots[parts[1]]
+		for i = 2, #parts do
+			local child = node:FindFirstChild(parts[i])
+			if not child then
+				local isLeaf = i == #parts
+				local class = if isLeaf and entry.kind ~= "Folder" then entry.kind else "Folder"
+				child = newInstance(class)
+				child.Name = parts[i]
+				child.Parent = node
+			end
+			node = child
+		end
+		if entry.kind ~= "Folder" and entry.kind ~= "RemoteEvent" then
+			node._source = entry.source
+			node._path = entry.path
+		end
+		if entry.kind == "Script" or entry.kind == "LocalScript" then
+			table.insert(scripts, node)
+		end
+	end
+	return scripts
+end
+
+function Mock.runScript(inst)
+	local fn, err = loadstring(inst._source, "=" .. inst._path)
+	if not fn then
+		error("compile error in " .. inst._path .. ": " .. tostring(err))
+	end
+	local env = buildEnv(inst)
+	env.require = function(target)
+		return loadModule(target)
+	end
+	setfenv(fn, env)
+	task.spawn(fn)
+end
+
+-- ===== Time =====
+
+-- Advances the virtual clock by dt, running due tasks and firing frame signals.
+function Mock.step(dt: number)
+	Sched.time += dt
+	local due = {}
+	local remaining = {}
+	for _, item in Sched.queue do
+		if item.at <= Sched.time then
+			table.insert(due, item)
+		else
+			table.insert(remaining, item)
+		end
+	end
+	Sched.queue = remaining
+	table.sort(due, function(a, b)
+		return a.at < b.at
+	end)
+	for _, item in due do
+		if item.co then
+			resume(item.co)
+		else
+			task.spawn(item.fn, table.unpack(item.args, 1, item.args.n))
+		end
+	end
+	for _, fn in table.clone(Mock.renderSteps) do
+		fn(dt)
+	end
+	RunService.PreSimulation:Fire(dt)
+	RunService.Heartbeat:Fire(dt)
+end
+
+Mock.Players = Players
+Mock.Workspace = Workspace
+Mock.ReplicatedStorage = ReplicatedStorage
+Mock.StarterPlayer = StarterPlayer
+Mock.ServerScriptService = ServerScriptService
+Mock.Vector3 = Vector3
+Mock.Enum = Enum
+Mock.loadModule = loadModule
+Mock.task = task
+
+return Mock

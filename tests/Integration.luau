@@ -1,0 +1,343 @@
+-- Integration smoke test: boots the real server and client scripts against the mock Roblox API, then plays a
+-- bot through rounds. It fails on any script error and reports what the player actually experienced.
+-- Run with: tools/run-tests.sh --integration [seconds]
+
+local Mock = require("./harness/Mock")
+local bundle = require("./bundle")
+
+local Vector3 = Mock.Vector3
+local DURATION = tonumber(... ) or 600
+
+local scripts = Mock.buildTree(bundle)
+local player = Mock.newPlayer("Tester")
+Mock.setLocalPlayer(player)
+
+for _, s in scripts do
+	if s.ClassName == "Script" then
+		Mock.runScript(s)
+	end
+end
+Mock.step(0.05)
+Mock.addPlayer(player)
+Mock.spawnCharacter(player, Vector3.new(0, 100, 0))
+for _, s in scripts do
+	if s.ClassName == "LocalScript" then
+		Mock.runScript(s)
+	end
+end
+
+local clientFolder = Mock.StarterPlayer:FindFirstChild("StarterPlayerScripts"):FindFirstChild("Client")
+local ClientState = Mock.loadModule(clientFolder:FindFirstChild("ClientState"))
+local Remotes = Mock.ReplicatedStorage:FindFirstChild("Remotes")
+local Workspace = Mock.Workspace
+
+local seen = {
+	Offers = {},
+	Phases = {},
+	Enemies = {},
+	MaxDepth = 1,
+	Banks = 0,
+	Collapses = 0,
+	GiftsCollected = 0,
+	Toasts = {},
+}
+
+local function plotModel()
+	local plots = Workspace:FindFirstChild("Plots")
+	return plots and plots:FindFirstChild("Tester_Plot")
+end
+
+local function root()
+	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+end
+
+local lastGiftCount = 0
+local nextBuy = 0
+local collapseNext = false
+
+for step = 1, DURATION * 10 do
+	Mock.step(0.1)
+	local now = Mock.Sched.time
+	local model = plotModel()
+	local round = ClientState.Round
+
+	if round then
+		seen.Phases[round.Phase] = (seen.Phases[round.Phase] or 0) + 1
+		seen.MaxDepth = math.max(seen.MaxDepth, round.Depth)
+	end
+
+	-- Answer any offer the player was shown.
+	if ClientState.Offer then
+		local offer = ClientState.Offer
+		seen.Offers[offer.Kind] = (seen.Offers[offer.Kind] or 0) + 1
+		Remotes:FindFirstChild("ChooseOffer"):FireServer(offer.Options[1])
+		if ClientState.Offer == offer then
+			ClientState.Offer = nil -- (the server may already have queued the next offer; do not wipe it)
+		end
+	end
+
+	if model then
+		for _, child in model:GetChildren() do
+			if child.ClassName == "Part" and (child.Name == "Wisp" or child.Name == "Mine" or child.Name == "Hopper" or child.Name == "Echo") then
+				seen.Enemies[child.Name] = true
+			end
+		end
+
+		-- Walk onto the nearest gift (teleport; the mock has no physics) so the real collect path runs.
+		local r = root()
+		if r then
+			local best, bestDist = nil, math.huge
+			for _, child in model:GetChildren() do
+				if child:GetAttribute("GiftId") then
+					local d = (child.Position - r.Position).Magnitude
+					if d < bestDist then
+						best, bestDist = child, d
+					end
+				end
+			end
+			if best then
+				r.Position = best.Position
+			end
+		end
+
+		-- Light beacon: bank (sometimes collapse first, to exercise both paths).
+		if round and round.Phase == "BeaconLit" then
+			local beacon = model:FindFirstChild("Beacon")
+			if beacon then
+				for _, prompt in beacon:GetChildren() do
+					if prompt.ClassName == "ProximityPrompt" and prompt.Enabled then
+						if collapseNext and prompt.ActionText == "Collapse for gold" then
+							prompt.Triggered:Fire(player)
+							seen.Collapses += 1
+							collapseNext = false
+							break
+						elseif not collapseNext and prompt.ActionText == "Bank" then
+							prompt.Triggered:Fire(player)
+							seen.Banks += 1
+							collapseNext = (seen.Banks % 3 == 0)
+							break
+						end
+					end
+				end
+			end
+		elseif round and round.Phase == "Collapsing" and (step % 30 == 0) then
+			-- Collapse running: walk to the beacon and bank.
+			local beacon = model:FindFirstChild("Beacon")
+			local r2 = root()
+			if beacon and r2 then
+				r2.Position = beacon.Position
+				for _, prompt in beacon:GetChildren() do
+					if prompt.ClassName == "ProximityPrompt" and prompt.ActionText == "Bank" and prompt.Enabled then
+						prompt.Triggered:Fire(player)
+						seen.Banks += 1
+					end
+				end
+			end
+		end
+	end
+
+	-- Spend Gifts like an active player.
+	if now >= nextBuy then
+		nextBuy = now + 3
+		for _, id in { "WrappingPaper", "RibbonPress", "QuickSpawn" } do
+			Remotes:FindFirstChild("PurchaseUpgrade"):FireServer(id, "Max")
+		end
+	end
+end
+
+
+-- ===== Second phase: poke every menu tab and the prestige / class / settings paths =====
+local function serverModule(path: string)
+	local node = Mock.ServerScriptService:FindFirstChild("Server")
+	for _, part in string.split(path, "/") do
+		node = node:FindFirstChild(part)
+	end
+	return Mock.loadModule(node)
+end
+local function sharedModule(name: string)
+	return Mock.loadModule(Mock.ReplicatedStorage:FindFirstChild("Shared"):FindFirstChild(name))
+end
+
+local DataService = serverModule("Services/DataService")
+local BigNum = sharedModule("BigNum")
+local profile = DataService.GetProfile(player)
+if profile then
+	-- Open the menu and click through every tab (these views only run when opened).
+	Mock.Actions.ToggleMenu(nil, Mock.Enum.UserInputState.Begin)
+	local menus = player:FindFirstChild("PlayerGui"):FindFirstChild("Menus")
+	local function clickAll(text)
+		for _, d in menus:GetDescendants() do
+			if d.ClassName == "TextButton" and d.Text == text then
+				d.Activated:Fire()
+			end
+		end
+	end
+	for _, tab in { "Items", "Classes", "Hazards", "Embers", "Shards", "Daily", "Party", "Settings" } do
+		clickAll(tab)
+		Mock.step(0.2)
+	end
+	-- Press every visible button once (buy, equip, unlock, toggle, ...).
+	for _, tab in { "Items", "Classes", "Hazards", "Embers", "Shards", "Daily", "Party", "Settings" } do
+		clickAll(tab)
+		Mock.step(0.2)
+		for _, d in menus:GetDescendants() do
+			if d.ClassName == "TextButton" and d.Parent and d.Text ~= tab then
+				d.Activated:Fire()
+			end
+		end
+		Mock.step(0.5)
+	end
+
+	-- Prestige: give a big total, then Ignite, Ascend, Rupture through the real remotes.
+	profile.Data.Stats.TotalGifts = BigNum.toString(BigNum.new("1e12"))
+	profile.Data.Stats.AscendPeakLog = 800
+	profile.Data.Stats.RupturePeakLog = 2e5
+	profile.Data.Currencies.Embers = BigNum.toString(BigNum.new(2000))
+	profile.Data.Currencies.Shards = BigNum.toString(BigNum.new(500))
+	for _, id in { "WarmStart", "Kindling", "SpriteSpark", "AutoBank", "AutoBuyI" } do
+		Remotes:FindFirstChild("BuyTreeNode"):FireServer(id)
+		Mock.step(0.3)
+	end
+	for _, id in { "Remembrance", "SafeCollapse", "PrismSight", "VoidGifts", "Power1" } do
+		Remotes:FindFirstChild("BuyShardNode"):FireServer(id)
+		Mock.step(0.3)
+	end
+	Remotes:FindFirstChild("SetSetting"):FireServer("AutoBank", true)
+	Remotes:FindFirstChild("SetSetting"):FireServer("AutoBuy", true)
+	Remotes:FindFirstChild("Ignite"):FireServer()
+	Mock.step(0.5)
+	Remotes:FindFirstChild("Ascend"):FireServer()
+	Mock.step(0.5)
+	Remotes:FindFirstChild("Rupture"):FireServer()
+	Mock.step(0.5)
+	for _, className in { "Kite", "Hookshot", "Phantom", "Hoarder", "Runner" } do
+		Remotes:FindFirstChild("UnlockClass"):FireServer(className)
+		profile.Data.Classes.Owned[className] = true
+		Remotes:FindFirstChild("EquipClass"):FireServer(className)
+		Mock.step(0.3)
+		Mock.Actions.ClassAbility(nil, Mock.Enum.UserInputState.Begin)
+		Mock.step(0.3)
+	end
+	-- Play on at depth 100 (Warden), with hazards from every layer active.
+	profile.Data.Stats.Depth = 99
+	profile.Data.Enemies.Active = { "Wisp", "Mine", "Hopper", "Echo", "Blinker", "Sentry", "Hollow" }
+	profile.Data.Curses.Active = { "Minefield", "FalseBeacons", "ShatteredWrapping", "HeavyAir", "CrumblingGround" }
+	Remotes:FindFirstChild("SetSetting"):FireServer("AutoBank", false)
+	profile.Data.GiftUpgrades.QuickSpawn = 53 -- fastest spawns so the bot can fill big quotas
+	serverModule("Services/EconomyService").Refresh(player)
+	serverModule("Services/PlotService").Restart(player) -- rebuild the round at the new Depth
+	for step = 1, 3000 do
+		Mock.step(0.1)
+		if step % 300 == 0 then
+			local rd = ClientState.Round
+			print(string.format("    t=%.0f depth=%s phase=%s server depth=%s", Mock.Sched.time, tostring(rd and rd.Depth), tostring(rd and rd.Phase), tostring(profile.Data.Stats.Depth)))
+		end
+		local model = plotModel()
+		local r = root()
+		if model and r then
+			local roundNow = ClientState.Round
+			if not (roundNow and roundNow.Phase == "Warden") then
+				for _, child in model:GetChildren() do
+					if child:GetAttribute("GiftId") then
+						r.Position = child.Position
+						break
+					end
+				end
+			end
+			local round2 = ClientState.Round
+			if round2 and round2.Phase == "Warden" then
+				-- Dodge: stand well clear of any telegraphed slam.
+				local disc = model:FindFirstChild("WardenSlam")
+				if disc then
+					r.Position = disc.Position + Vector3.new(40, 0, 0)
+				end
+			end
+			if round2 and round2.Phase == "BeaconLit" then
+				local beacon = model:FindFirstChild("Beacon")
+				if beacon then
+					for _, prompt in beacon:GetChildren() do
+						if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
+							prompt.Triggered:Fire(player)
+						end
+					end
+				end
+			end
+			local pendingOffer = ClientState.Offer
+			if pendingOffer then
+				Remotes:FindFirstChild("ChooseOffer"):FireServer(pendingOffer.Options[1])
+				if ClientState.Offer == pendingOffer then
+					ClientState.Offer = nil
+				end
+			end
+		end
+	end
+	print("  phase two: depth " .. tostring(ClientState.Round and ClientState.Round.Depth) .. ", phase " .. tostring(ClientState.Round and ClientState.Round.Phase))
+end
+
+
+-- ===== Third phase: playtest shortcuts must surface offers on the client =====
+local function expectOffer(command: string, kind: string)
+	ClientState.Offer = nil
+	Remotes:FindFirstChild("DebugCommand"):FireServer(command)
+	Mock.step(0.5)
+	local offer = ClientState.Offer
+	local ok = offer ~= nil and offer.Kind == kind and #offer.Options >= 1
+	print(string.format("  debug %-12s -> %s", command, if ok then ("offer with " .. #offer.Options .. " options") else "NO OFFER"))
+	assert(ok, "debug command " .. command .. " did not produce a " .. kind .. " offer on the client")
+	-- The offer window must actually render: find its cards in the Offers gui and click one.
+	local offers = player:FindFirstChild("PlayerGui"):FindFirstChild("Offers")
+	local cards = 0
+	for _, d in offers:GetDescendants() do
+		if d.ClassName == "TextButton" and d.Text ~= "Skip" then
+			cards += 1
+		end
+	end
+	assert(cards == #offer.Options, string.format("%s offer showed %d cards for %d options", kind, cards, #offer.Options))
+	Remotes:FindFirstChild("ChooseOffer"):FireServer(offer.Options[1])
+	ClientState.Offer = nil
+	Mock.step(0.5)
+end
+ClientState.Toast:Connect(function(t) print("    toast: " .. t) end)
+do
+	local pend = serverModule("Services/OfferService").GetPending(player)
+	print("    pending before debug: " .. (if pend then (pend.Kind .. " " .. table.concat(pend.Options, ",")) else "none"))
+end
+Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+Mock.step(0.5)
+expectOffer("OfferEnemy", "Enemy")
+expectOffer("OfferCurse", "Curse")
+expectOffer("OfferGreater", "Greater")
+assert(ClientState.Loaded, "client never received its first snapshot")
+assert(#ClientState.Enemies.Active >= 1 and #ClientState.Curses.Active >= 1, "picked hazards were not reflected on the client")
+local errors = #Mock.Sched.errors
+print("")
+print("Integration run: " .. DURATION .. " s of play")
+print("  script errors:   " .. errors)
+print("  max Depth:       " .. seen.MaxDepth)
+print("  banks/collapses: " .. seen.Banks .. " / " .. seen.Collapses)
+local phases = {}
+for k, v in seen.Phases do
+	table.insert(phases, k .. "=" .. v)
+end
+table.sort(phases)
+print("  phases seen:     " .. table.concat(phases, ", "))
+local offers = {}
+for k, v in seen.Offers do
+	table.insert(offers, k .. "=" .. v)
+end
+table.sort(offers)
+print("  offers shown:    " .. (if #offers > 0 then table.concat(offers, ", ") else "NONE"))
+local enemies = {}
+for k in seen.Enemies do
+	table.insert(enemies, k)
+end
+table.sort(enemies)
+print("  enemies spawned: " .. (if #enemies > 0 then table.concat(enemies, ", ") else "none"))
+print("  gifts (client):  " .. tostring(ClientState.Currencies.Gifts and ClientState.Currencies.Gifts:__tostring() or "?"))
+print("  warnings: " .. #Mock.Sched.warnings)
+for _, w in Mock.Sched.warnings do
+	print("    " .. w)
+end
+if errors > 0 then
+	error("integration run had script errors")
+end

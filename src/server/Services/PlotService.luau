@@ -1262,6 +1262,12 @@ function PlotService.Start()
 	EnemyService.Start(runningStates)
 
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
+	DataService.ClientReady:Connect(function(player)
+		local state = plots[player]
+		if state and state.Round then
+			syncRound(state)
+		end
+	end)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	CollectGift.OnServerEvent:Connect(collect)
 	-- Reserved for UI buttons; prompts already drive these actions in world.

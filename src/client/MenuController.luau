@@ -195,6 +195,54 @@ local function renderParty()
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
+local function renderHazards()
+	local y = 0
+	local curses, enemies = ClientState.Curses, ClientState.Enemies
+	local weight = 0
+	for _, id in curses.Active do
+		weight += Config.Curses[id].Weight
+	end
+	text(content, "Offers appear after you bank a round:", 13, Palette.Subtext, UDim2.fromOffset(8, y), 320)
+	y += 20
+	text(content, string.format("Enemy offer at Depth %d  (pick 1 of 2)", enemies.NextOfferDepth or 5), 14, Palette.Text, UDim2.fromOffset(8, y), 320)
+	y += 20
+	text(content, string.format("Curse offer at Depth %d  (pick 1 of 3, or skip)", curses.NextOfferDepth or 5), 14, Palette.Text, UDim2.fromOffset(8, y), 320)
+	y += 20
+	text(content, string.format("Greater Curse at Depth %d", curses.NextGreaterDepth or 25), 14, Palette.Text, UDim2.fromOffset(8, y), 320)
+	y += 30
+	text(content, "Active enemies", 15, Palette.Gold, UDim2.fromOffset(8, y))
+	y += 22
+	if #enemies.Active == 0 then
+		text(content, "none yet", 13, Palette.Subtext, UDim2.fromOffset(16, y))
+		y += 20
+	end
+	for _, id in enemies.Active do
+		text(content, id, 13, Palette.Text, UDim2.fromOffset(16, y))
+		y += 20
+	end
+	text(content, "Enemy roster (unlock Depth)", 15, Palette.Gold, UDim2.fromOffset(8, y + 6), 320)
+	y += 28
+	for _, id in Config.EnemyOrder do
+		local def = Config.Enemies[id]
+		local unlocked = (ClientState.Highest or 1) >= def.UnlockDepth
+		text(content, string.format("%s  Depth %d%s", id, def.UnlockDepth, if table.find(enemies.Active, id) then "  (active)" else ""), 13, if unlocked then Palette.Text else Palette.Subtext, UDim2.fromOffset(16, y))
+		y += 20
+	end
+	y += 8
+	text(content, string.format("Active curses  (Weight %d)", weight), 15, Palette.Gold, UDim2.fromOffset(8, y), 320)
+	y += 22
+	if #curses.Active == 0 then
+		text(content, "none yet", 13, Palette.Subtext, UDim2.fromOffset(16, y))
+		y += 20
+	end
+	for _, id in curses.Active do
+		local c = Config.Curses[id]
+		text(content, string.format("%s  (Weight %d): %s", c.Name, c.Weight, c.Desc), 12, Palette.Text, UDim2.fromOffset(16, y), 370)
+		y += 20
+	end
+	content.CanvasSize = UDim2.fromOffset(0, y + 10)
+end
+
 local function renderDaily()
 	local d = ClientState.Daily
 	if not d then
@@ -305,6 +353,8 @@ function render()
 		renderDaily()
 	elseif tab == "Party" then
 		renderParty()
+	elseif tab == "Hazards" then
+		renderHazards()
 	elseif tab == "Shards" then
 		renderShards()
 	else
@@ -336,15 +386,15 @@ function MenuController.Start()
 	frame.BorderSizePixel = 0
 	frame.AnchorPoint = Vector2.new(0, 0.5)
 	frame.Position = UDim2.new(0, 12, 0.5, 0)
-	frame.Size = UDim2.fromOffset(330, 420)
+	frame.Size = UDim2.fromOffset(410, 440)
 	frame.Visible = false
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)
 	corner.Parent = frame
 	frame.Parent = gui
 
-	for i, name in { "Items", "Classes", "Embers", "Shards", "Daily", "Party", "Settings" } do
-		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 46, 8), UDim2.fromOffset(44, 28), Palette.VoidHaze, function()
+	for i, name in { "Items", "Classes", "Hazards", "Embers", "Shards", "Daily", "Party", "Settings" } do
+		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 50, 8), UDim2.fromOffset(48, 28), Palette.VoidHaze, function()
 			tab = name
 			render()
 		end)
@@ -376,6 +426,7 @@ function MenuController.Start()
 	ClientState.CurrencyChanged:Connect(maybeRender)
 	ClientState.UpgradeChanged:Connect(maybeRender)
 	ClientState.ClassesChanged:Connect(maybeRender)
+	ClientState.HazardsChanged:Connect(maybeRender)
 	ClientState.RoundChanged:Connect(function(round)
 		ClientState.Highest = math.max(ClientState.Highest or 1, round.Depth)
 	end)

@@ -87,7 +87,7 @@ return function(test, expect)
 		expect(not table.find(a.Options, "HeavyAir"))
 	end)
 	test("enemy offers pick one of two, not skippable", function()
-		local data = { Active = {}, NextOfferDepth = 4 }
+		local data = { Active = {}, NextOfferDepth = 5 }
 		local o = OfferLogic.EnemyOffer(data, 5, 7) -- Wisp + Mine unlocked
 		expect(o and #o.Options == 2 and not o.Skippable)
 		expect(OfferLogic.EnemyOffer(data, 3, 7) == nil)

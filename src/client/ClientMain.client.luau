@@ -1,13 +1,35 @@
--- Client entry point: starts client controllers.
+-- Client entry point: starts client controllers. Each one is started in isolation so a bug in one
+-- (an error here used to stop every controller after it) never takes the rest of the game down.
 local Controllers = script.Parent
 
-require(Controllers:WaitForChild("ClientState")).Start()
-require(Controllers:WaitForChild("CollectController")).Start()
-require(Controllers:WaitForChild("UIController")).Start()
-require(Controllers:WaitForChild("MovementController")).Start()
-require(Controllers:WaitForChild("AbilityController")).Start()
-require(Controllers:WaitForChild("MenuController")).Start()
-require(Controllers:WaitForChild("OfferController")).Start()
-require(Controllers:WaitForChild("OfflineController")).Start()
-require(Controllers:WaitForChild("EventController")).Start()
-require(Controllers:WaitForChild("TutorialController")).Start()
+local ORDER = {
+	"ClientState",
+	"CollectController",
+	"UIController",
+	"MovementController",
+	"AbilityController",
+	"MenuController",
+	"OfferController",
+	"OfflineController",
+	"EventController",
+	"TutorialController",
+	"DebugPanel",
+}
+
+for _, name in ORDER do
+	local ok, err = pcall(function()
+		local module = require(Controllers:WaitForChild(name))
+		module.Start()
+	end)
+	if not ok then
+		warn(string.format("[Client] %s failed to start: %s", name, tostring(err)))
+	end
+end
+
+-- Everything is listening now: ask the server for a full state refresh.
+local okSync, errSync = pcall(function()
+	require(Controllers:WaitForChild("ClientState")).RequestSync()
+end)
+if not okSync then
+	warn("[Client] state sync request failed: " .. tostring(errSync))
+end

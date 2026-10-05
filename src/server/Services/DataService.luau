@@ -26,6 +26,11 @@ local profileLoaded = Instance.new("BindableEvent")
 local currencyChanged = Instance.new("BindableEvent")
 
 DataService.ProfileLoaded = profileLoaded.Event -- (player, profile)
+local clientReady = Instance.new("BindableEvent")
+-- Fires once the profile is loaded AND the client has connected its handlers (see ClientReady). Services re-send their
+-- current state here, because anything fired before the client connected may have been missed.
+DataService.ClientReady = clientReady.Event -- (player)
+local clientAsked: { [Player]: boolean } = {}
 DataService.CurrencyChanged = currencyChanged.Event -- (player, currencyName, BigNum)
 
 local JOB_ID = if game.JobId ~= "" then game.JobId else "studio-" .. HttpService:GenerateGUID(false)
@@ -190,9 +195,13 @@ local function onPlayerAdded(player: Player)
 	profiles[player] = profile
 	StateSync:FireClient(player, "Snapshot", snapshot(profile))
 	profileLoaded:Fire(player, profile)
+	if clientAsked[player] then
+		clientReady:Fire(player) -- the client was already waiting
+	end
 end
 
 local function onPlayerRemoving(player: Player)
+	clientAsked[player] = nil
 	local profile = profiles[player]
 	if not profile then
 		return
@@ -247,6 +256,15 @@ function DataService.Start()
 		return
 	end
 	started = true
+
+	local ClientReadyRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ClientReady") :: RemoteEvent
+	ClientReadyRemote.OnServerEvent:Connect(function(player)
+		clientAsked[player] = true
+		if profiles[player] then
+			DataService.Resync(player)
+			clientReady:Fire(player)
+		end
+	end)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)

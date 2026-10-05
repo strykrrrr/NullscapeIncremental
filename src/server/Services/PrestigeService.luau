@@ -244,6 +244,12 @@ function PrestigeService.Start()
 	started = true
 
 	DataService.ProfileLoaded:Connect(grantOffline)
+	DataService.ClientReady:Connect(function(player)
+		local profile = DataService.GetProfile(player)
+		if profile and BigNum.sign(BigNum.fromString(profile.Data.OfflinePending)) > 0 then
+			StateSync:FireClient(player, "Offline", profile.Data.OfflinePending, profile.Data.OfflineSeconds)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		updateIdleRate(player) -- last chance to store the rate before the profile is released
 		lastAction[player] = nil

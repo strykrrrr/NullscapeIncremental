@@ -405,7 +405,7 @@ function Config.NewData()
 		Items = {}, -- [itemId] = stacks
 		Trees = { Embers = {}, Shards = {} }, -- [nodeId] = level
 		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} }, -- Mastery[class] = { Level, Xp }
-		Enemies = { Active = {}, NextOfferDepth = 4 },
+		Enemies = { Active = {}, NextOfferDepth = 5 }, -- first offer at 5: Wisp + Mine are both unlocked, so it is a real pick of two
 		Curses = { Active = {}, NextOfferDepth = 5, NextGreaterDepth = 25, LastAltar = "" },
 		Badges = {},
 		Tutorial = {}, -- [stepId] = true once shown/completed

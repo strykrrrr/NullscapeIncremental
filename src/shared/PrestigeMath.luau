@@ -262,7 +262,7 @@ function PrestigeMath.ApplyIgnite(data, embersGained, fx: Effects)
 	data.Curses.NextOfferDepth = 5
 	data.Curses.NextGreaterDepth = Config.GreaterOfferEvery
 	data.Enemies.Active = {}
-	data.Enemies.NextOfferDepth = 4
+	data.Enemies.NextOfferDepth = 5
 	data.Stats.Depth = fx.StartDepth
 	data.Stats.TotalGifts = "0;0"
 	data.Stats.Ignites = (data.Stats.Ignites or 0) + 1

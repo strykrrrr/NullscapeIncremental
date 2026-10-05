@@ -1,5 +1,11 @@
--- MovementController: replaces Humanoid walking with momentum-based movement (see MovementMath).
--- Runs on the client for instant feel. The server only samples positions to compute Momentum.
+-- MovementController: momentum-based movement (see MovementMath), driven through the Humanoid.
+--
+-- The Humanoid keeps doing the walking, jumping and floor handling (fighting its controller with a custom
+-- velocity constraint makes the character stick or jitter). Each frame we compute our own velocity with
+-- MovementMath, then set Humanoid.WalkSpeed to its length and Humanoid:Move() along it, so the Humanoid
+-- follows the acceleration, friction and turn-penalty curve exactly. Raw player input comes from the
+-- PlayerModule (Humanoid.MoveDirection would just echo back our own Move calls).
+-- The server only samples positions to compute Momentum; nothing here is trusted.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,34 +22,54 @@ local ClientState = require(script.Parent.ClientState)
 local MovementController = {}
 
 local player = Players.LocalPlayer
-local connection: RBXScriptConnection? = nil
+local BASE_GRAVITY = 196.2
+local STEP_NAME = "MomentumMove"
 
 local stunnedUntil = 0
-local BASE_GRAVITY = 196.2
+local pendingBurst: Vector3? = nil
+local controls: any = nil -- PlayerModule controls, nil if unavailable (then default walking is left alone)
 
 -- Temporary effects set by AbilityController.
 MovementController.AbilitySpeedMult = 1 -- e.g. Runner sprint x2
-local pendingBurst: Vector3? = nil
 
--- Instantly adds horizontal speed (Vaulter dash): distance / duration along `direction`.
+-- Instantly adds horizontal speed (Vaulter dash, knockback, grapple): `speed` studs/s along `direction`.
 function MovementController.Burst(direction: Vector3, speed: number)
-	pendingBurst = Vector3.new(direction.X, 0, direction.Z).Unit * speed
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	if flat.Magnitude < 1e-3 then
+		return
+	end
+	pendingBurst = flat.Unit * speed
+end
+
+-- Player input as a flat world-space vector (length 0..1), relative to the camera.
+local function readInput(): Vector3
+	local camera = Workspace.CurrentCamera
+	if not controls or not camera then
+		return Vector3.zero
+	end
+	local ok, moveVector = pcall(function()
+		return controls:GetMoveVector()
+	end)
+	if not ok or typeof(moveVector) ~= "Vector3" then
+		return Vector3.zero
+	end
+	local world = camera.CFrame:VectorToWorldSpace(moveVector)
+	local flat = Vector3.new(world.X, 0, world.Z)
+	if flat.Magnitude > 1 then
+		flat = flat.Unit
+	end
+	return flat
 end
 
 local function bind(character: Model)
-	if connection then
-		connection:Disconnect()
-	end
+	RunService:UnbindFromRenderStep(STEP_NAME)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 
-	humanoid.WalkSpeed = 0
 	-- Spring Boots: a second jump in mid-air.
 	local doubleUsed = false
 	humanoid.StateChanged:Connect(function(_, new)
-		if new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
-			doubleUsed = false
-		elseif new == Enum.HumanoidStateType.Jumping then
+		if new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running or new == Enum.HumanoidStateType.Jumping then
 			doubleUsed = false
 		end
 	end)
@@ -52,53 +78,71 @@ local function bind(character: Model)
 			doubleUsed = true
 			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 		end
-	end) -- MoveDirection still reports input, we drive the velocity ourselves
-
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "MovementAttachment"
-	attachment.Parent = root
-	local velocity = Instance.new("LinearVelocity")
-	velocity.Attachment0 = attachment
-	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-	velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-	velocity.PrimaryTangentAxis = Vector3.xAxis
-	velocity.SecondaryTangentAxis = Vector3.zAxis
-	velocity.PlaneVelocity = Vector2.zero
-	velocity.MaxForce = 1e6
-	velocity.Parent = root
+	end)
 
 	local rayParams = RaycastParams.new()
 	rayParams.FilterDescendantsInstances = { character }
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
 	local vx, vz = 0, 0
-	connection = RunService.PreSimulation:Connect(function(dt)
+	-- Bound just after the default controls so our Move() call is the one that sticks each frame.
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Character.Value + 1, function(dt)
+		if not controls or humanoid.Health <= 0 then
+			return
+		end
 		local hit = Workspace:Raycast(root.Position, Vector3.new(0, -5, 0), rayParams)
 		local tileType = if hit then hit.Instance:GetAttribute("TileType") else nil
 		local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
-		local stance = ClientState.Settings.Stance
 		local class = Config.Classes[ClientState.Classes.Equipped]
 		local speedMult = ItemMath.SpeedMult(ClientState.Items) * (class.Passive.SpeedMult or 1) * MovementController.AbilitySpeedMult
-		local params = MovementMath.ParamsFor(tileType, stance, grounded, speedMult)
+		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, grounded, speedMult)
 		params.AirControl = ItemMath.AirControl(ClientState.Items)
+
+		local input = readInput()
+		if os.clock() < stunnedUntil then
+			input = Vector3.zero -- stunned by a false beacon: no input
+		end
+		-- Heavy Air curse: lower gravity (harder to land).
+		Workspace.Gravity = if table.find(ClientState.Curses.Active, "HeavyAir") then BASE_GRAVITY * 0.6 else BASE_GRAVITY
+
 		if pendingBurst then
 			vx, vz = pendingBurst.X, pendingBurst.Z
 			pendingBurst = nil
 		end
-		local dir = humanoid.MoveDirection
-		if os.clock() < stunnedUntil then
-			dir = Vector3.zero -- stunned by a false beacon: no input
+		vx, vz = MovementMath.Step(vx, vz, input.X, input.Z, params, dt)
+
+		local speed = math.sqrt(vx * vx + vz * vz)
+		if speed > 0.5 then
+			humanoid.WalkSpeed = speed
+			humanoid:Move(Vector3.new(vx, 0, vz) / speed, false)
+		else
+			vx, vz = 0, 0
+			humanoid.WalkSpeed = 0.1
+			humanoid:Move(Vector3.zero, false)
 		end
-		-- Heavy Air curse: lower gravity (harder to land).
-		Workspace.Gravity = if table.find(ClientState.Curses.Active, "HeavyAir") then BASE_GRAVITY * 0.6 else BASE_GRAVITY
-		vx, vz = MovementMath.Step(vx, vz, dir.X, dir.Z, params, dt)
-		velocity.PlaneVelocity = Vector2.new(vx, vz)
 	end)
 end
 
 local started = false
 
-local function hookEvents()
+function MovementController.Start()
+	if started then
+		return
+	end
+	started = true
+
+	-- If the PlayerModule cannot be reached we leave default walking alone rather than breaking movement.
+	local ok, result = pcall(function()
+		local scripts = player:WaitForChild("PlayerScripts", 10)
+		local module = require(scripts:WaitForChild("PlayerModule", 10))
+		return module:GetControls()
+	end)
+	if ok then
+		controls = result
+	else
+		warn("[MovementController] PlayerModule unavailable, using default walking:", result)
+	end
+
 	ClientState.Stunned:Connect(function(seconds)
 		stunnedUntil = os.clock() + seconds
 	end)
@@ -112,14 +156,7 @@ local function hookEvents()
 	ClientState.Knockback:Connect(function(away)
 		MovementController.Burst(away, 35)
 	end)
-end
 
-function MovementController.Start()
-	if started then
-		return
-	end
-	started = true
-	hookEvents()
 	player.CharacterAdded:Connect(bind)
 	if player.Character then
 		task.spawn(bind, player.Character)
