@@ -903,6 +903,137 @@ do
 	Mock.step(5)
 end
 
+-- ===== Seventh phase: a party of two on one plot =====
+do
+	local PartyService = serverModule("Services/PartyService")
+	local PlotService = serverModule("Services/PlotService")
+	local Config7 = sharedModule("Config")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
+	Mock.step(5)
+	local guest = Mock.newPlayer("Guest")
+	Mock.addPlayer(guest)
+	Mock.spawnCharacter(guest, Vector3.new(0, 100, 0))
+	Mock.step(4) -- profile load + own plot
+	assert(DataService.GetProfile(guest), "the guest's profile never loaded")
+	assert(PlotService.MemberCount(player) == 1 and PlotService.MemberCount(guest) == 1)
+
+	local quotaSolo = ClientState.Round.Quota
+	assert(PartyService.Invite(player, guest), "the invite was refused")
+	assert(PartyService.Respond(guest, true), "the guest could not join")
+	Mock.step(4)
+	assert(PlotService.MemberCount(player) == 2 and PlotService.MemberCount(guest) == 2, "both players should share one plot")
+	assert(PartyService.PartySize(player) == 2 and PartyService.PartySize(guest) == 2)
+	assert(ClientState.Round.Quota >= math.ceil(quotaSolo * 1.6) - 1, string.format("quota should scale x1.6 for two: %d -> %d", quotaSolo, ClientState.Round.Quota))
+
+	-- The guest stands on the host's plot, collects on it (server-validated), and is paid at their own rate.
+	local model = plotModel()
+	local gr = guest.Character:FindFirstChild("HumanoidRootPart")
+	local hostCentre = nil
+	for _, tile in model:GetChildren() do
+		if tile:GetAttribute("TileType") then hostCentre = tile.Position break end
+	end
+	assert((gr.Position - hostCentre).Magnitude < 120, "the guest was not teleported to the host's plot")
+	local guestGiftsBefore = BigNum.toNumber(DataService.GetCurrency(guest, "Gifts"))
+	local giftTarget
+	for _ = 1, 40 do
+		for _, child in model:GetChildren() do
+			if child:GetAttribute("GiftId") then giftTarget = child break end
+		end
+		if giftTarget then break end
+		Mock.step(0.3)
+	end
+	assert(giftTarget, "no gift appeared on the party plot")
+	gr.Position = giftTarget.Position
+	Remotes:FindFirstChild("CollectGift").OnServerEvent:Fire(guest, giftTarget:GetAttribute("GiftId"))
+	Mock.step(0.3)
+	local guestGiftsAfter = BigNum.toNumber(DataService.GetCurrency(guest, "Gifts"))
+	assert(guestGiftsAfter > guestGiftsBefore, "the guest collected a gift but was not paid")
+
+	-- Banking pays every member, and the party bonus applies to both.
+	local hostGold0 = BigNum.toNumber(DataService.GetCurrency(player, "Gold"))
+	local guestGold0 = BigNum.toNumber(DataService.GetCurrency(guest, "Gold"))
+	local roundBefore = ClientState.Round.Depth
+	for _ = 1, 3000 do
+		Mock.step(0.1)
+		local m = plotModel()
+		if m then
+			for _, child in m:GetChildren() do
+				if child:GetAttribute("GiftId") then
+					root().Position = child.Position
+					break
+				end
+			end
+		end
+		if ClientState.Round.Phase == "BeaconLit" then
+			break
+		end
+	end
+	assert(ClientState.Round.Phase == "BeaconLit", "the party never lit the beacon")
+	local guestStatsBefore = DataService.GetProfile(guest).Data.Stats.Banked
+	local beacon7 = plotModel():FindFirstChild("Beacon")
+	for _, prompt in beacon7:GetChildren() do
+		if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
+			prompt.Triggered:Fire(guest) -- the GUEST banks for everyone
+		end
+	end
+	Mock.step(1)
+	assert(DataService.GetProfile(guest).Data.Stats.Banked == guestStatsBefore + 1, "banking did not count for the guest")
+	assert(DataService.GetProfile(player).Data.Stats.Banked >= 1)
+	Mock.step(Config7.Balance.BankDelay + 2)
+
+	-- Leaving sends the guest home with their progress.
+	PartyService.Leave(guest)
+	Mock.step(4)
+	assert(PlotService.MemberCount(player) == 1 and PlotService.MemberCount(guest) == 1, "leaving the party did not separate the plots")
+	assert(PartyService.PartySize(guest) == 1)
+	local ownPlot = Mock.Workspace:FindFirstChild("Plots"):FindFirstChild("Guest_Plot")
+	local ownCentre = ownPlot:GetAttribute("Center")
+	assert((guest.Character:FindFirstChild("HumanoidRootPart").Position - ownCentre).Magnitude < 60, "the guest was not sent back to their own plot")
+	print("  party: two players shared a plot, the guest collected and banked, then went home")
+	Mock.removePlayer(guest)
+	Mock.step(1)
+end
+
+-- ===== Eighth phase: private party servers (teleport out, party re-forms on arrival) =====
+do
+	local PartyService = serverModule("Services/PartyService")
+	local PlotService = serverModule("Services/PlotService")
+	local friend = Mock.newPlayer("Friend")
+	Mock.addPlayer(friend)
+	Mock.spawnCharacter(friend, Vector3.new(0, 100, 0))
+	Mock.step(4)
+	assert(not PartyService.StartPrivate(player), "a lone player cannot start a private party")
+	assert(PartyService.Invite(player, friend) and PartyService.Respond(friend, true))
+	Mock.step(3)
+	assert(PartyService.StartPrivate(player), "the host could not start a private server")
+	local tp = Mock.Teleports[#Mock.Teleports]
+	assert(tp and #tp.Players == 2 and tp.Data.PartyHost == player.UserId and #tp.Data.Members == 2, "the teleport did not carry the party")
+	assert(not PartyService.StartPrivate(friend), "only the host may start a private server")
+	PartyService.Leave(friend)
+	Mock.removePlayer(friend)
+	Mock.step(2)
+
+	-- New server: two players arrive carrying TeleportData; the party forms with no invites.
+	local arriveHost = Mock.newPlayer("ArrivedHost")
+	local arriveGuest = Mock.newPlayer("ArrivedGuest")
+	local data = { TeleportData = { PartyHost = arriveHost.UserId, Members = { arriveHost.UserId, arriveGuest.UserId } } }
+	arriveGuest.JoinData, arriveHost.JoinData = data, data
+	Mock.addPlayer(arriveGuest) -- the guest loads first: nothing to join yet
+	Mock.spawnCharacter(arriveGuest, Vector3.new(0, 100, 0))
+	Mock.step(3)
+	assert(PartyService.PartySize(arriveGuest) == 1, "the party cannot form before the host arrives")
+	Mock.addPlayer(arriveHost)
+	Mock.spawnCharacter(arriveHost, Vector3.new(0, 100, 0))
+	Mock.step(5)
+	assert(PartyService.PartySize(arriveHost) == 2 and PartyService.PartySize(arriveGuest) == 2, "the party did not re-form on the private server")
+	assert(PlotService.MemberCount(arriveGuest) == 2, "the arrived guest is not on the host's plot")
+	print("  private party: teleport carried the party and it re-formed on arrival")
+	PartyService.Leave(arriveGuest)
+	Mock.removePlayer(arriveGuest)
+	Mock.removePlayer(arriveHost)
+	Mock.step(2)
+end
+
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
 print(string.format("  tile warnings: %d tiles warned, %d unwarned drops, %d too-short warnings, %d warning markers drawn", warn.Warned, warn.Unwarned, warn.TooShort, warn.Markers))
 assert(warn.Unwarned == 0, warn.Unwarned .. " tiles fell without any warning")

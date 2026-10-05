@@ -639,8 +639,18 @@ function AnalyticsService:LogCustomEvent(_player, name)
 end
 function AnalyticsService:LogOnboardingFunnelStepEvent() end
 
+local TeleportService = makeService("TeleportService")
+Mock.Teleports = {}
+function TeleportService:ReserveServer(placeId)
+	return "reserved-" .. tostring(placeId)
+end
+function TeleportService:TeleportToPrivateServer(placeId, code, players, _spawn, data)
+	table.insert(Mock.Teleports, { PlaceId = placeId, Code = code, Players = players, Data = data })
+end
+
 local game = newInstance("DataModel")
 game.JobId = ""
+game.PlaceId = 12345
 function game:GetService(name: string)
 	local service = services[name]
 	if not service then
@@ -662,6 +672,10 @@ function Mock.newPlayer(name: string)
 	player.Name = name
 	player.UserId = nextUserId
 	player.CharacterAdded = Signal.new()
+	player.JoinData = nil -- tests set { TeleportData = ... } before addPlayer
+	function player:GetJoinData()
+		return self.JoinData or {}
+	end
 	player.Parent = Players
 	local gui = newInstance("PlayerGui")
 	gui.Name = "PlayerGui"

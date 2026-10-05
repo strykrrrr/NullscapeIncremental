@@ -2,6 +2,7 @@
 -- with their own multipliers plus the party bonus. Invites expire; only the host invites; leaving is always free.
 
 local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -14,6 +15,7 @@ local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local PartyInvite = Remotes:WaitForChild("PartyInvite") :: RemoteEvent
 local PartyRespond = Remotes:WaitForChild("PartyRespond") :: RemoteEvent
 local PartyLeave = Remotes:WaitForChild("PartyLeave") :: RemoteEvent
+local StartPrivateParty = Remotes:WaitForChild("StartPrivateParty") :: RemoteEvent
 
 local INVITE_SECONDS = 60
 
@@ -159,6 +161,66 @@ function PartyService.Respond(player: Player, accept: boolean): boolean
 	return true
 end
 
+-- ===== Private party servers =====
+-- The host moves the whole party to a reserved server (nobody else can join), carrying the party in TeleportData. On the new
+-- server the party re-forms automatically as each member arrives, with no invites.
+
+local pendingParties: { [number]: { [number]: boolean } } = {} -- hostUserId -> memberUserIds that should join them
+
+local function formArrived(hostId: number)
+	local host = Players:GetPlayerByUserId(hostId)
+	local group = pendingParties[hostId]
+	if not host or not group or not DataService.GetProfile(host) then
+		return
+	end
+	for memberId in group do
+		local member = Players:GetPlayerByUserId(memberId)
+		if member and member ~= host and DataService.GetProfile(member) and not hostOf[member] then
+			invites[member] = { Host = host, Expires = os.clock() + INVITE_SECONDS }
+			PartyService.Respond(member, true)
+		end
+	end
+end
+
+-- Reads TeleportData when a player finishes loading, registers the party they belong to and tries to form it.
+local function onArrived(player: Player)
+	local ok, joinData = pcall(function()
+		return player:GetJoinData()
+	end)
+	local data = ok and joinData and joinData.TeleportData
+	if type(data) ~= "table" or type(data.PartyHost) ~= "number" or type(data.Members) ~= "table" then
+		return
+	end
+	local group = pendingParties[data.PartyHost] or {}
+	pendingParties[data.PartyHost] = group
+	for _, id in data.Members do
+		if type(id) == "number" then
+			group[id] = true
+		end
+	end
+	formArrived(data.PartyHost)
+end
+
+-- Host only: reserve a private server and send every member there. Returns true if the teleport was requested.
+function PartyService.StartPrivate(host: Player): boolean
+	if hostOf[host] ~= host or not members[host] or #members[host] < 2 then
+		return false
+	end
+	local list, ids = {}, {}
+	for _, member in members[host] do
+		table.insert(list, member)
+		table.insert(ids, member.UserId)
+	end
+	local ok = pcall(function()
+		local code = TeleportService:ReserveServer(game.PlaceId)
+		TeleportService:TeleportToPrivateServer(game.PlaceId, code, list, nil, { PartyHost = host.UserId, Members = ids })
+	end)
+	if not ok then
+		StateSync:FireClient(host, "Toast", "Could not start a private server (this only works in a published game)")
+	end
+	return ok
+end
+
 local started = false
 
 function PartyService.Start()
@@ -180,6 +242,14 @@ function PartyService.Start()
 	end)
 	PartyLeave.OnServerEvent:Connect(function(player)
 		PartyService.Leave(player)
+	end)
+	DataService.ProfileLoaded:Connect(function(player)
+		onArrived(player)
+		-- If this is the host arriving after their guests, form the party now.
+		formArrived(player.UserId)
+	end)
+	StartPrivateParty.OnServerEvent:Connect(function(player)
+		PartyService.StartPrivate(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		PartyService.Leave(player)

@@ -1,6 +1,6 @@
 # Implementation Status
 
-What is built in `src/`, mapped to the roadmap in the Game Design Plan. Last updated with the Phase 1–5 build.
+What is built in `src/`, mapped to the roadmap in the Game Design Plan. Last updated after Trials, Weekly Trial, vertical plots and private party servers.
 
 **Verification level.** Pure logic (`src/shared/*`) is covered by 100 Luau tests (`tools/run-tests.sh`). The
 Roblox-facing code (`src/server/Services/*`, `src/client/*`) also runs end to end against a mock Roblox API
@@ -70,17 +70,18 @@ server-validated gift collecting, quota, beacon, collapse, golden gifts, falling
 | Analytics events | `AnalyticsLog` |
 | Gamepass hooks (ids are 0 until real passes exist) | `PassService`, `Config.Passes` |
 
-## Phase 4 — Mostly built (untested in Studio)
-Built: Ascend + Void Shard tree (Safe Collapse, Auto-Ignite, Power I–III, Fracture, Sprite Lord), altars on shrine
-spots, Greater Curses, Hoarder/Exile class data, Blinker and Sentry enemies, Hookshot (grapple swing + short collect
-boost) and Phantom (ghost-form collect reach + one free hit per round). Hookshot's "pull gifts to the hook" and
-Phantom's separate ghost body are simplified to those bonuses. **Not built:** Trials, weekly Trial leaderboard,
-private party servers (`TeleportService`).
+## Phase 4 — Built (verified on the mock-Roblox integration run, not in Studio)
+Ascend + Void Shard tree (Safe Collapse, Auto-Ignite, Power I-III, Fracture, Sprite Lord), altars, Greater Curses,
+Hoarder/Exile data, Blinker and Sentry, Hookshot and Phantom (simplified abilities), **Trials** (10 sandbox runs with fixed
+curses; your real progress is snapshotted and restored on win, abandon or disconnect; rewards: gift gain ^1.02, +1 item
+stack cap, +1 curse option), **Weekly Trial** (rotating curses, score = deepest Depth, OrderedDataStore leaderboard, Tokens),
+and **private party servers** (host teleports the party to a reserved server; it re-forms on arrival from TeleportData).
+The exclusive weekly trail cosmetic is not built (there is no cosmetics system yet).
 
-## Phase 5 — Partly built
-Built: Rupture layer (Null, Shard gain ^(1 + 0.1·Null)), Warden boss rounds every 100 Depth with pity, Hollow enemy,
-Prism / Void / Cracked gift variants (Prism and Void need their Void Shard nodes). **Not built:** vertical plots.
-Sentry "line of sight" is just range because plots have no walls yet.
+## Phase 5 — Built
+Rupture (Null), **vertical plots** (one tier per Rupture, max 3; strips of Lift pads between tiers; beacon on the top tier;
+Warden arenas stay flat), Warden bosses with pity, Hollow, Prism / Void / Cracked gifts.
+Sentry "line of sight" is just range because plots have no walls (tiered plots could add cover later).
 
 ## Not buildable from code (needs you)
 - Original art, models, music, sounds, thumbnail and icon (design doc originality rules). All parts are placeholder

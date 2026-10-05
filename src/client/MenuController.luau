@@ -178,6 +178,11 @@ local function renderParty()
 		button(content, "Leave", UDim2.fromOffset(240, y), UDim2.fromOffset(64, 26), Palette.SignalRed, function()
 			Remotes.PartyLeave:FireServer()
 		end)
+		if party.Host == Players.LocalPlayer.Name and #party.Members >= 2 then
+			button(content, "Private server", UDim2.fromOffset(310, y), UDim2.fromOffset(90, 26), Palette.HexPlum, function()
+				Remotes.StartPrivateParty:FireServer()
+			end)
+		end
 		y += 26
 		for _, name in party.Members do
 			text(content, (if name == party.Host then "[host] " else "") .. name, 14, Palette.Subtext, UDim2.fromOffset(16, y))
