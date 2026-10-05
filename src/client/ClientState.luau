@@ -12,6 +12,9 @@ local ClientState = {
 	Stats = {} :: { [string]: any },
 	Settings = {} :: { [string]: any },
 	GiftUpgrades = {} :: { [string]: number }, -- [upgradeId] = level
+	Highest = 1, -- highest Depth reached, gates item unlocks
+	Items = {} :: { [string]: number },
+	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
 	Meters = { Combo = 0, Momentum = 0 },
 	Round = nil :: { [string]: any }?, -- { Phase, Depth, Quota, Collected, PendingGold }
 }
@@ -22,6 +25,8 @@ ClientState.LoadedSignal = loadedEvent.Event
 ClientState.CurrencyChanged = currencyEvent.Event -- (name, BigNum)
 local upgradeEvent = Instance.new("BindableEvent")
 ClientState.UpgradeChanged = upgradeEvent.Event -- (upgradeId, level)
+local classEvent = Instance.new("BindableEvent")
+ClientState.ClassesChanged = classEvent.Event -- (classes table)
 local metersEvent = Instance.new("BindableEvent")
 ClientState.MetersChanged = metersEvent.Event -- ({ Combo, Momentum })
 local roundEvent = Instance.new("BindableEvent")
@@ -39,6 +44,9 @@ function handlers.Snapshot(state)
 	ClientState.Stats = state.Stats or {}
 	ClientState.Settings = state.Settings or {}
 	ClientState.GiftUpgrades = state.GiftUpgrades or {}
+	ClientState.Items = state.Items or {}
+	ClientState.Classes = state.Classes or ClientState.Classes
+	ClientState.Highest = (state.Stats and state.Stats.HighestDepth) or 1
 	ClientState.Loaded = true
 	loadedEvent:Fire()
 end
@@ -69,6 +77,20 @@ function handlers.Round(round)
 	end
 	ClientState.Round = round
 	roundEvent:Fire(round)
+end
+
+function handlers.Item(id, level)
+	if type(id) == "string" and type(level) == "number" then
+		ClientState.Items[id] = level
+		upgradeEvent:Fire(id, level)
+	end
+end
+
+function handlers.Classes(classes)
+	if type(classes) == "table" then
+		ClientState.Classes = classes
+		classEvent:Fire(classes)
+	end
 end
 
 function handlers.Meters(meters)

@@ -9,7 +9,7 @@ ANALYZE="${LUAU_ANALYZE:-luau-analyze}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/shared" "$OUT/tests" "$OUT/tools"
-for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/UpgradeMath src/shared/Multipliers src/shared/EconomyMath src/shared/TileGen src/shared/RoundLogic src/shared/MovementMath src/shared/Momentum; do
+for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/UpgradeMath src/shared/Multipliers src/shared/EconomyMath src/shared/TileGen src/shared/RoundLogic src/shared/MovementMath src/shared/Momentum src/shared/ClassMath src/shared/ItemMath; do
 	sed -E 's/require\(script\.Parent\.([A-Za-z]+)\)/require(".\/\1")/' "$f.luau" > "$OUT/shared/$(basename "$f").luau"
 done
 sed -i '1i local Random = require("../tests/RandomShim")' "$OUT/shared/TileGen.luau"

@@ -8,12 +8,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local EconomyMath = require(Shared.EconomyMath)
+local ClassMath = require(Shared.ClassMath)
+local ItemMath = require(Shared.ItemMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local DataService = require(script.Parent.DataService)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local PurchaseUpgrade = Remotes:WaitForChild("PurchaseUpgrade") :: RemoteEvent
+local PurchaseItem = Remotes:WaitForChild("PurchaseItem") :: RemoteEvent
 
 local PURCHASE_COOLDOWN = 0.1 -- seconds between purchase requests per player
 local MAX_BULK = 1e6
@@ -23,12 +26,40 @@ local EconomyService = {}
 local pipelines: { [Player]: any } = {} -- cached gift pipeline per player
 local lastRequest: { [Player]: number } = {}
 
+-- Later systems (curses, prestige trees, passes) replace this hook to add their multipliers.
+local extraProviders: { (Player, any) -> { [string]: any } } = {}
+
+function EconomyService.RegisterMultProvider(provider: (Player, any) -> { [string]: any })
+	table.insert(extraProviders, provider)
+end
+
+function EconomyService.ExtraMults(player: Player, data): { [string]: any }
+	local out = {}
+	for _, provider in extraProviders do
+		for source, value in provider(player, data) do
+			out[source] = value
+		end
+	end
+	return out
+end
+
 local function rebuild(player: Player)
 	local profile = DataService.GetProfile(player)
 	if not profile then
 		return
 	end
-	pipelines[player] = EconomyMath.BuildGiftPipeline(profile.Data.GiftUpgrades, profile.Data.Stats.Depth)
+	local data = profile.Data
+	-- Everything that multiplies gift value registers here; other systems add sources the same way.
+	local classes = data.Classes
+	local passive = ClassMath.Passives(classes.Equipped)
+	local mults = {
+		ClassPassive = passive.Gift,
+		Mastery = BigNum.mul(ClassMath.ClassMastery(classes.Mastery[classes.Equipped]), ClassMath.GlobalMastery(classes)),
+	}
+	for source, value in EconomyService.ExtraMults(player, data) do
+		mults[source] = value
+	end
+	pipelines[player] = EconomyMath.BuildGiftPipeline(data.GiftUpgrades, data.Stats.Depth, { Mults = mults })
 end
 
 -- The player's pipeline, so other services can register their own mult/pow sources on it.
@@ -59,7 +90,9 @@ end
 
 -- Gold from golden gifts: gift value x the golden multiplier (starts x25). Returns the amount.
 function EconomyService.GoldenValue(player: Player)
-	return BigNum.mul(EconomyService.GetGiftValue(player), Config.Balance.GoldenMultiplier)
+	local data = assert(DataService.GetProfile(player)).Data
+	local gold = ItemMath.GoldMult(data.Items) * ClassMath.Passives(data.Classes.Equipped).Gold
+	return BigNum.mul(EconomyService.GetGiftValue(player), Config.Balance.GoldenMultiplier * gold)
 end
 
 -- Call after Depth (or any stat feeding the pipeline) changes.
@@ -67,14 +100,13 @@ function EconomyService.Refresh(player: Player)
 	rebuild(player)
 end
 
--- Buys `amount` levels (a number, or "Max") of a gift upgrade. Returns the levels bought.
-function EconomyService.Purchase(player: Player, upgradeId: string, amount: number | string): number
-	local def = Config.GiftUpgradesById[upgradeId]
+-- Shared purchase path for gift upgrades and items. `store` is the saved { [id] = level } table.
+local function purchase(player: Player, def, store: { [string]: number }, amount: number | string, syncKind: string): number
 	local profile = DataService.GetProfile(player)
 	if not def or not profile then
 		return 0
 	end
-	local level = profile.Data.GiftUpgrades[upgradeId] or 0
+	local level = store[def.Id] or 0
 	local balance = DataService.GetCurrency(player, def.Currency)
 
 	local bought
@@ -95,10 +127,35 @@ function EconomyService.Purchase(player: Player, upgradeId: string, amount: numb
 	local cost = UpgradeMath.BulkCost(def, level, bought)
 	-- Float noise can leave the balance a hair under the cost; never go negative.
 	DataService.SetCurrency(player, def.Currency, BigNum.max(BigNum.sub(balance, cost), BigNum.Zero))
-	profile.Data.GiftUpgrades[upgradeId] = level + bought
-	StateSync:FireClient(player, "Upgrade", upgradeId, level + bought)
+	store[def.Id] = level + bought
+	StateSync:FireClient(player, syncKind, def.Id, level + bought)
 	rebuild(player)
 	return bought
+end
+
+-- Buys `amount` levels (a number, or "Max") of a gift upgrade. Returns the levels bought.
+function EconomyService.Purchase(player: Player, upgradeId: string, amount: number | string): number
+	local profile = DataService.GetProfile(player)
+	if not profile then
+		return 0
+	end
+	return purchase(player, Config.GiftUpgradesById[upgradeId], profile.Data.GiftUpgrades, amount, "Upgrade")
+end
+
+-- Buys item stacks with Gold. Items unlock by highest Depth; Exile may only buy speed items.
+function EconomyService.PurchaseItem(player: Player, itemId: string, amount: number | string): number
+	local profile = DataService.GetProfile(player)
+	local def = Config.ItemsById[itemId]
+	if not profile or not def then
+		return 0
+	end
+	if not ItemMath.IsUnlocked(def, profile.Data.Stats.HighestDepth) then
+		return 0
+	end
+	if Config.Classes[profile.Data.Classes.Equipped].Passive.NoItemsExceptSpeed and itemId ~= "StrideBand" then
+		return 0
+	end
+	return purchase(player, def, profile.Data.Items, amount, "Item")
 end
 
 local started = false
@@ -115,17 +172,21 @@ function EconomyService.Start()
 		lastRequest[player] = nil
 	end)
 
-	PurchaseUpgrade.OnServerEvent:Connect(function(player, upgradeId, amount)
-		if type(upgradeId) ~= "string" then
-			return
+	local function guarded(handler: (Player, string, any) -> number)
+		return function(player, id, amount)
+			if type(id) ~= "string" then
+				return
+			end
+			local now = os.clock()
+			if now - (lastRequest[player] or 0) < PURCHASE_COOLDOWN then
+				return
+			end
+			lastRequest[player] = now
+			handler(player, id, amount)
 		end
-		local now = os.clock()
-		if now - (lastRequest[player] or 0) < PURCHASE_COOLDOWN then
-			return
-		end
-		lastRequest[player] = now
-		EconomyService.Purchase(player, upgradeId, amount)
-	end)
+	end
+	PurchaseUpgrade.OnServerEvent:Connect(guarded(EconomyService.Purchase))
+	PurchaseItem.OnServerEvent:Connect(guarded(EconomyService.PurchaseItem))
 end
 
 return EconomyService

@@ -164,6 +164,8 @@ local function snapshot(profile: Profile)
 		Stats = deepCopy(data.Stats),
 		Settings = deepCopy(data.Settings),
 		GiftUpgrades = deepCopy(data.GiftUpgrades),
+		Items = deepCopy(data.Items),
+		Classes = deepCopy(data.Classes),
 	}
 end
 

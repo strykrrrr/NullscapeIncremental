@@ -15,8 +15,18 @@ end
 
 -- Registers every upgrade and Depth source on a fresh pipeline. Later systems (tiles, classes,
 -- curses, prestige) call SetMult/SetPow on the same pipeline instead of touching this file.
-function EconomyMath.BuildGiftPipeline(levels: { [string]: number }, depth: number)
+-- extras: optional { Mults = { [source] = number | BigNum }, Pows = { [source] = number } } for systems
+-- that feed the pipeline from saved data (class, mastery, curses, prestige, passes).
+function EconomyMath.BuildGiftPipeline(levels: { [string]: number }, depth: number, extras: { Mults: any?, Pows: any? }?)
 	local pipeline = Multipliers.new()
+	if extras then
+		for source, value in extras.Mults or {} do
+			pipeline:SetMult(source, value)
+		end
+		for source, value in extras.Pows or {} do
+			pipeline:SetPow(source, value)
+		end
+	end
 	pipeline:SetMult("Depth", BigNum.fromLog10(math.max(0, depth) * math.log10(Balance.GiftValuePerDepth)))
 	pipeline:SetMult("RibbonPress", BigNum.fromLog10(level(levels, "RibbonPress") * math.log10(1.5)))
 	return pipeline

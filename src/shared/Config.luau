@@ -102,6 +102,52 @@ Config.GiftUpgrades = {
 	{ Id = "PlotSize", Name = "Plot Size", Currency = "Gifts", BaseCost = 1e4, Scale = 100, Softcap = 200, MaxLevel = 6 },
 }
 
+-- Item upgrades (Gold, capped stacks). Effects/max stacks/unlock Depth come from the design doc;
+-- BaseCost and Scale are PLACEHOLDERS (the doc gives no Gold prices) - tune with the simulator.
+-- Effect keys are read by ItemMath.
+Config.Items = {
+	{ Id = "StrideBand", Name = "Stride Band", Currency = "Gold", BaseCost = 50, Scale = 2.5, MaxLevel = 3, UnlockDepth = 3 },
+	{ Id = "MerchantSeal", Name = "Merchant Seal", Currency = "Gold", BaseCost = 60, Scale = 3, MaxLevel = 4, UnlockDepth = 3 },
+	{ Id = "WageSlip", Name = "Wage Slip", Currency = "Gold", BaseCost = 80, Scale = 3, MaxLevel = 5, UnlockDepth = 3 },
+	{ Id = "GiftCompass", Name = "Gift Compass", Currency = "Gold", BaseCost = 150, Scale = 1, MaxLevel = 1, UnlockDepth = 5 },
+	{ Id = "SpringBoots", Name = "Spring Boots", Currency = "Gold", BaseCost = 200, Scale = 1, MaxLevel = 1, UnlockDepth = 5 },
+	{ Id = "Lodestone", Name = "Lodestone", Currency = "Gold", BaseCost = 300, Scale = 2.5, MaxLevel = 5, UnlockDepth = 8 },
+	{ Id = "FeatherCloak", Name = "Feather Cloak", Currency = "Gold", BaseCost = 400, Scale = 1, MaxLevel = 1, UnlockDepth = 8 },
+	{ Id = "HuntersLens", Name = "Hunter's Lens", Currency = "Gold", BaseCost = 400, Scale = 1, MaxLevel = 1, UnlockDepth = 8 },
+	{ Id = "WardCharm", Name = "Ward Charm", Currency = "Gold", BaseCost = 2000, Scale = 4, MaxLevel = 3, UnlockDepth = 15 },
+	{ Id = "MomentumGem", Name = "Momentum Gem", Currency = "Gold", BaseCost = 2500, Scale = 1, MaxLevel = 1, UnlockDepth = 15 },
+	{ Id = "ChainIdol", Name = "Chain Idol", Currency = "Gold", BaseCost = 8000, Scale = 1, MaxLevel = 1, UnlockDepth = 20 },
+	{ Id = "VoidAnchor", Name = "Void Anchor", Currency = "Gold", BaseCost = 20000, Scale = 1, MaxLevel = 1, UnlockDepth = 25 },
+}
+Config.ItemsById = {} :: { [string]: any }
+for _, def in Config.Items do
+	Config.ItemsById[def.Id] = def
+end
+
+-- Classes. Unlock: nil = free, { Embers = n }, { Ascend = n } or { Badge = id }.
+-- Passives/abilities follow the design doc; numeric ability tuning is in the Ability tables.
+Config.Classes = {
+	Runner = { Passive = { SpeedMult = 1.15 }, Ability = { Kind = "Sprint", Cooldown = 6, Duration = 2, SpeedMult = 2, Momentum = 20 } },
+	Vaulter = { Passive = { MineImmuneWhileDashing = true }, Ability = { Kind = "Dash", Cooldown = 4, Distance = 25 } },
+	Kite = { Unlock = { Embers = 50 }, Passive = { AirborneRadiusMult = 2 }, Ability = { Kind = "Glide", Stamina = 3, Cooldown = 0 } },
+	Hookshot = { Unlock = { Embers = 200 }, Passive = { HookPull = true }, Ability = { Kind = "Grapple", Cooldown = 3, Range = 60 } },
+	Phantom = { Unlock = { Embers = 1000 }, Passive = { GhostShield = true }, Ability = { Kind = "Ghost", Cooldown = 12, Duration = 6, Tether = 40 } },
+	Hoarder = { Unlock = { Ascend = 1 }, Passive = { GoldMult = 3, SpeedMult = 0.8 } },
+	Exile = { Unlock = { Badge = "Exile" }, Passive = { AllMult = 10, NoItemsExceptSpeed = true } },
+}
+Config.ClassOrder = { "Runner", "Vaulter", "Kite", "Hookshot", "Phantom", "Hoarder", "Exile" }
+
+-- Mastery: XP per level is a PLACEHOLDER (the doc only gives rewards). x1.05 per level on that class,
+-- +0.5% global gift value per level across all classes; milestones upgrade the ability.
+Config.Mastery = {
+	XpBase = 100,
+	XpScale = 1.35,
+	ClassMult = 1.05,
+	GlobalPerLevel = 0.005,
+	Milestones = { 10, 25, 50, 100 },
+	CooldownPerMilestone = 0.85, -- placeholder: each milestone cuts the ability cooldown by 15%
+}
+
 Config.GiftUpgradesById = {} :: { [string]: any }
 for _, def in Config.GiftUpgrades do
 	Config.GiftUpgradesById[def.Id] = def
@@ -125,7 +171,7 @@ function Config.NewData()
 		GiftUpgrades = {}, -- [upgradeId] = level
 		Items = {}, -- [itemId] = stacks
 		Trees = { Embers = {}, Shards = {} }, -- [nodeId] = level
-		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} },
+		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} }, -- Mastery[class] = { Level, Xp }
 		Badges = {},
 		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false },
 		LastOnline = 0,

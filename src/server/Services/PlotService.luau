@@ -14,8 +14,11 @@ local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
 local TileGen = require(Shared.TileGen)
 local VisualStyle = require(Shared.VisualStyle)
+local ClassMath = require(Shared.ClassMath)
+local ItemMath = require(Shared.ItemMath)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local ClassService = require(script.Parent.ClassService)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -362,7 +365,11 @@ local function collect(player: Player, giftId)
 		return
 	end
 	local distance = (root.Position - gift.Part.Position).Magnitude
-	if not RoundLogic.CanCollect(true, distance) then
+	local data = DataService.GetProfile(player).Data
+	local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+	local airborne = humanoid ~= nil and humanoid.FloorMaterial == Enum.Material.Air
+	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
+	if not RoundLogic.CanCollect(true, distance, radius) then
 		return
 	end
 
@@ -378,6 +385,7 @@ local function collect(player: Player, giftId)
 		local combo = Momentum.Pickup(state.Meters, os.clock())
 		local skill = combo * Momentum.Multiplier(state.Meters)
 		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
+		ClassService.AddMasteryXp(player, 1)
 		RoundLogic.AddCollected(state.Round, 1)
 	end
 	refreshBeacon(state)
@@ -426,6 +434,24 @@ local function onPlayerRemoving(player: Player)
 	plots[player] = nil
 	usedSlots[state.Slot] = nil
 	state.Model:Destroy()
+end
+
+-- Called by ClassService after a validated ability use: widens the speed allowance for a moment.
+function PlotService.OnAbility(player: Player, ability)
+	local state = plots[player]
+	if not state then
+		return
+	end
+	local boost = (ability.SpeedMult or 1) * (if ability.Kind == "Dash" then 4 else 1) + 1
+	state.SpeedAllowance = boost
+	if ability.Momentum then
+		state.Meters.Value = math.min(100, state.Meters.Value + ability.Momentum) -- Runner: sprint fills Momentum
+	end
+	task.delay((ability.Duration or 0.5) + 1, function()
+		if state.SpeedAllowance == boost then
+			state.SpeedAllowance = nil
+		end
+	end)
 end
 
 -- Samples the player's horizontal speed from server-side positions (never client-reported).
