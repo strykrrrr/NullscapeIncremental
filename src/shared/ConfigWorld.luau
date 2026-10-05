@@ -99,7 +99,7 @@ World.TileGen = {
 
 	-- Placement: islands sit a jumpable gap apart, facing each other, and never closer than Clearance to anything else.
 	GapMin = 5,
-	GapMax = 7.5, -- a plain jump (JumpRise) must clear this plus half a stud (see TileGen.JumpReach)
+	GapMax = 7.5, -- a plain jump (JumpRise) must clear this plus half a stud (see TileGeometry.JumpReach)
 	Clearance = 4,
 	MinOverlap = 4, -- facing edges overlap by at least this much, so the jump is a straight run
 	MaxExtent = 170, -- nothing reaches further than this from the hub

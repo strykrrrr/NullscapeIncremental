@@ -1,5 +1,6 @@
 local Config = require("../shared/Config")
 local TileGen = require("../shared/TileGen")
+local TileGeometry = require("../shared/TileGeometry")
 local EconomyMath = require("../shared/EconomyMath")
 
 local WIDTHS = { 3, 5, 9, 12 }
@@ -63,7 +64,7 @@ return function(test, expect)
 
 	test("every piece is reachable from the hub and can get back, with base movement", function()
 		forEachPlot(10, function(plot, width, depth, tiers, seed)
-			local ok, bad = TileGen.Reachability(plot)
+			local ok, bad = TileGeometry.Reachability(plot)
 			expect(ok, string.format("w%d d%d t%d s%d unreachable: %s", width, depth, tiers, seed, table.concat(bad, ",")))
 			expect(
 				plot.Removed == 0,
@@ -194,31 +195,36 @@ return function(test, expect)
 
 	test("surface height follows slopes and PieceAt picks the highest piece below the limit", function()
 		local ramp = { X = 0, Z = 0, SizeX = 20, SizeZ = 8, TopA = 0, TopB = 4, Axis = "X", Sign = 1 }
-		expect(TileGen.SurfaceY(ramp, -10, 0) == 0 and TileGen.SurfaceY(ramp, 10, 0) == 4 and TileGen.SurfaceY(ramp, 0, 0) == 2)
+		expect(
+			TileGeometry.SurfaceY(ramp, -10, 0) == 0 and TileGeometry.SurfaceY(ramp, 10, 0) == 4 and TileGeometry.SurfaceY(ramp, 0, 0) == 2
+		)
 		local back = { X = 0, Z = 0, SizeX = 20, SizeZ = 8, TopA = 0, TopB = 4, Axis = "X", Sign = -1 }
-		expect(TileGen.SurfaceY(back, 10, 0) == 0 and TileGen.SurfaceY(back, -10, 0) == 4)
+		expect(TileGeometry.SurfaceY(back, 10, 0) == 0 and TileGeometry.SurfaceY(back, -10, 0) == 4)
 		local low = { Key = "low", X = 0, Z = 0, SizeX = 10, SizeZ = 10, TopA = 0, TopB = 0, Axis = "X", Sign = 1 }
 		local high = { Key = "high", X = 0, Z = 0, SizeX = 10, SizeZ = 10, TopA = 8, TopB = 8, Axis = "X", Sign = 1 }
 		local plot = { Pieces = { low, high } }
-		expect(TileGen.PieceAt(plot, 0, 0, 20).Key == "high")
-		expect(TileGen.PieceAt(plot, 0, 0, 5).Key == "low", "a piece above the limit is not underfoot")
-		expect(TileGen.PieceAt(plot, 0, 0, 20, function(p)
+		expect(TileGeometry.PieceAt(plot, 0, 0, 20).Key == "high")
+		expect(TileGeometry.PieceAt(plot, 0, 0, 5).Key == "low", "a piece above the limit is not underfoot")
+		expect(TileGeometry.PieceAt(plot, 0, 0, 20, function(p)
 			return p.Key ~= "high"
 		end).Key == "low", "fallen pieces are skipped")
-		expect(TileGen.PieceAt(plot, 50, 0, 20) == nil)
+		expect(TileGeometry.PieceAt(plot, 50, 0, 20) == nil)
 	end)
 
 	test("jump reach shrinks with height and is out of reach above the apex", function()
-		local flat, up, down = TileGen.JumpReach(0), TileGen.JumpReach(4), TileGen.JumpReach(-8)
+		local flat, up, down = TileGeometry.JumpReach(0), TileGeometry.JumpReach(4), TileGeometry.JumpReach(-8)
 		expect(flat > up and down > flat, "reach: down > flat > up")
-		expect(TileGen.JumpReach(Config.TileGen.JumpRise) >= Config.TileGen.GapMax + 0.5, "a normal jump covers the biggest placed gap")
-		expect(TileGen.JumpReach(30) < 0, "above the apex is out of reach")
 		expect(
-			TileGen.JumpReach(Config.TileGen.BounceRise, Config.Gifts.BounceVelocity) >= Config.TileGen.GapMax + 0.5,
+			TileGeometry.JumpReach(Config.TileGen.JumpRise) >= Config.TileGen.GapMax + 0.5,
+			"a normal jump covers the biggest placed gap"
+		)
+		expect(TileGeometry.JumpReach(30) < 0, "above the apex is out of reach")
+		expect(
+			TileGeometry.JumpReach(Config.TileGen.BounceRise, Config.Gifts.BounceVelocity) >= Config.TileGen.GapMax + 0.5,
 			"a bounce pad clears its rise"
 		)
 		expect(
-			TileGen.JumpReach(Config.Vertical.TierHeight, Config.Vertical.PadVelocity) >= Config.TileGen.GapMax + 0.5,
+			TileGeometry.JumpReach(Config.Vertical.TierHeight, Config.Vertical.PadVelocity) >= Config.TileGen.GapMax + 0.5,
 			"a lift pad clears a tier"
 		)
 	end)
@@ -228,7 +234,7 @@ return function(test, expect)
 		local stray = table.clone(plot.Pieces[2])
 		stray.Key, stray.Island, stray.X, stray.Z, stray.Kind = "stray", 99, 900, 900, "Pad"
 		table.insert(plot.Pieces, stray)
-		local ok, bad = TileGen.Reachability(plot)
+		local ok, bad = TileGeometry.Reachability(plot)
 		expect(not ok and table.find(bad, "stray") ~= nil)
 	end)
 

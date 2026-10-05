@@ -1,6 +1,5 @@
--- PlotService: owns every player's plot. Builds tiles from TileGen, spawns gifts with ids,
--- validates collect requests, runs the beacon / collapse / bank flow and advances Depth.
--- Plots sit in a ring around the origin (lobby island comes later); one plot per player.
+-- PlotService: owns every player's plot. Builds tiles from TileGen, spawns gifts with ids, validates collect requests,
+-- runs the beacon / collapse / bank flow and advances Depth. Plots sit in a ring around the origin, one per player.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +13,7 @@ local EconomyMath = require(Shared.EconomyMath)
 local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
 local TileGen = require(Shared.TileGen)
+local TileGeometry = require(Shared.TileGeometry)
 local VisualStyle = require(Shared.VisualStyle)
 local ItemMath = require(Shared.ItemMath)
 local DataService = require(script.Parent.DataService)
@@ -916,7 +916,7 @@ end
 local function tileUnder(state: PlotState, position: Vector3): (Part?, string?, number?)
 	local origin = state.Origin.Position
 	local feet = position.Y - origin.Y - STAND_HEIGHT
-	local piece, surface = TileGen.PieceAt(
+	local piece, surface = TileGeometry.PieceAt(
 		state.Plot,
 		position.X - origin.X,
 		position.Z - origin.Z,

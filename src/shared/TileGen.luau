@@ -6,44 +6,23 @@
 -- tile. Later Depths add ramps and steps (sloped arms), beams and rails (narrow bridges over wide gaps) and spires
 -- (towers of pads climbed with lift pads). Everything is a PIECE: an axis-aligned rectangle with a surface height.
 --
--- Guarantees (checked by TileGen.Reachability, which uses the movement numbers in Config):
+-- Guarantees (checked by TileGeometry.Reachability, which uses the movement numbers in Config):
 --   * the hub is piece 1
 --   * every piece can be reached from the hub with base movement (no Surge, no double jump) and can get back to it
 --   * no two pieces are closer than Config.TileGen.Clearance unless they are deliberately joined (arms of one island,
 --     launchers on their tile, bridges at their ends)
 -- Heights are relative to the plot origin; X and Z are offsets from the hub.
+-- Geometry and reachability queries on a finished plot live in TileGeometry.
 
 local Config = require(script.Parent.Config)
-local CharacterController = require(script.Parent.CharacterController)
+local TileGeometry = require(script.Parent.TileGeometry)
 
 local TileGen = {}
 
-export type Piece = {
-	Key: string,
-	Island: number,
-	Kind: string, -- Hub | Pad | Arm | Launcher | Bridge
-	Style: string, -- Flat | Ramp | Steps | Beam | Rail
-	X: number,
-	Z: number,
-	SizeX: number,
-	SizeZ: number,
-	TopA: number, -- surface height at the start of the piece (its near end for slopes)
-	TopB: number, -- surface height at the far end (same as TopA when flat)
-	Axis: string, -- "X" or "Z": the way a slope runs
-	Sign: number, -- +1 or -1: which way along Axis the surface goes from TopA to TopB
-	Type: string, -- tile type (Plain, Rich, Brittle, Ice, Gilded, Bounce, Lift)
-	Gifts: boolean, -- gifts, enemies and altars may stand here
-	Tier: number,
-}
-export type Plot = {
-	Seed: number,
-	Depth: number,
-	Tiers: number,
-	Pieces: { Piece },
-	Hub: Piece,
-	Radius: number, -- furthest any piece corner is from the hub
-	Removed: number, -- islands the reachability check had to drop (always 0 in practice; tests assert it)
-}
+export type Piece = TileGeometry.Piece
+export type Plot = TileGeometry.Plot
+
+local bounds, nearest1d, gapBetween = TileGeometry.Bounds, TileGeometry.Nearest1d, TileGeometry.GapBetween
 
 local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
@@ -98,128 +77,6 @@ local function isFinite(...: number): boolean
 		end
 	end
 	return true
-end
-
-local function bounds(p): (number, number, number, number)
-	return p.X - p.SizeX / 2, p.X + p.SizeX / 2, p.Z - p.SizeZ / 2, p.Z + p.SizeZ / 2
-end
-
--- Nearest points of two 1D intervals (the middle of the overlap when they overlap).
-local function nearest1d(a0: number, a1: number, b0: number, b1: number): (number, number)
-	if a1 < b0 then
-		return a1, b0
-	elseif b1 < a0 then
-		return a0, b1
-	end
-	local mid = (math.max(a0, b0) + math.min(a1, b1)) / 2
-	return mid, mid
-end
-
--- Distance between the rectangles of two pieces (0 when they touch or overlap).
-local function gapBetween(a: Piece, b: Piece): number
-	local ax0, ax1, az0, az1 = bounds(a)
-	local bx0, bx1, bz0, bz1 = bounds(b)
-	local dx = math.max(0, bx0 - ax1, ax0 - bx1)
-	local dz = math.max(0, bz0 - az1, az0 - bz1)
-	return math.sqrt(dx * dx + dz * dz)
-end
-
--- Surface height of a piece at a point (flat pieces are constant; slopes run from TopA to TopB along their axis).
-function TileGen.SurfaceY(p: Piece, x: number, z: number): number
-	if p.TopA == p.TopB then
-		return p.TopA
-	end
-	local along, size = if p.Axis == "X" then x - p.X else z - p.Z, if p.Axis == "X" then p.SizeX else p.SizeZ
-	local t = math.clamp((along * p.Sign + size / 2) / size, 0, 1)
-	return p.TopA + (p.TopB - p.TopA) * t
-end
-
--- The piece under (x, z) whose surface is at most `maxSurface`, the highest such one. `isSolid` skips fallen pieces.
-function TileGen.PieceAt(plot: Plot, x: number, z: number, maxSurface: number, isSolid: ((Piece) -> boolean)?): (Piece?, number?)
-	local best, bestY = nil, nil
-	for _, p in plot.Pieces do
-		local x0, x1, z0, z1 = bounds(p)
-		if x >= x0 and x <= x1 and z >= z0 and z <= z1 and (not isSolid or isSolid(p)) then
-			local y = TileGen.SurfaceY(p, x, z)
-			if y <= maxSurface and (not bestY or y > bestY) then
-				best, bestY = p, y
-			end
-		end
-	end
-	return best, bestY
-end
-
--- ===== Reachability (movement numbers come from Config) =====
-
-local function launchSpeedOf(p: Piece): number?
-	if p.Type == "Bounce" then
-		return Config.Gifts.BounceVelocity
-	elseif p.Type == "Lift" then
-		return Config.Vertical.PadVelocity
-	end
-	return nil
-end
-
--- How far you travel horizontally while a jump (or launch) takes you from a surface to one `rise` higher, at base speed.
--- Negative when the surface is out of reach.
-function TileGen.JumpReach(rise: number, launchSpeed: number?): number
-	local params = CharacterController.DefaultParams()
-	local v = math.max(params.JumpSpeed, launchSpeed or 0)
-	local disc = v * v - 2 * params.Gravity * rise
-	if disc < 0 then
-		return -1
-	end
-	return Config.Movement.MaxSpeed * (v + math.sqrt(disc)) / params.Gravity * Config.TileGen.ReachMargin
-end
-
-local function canHop(p: Piece, q: Piece): boolean
-	local px0, px1, pz0, pz1 = bounds(p)
-	local qx0, qx1, qz0, qz1 = bounds(q)
-	local ax, bx = nearest1d(px0, px1, qx0, qx1)
-	local az, bz = nearest1d(pz0, pz1, qz0, qz1)
-	local d = math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
-	local rise = TileGen.SurfaceY(q, bx, bz) - TileGen.SurfaceY(p, ax, az)
-	return TileGen.JumpReach(rise, launchSpeedOf(p)) >= d
-end
-
--- Returns (ok, keys of pieces that cannot be reached from the hub or cannot get back to it).
-function TileGen.Reachability(plot: Plot): (boolean, { string })
-	local pieces = plot.Pieces
-	local n = #pieces
-	local forward, backward = {}, {}
-	for i = 1, n do
-		forward[i], backward[i] = {}, {}
-	end
-	for i = 1, n do
-		for j = 1, n do
-			if i ~= j and canHop(pieces[i], pieces[j]) then
-				table.insert(forward[i], j)
-				table.insert(backward[j], i)
-			end
-		end
-	end
-	local function flood(adjacent): { [number]: boolean }
-		local seen, queue, head = { [1] = true }, { 1 }, 1
-		while head <= #queue do
-			local cur = queue[head]
-			head += 1
-			for _, nxt in adjacent[cur] do
-				if not seen[nxt] then
-					seen[nxt] = true
-					table.insert(queue, nxt)
-				end
-			end
-		end
-		return seen
-	end
-	local out, back = flood(forward), flood(backward)
-	local bad = {}
-	for i = 1, n do
-		if not out[i] or not back[i] then
-			table.insert(bad, pieces[i].Key)
-		end
-	end
-	return #bad == 0, bad
 end
 
 -- ===== Islands =====
@@ -498,7 +355,7 @@ local function finalize(plot: Plot)
 		for index, p in plot.Pieces do
 			p.Key = "p" .. index
 		end
-		local ok, bad = TileGen.Reachability(plot)
+		local ok, bad = TileGeometry.Reachability(plot)
 		if ok then
 			break
 		end

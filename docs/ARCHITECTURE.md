@@ -57,7 +57,8 @@ bank:     player touches the beacon (TickTriggers reads positions) -> bank -> pa
 | `Multipliers`, `EconomyMath`, `UpgradeMath`, `ItemMath` | Gift pipeline `(base * prod(mult)) ^ prod(pow)`, costs and bulk-buy, item effects. **pure** | EconomyService, UIs |
 | `PrestigeMath`, `OfflineMath`, `ClassMath`, `CurseMath`, `TrialMath`, `PartyMath`, `EventMath`, `BadgeLogic`, `AltarLogic`, `OfferLogic`, `GiftMath`, `WardenLogic`, `EnemyLogic`, `DeathLogic` | Rules for one system each. **pure** | their Service, sometimes a controller |
 | `RoundLogic` | Round phase machine (Gathering, BeaconLit, Collapsing, Banked), collect checks, collapse order. **pure** | PlotService |
-| `TileGen` | Deterministic plot layout: hub, plus-shaped islands, launchers, slopes, bridges, spires; reachability proof. **pure** | PlotService, PlotBuilder (via pieces) |
+| `TileGen` | Deterministic plot layout: hub, plus-shaped islands, launchers, slopes, bridges, spires; drops anything the reachability proof rejects. **pure** | PlotService, PlotBuilder (via pieces) |
+| `TileGeometry` | The `Piece` / `Plot` types and queries on a laid-out plot: rects and gaps, `SurfaceY`, `PieceAt`, `JumpReach`, the `Reachability` proof. **pure** | TileGen, PlotService |
 | `MovementMath`, `Momentum`, `SurgeMath`, `CharacterController` | Speed, skill meters, our own character physics. **pure** | MovementController, PlotService (server mirrors Surge/Momentum for anti-cheat) |
 | `PoseMath` | Procedural R15 joint targets, state and blending (12 fps stepped by the caller). **pure** | PoseController |
 | `SpriteShapes` | Pixel shapes (signed-distance) for the five placeholder enemy sprites and their frames. **pure** | SpriteSheet |
@@ -142,7 +143,7 @@ module may only shrink. Modules over 400 lines:
 | Module | Lines | Problem | Proposed split |
 | --- | --- | --- | --- |
 | `server/Services/PlotService` | 1510 | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
-| `shared/TileGen` | 704 | Layout generation and the geometry/reachability queries (`SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) live together. | `TileGeometry` (rects, `SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) + `TileGen` (islands, placement, features) |
+| `shared/TileGen` | 561 | Split done: geometry and reachability moved to `TileGeometry`; what is left is one job (layout generation). | Watch only. |
 | `shared/Config` | 598 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
 | `client/MenuController` | 677 | Every menu tab built in one file. | One module per tab (`UpgradesTab`, `ItemsTab`, `ClassesTab`, `EmbersTab`, `ShardsTab`, `TrialsTab`) + a small shell for open/close and tab switching. |
 | `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
