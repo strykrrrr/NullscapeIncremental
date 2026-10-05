@@ -1,7 +1,6 @@
 -- EnemyService: spawns and runs plot hazards. Enemies are server-side parts driven by the small state
 -- machines in EnemyLogic; hits are decided by server distance checks every 0.1 s (no Touched exploits).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")

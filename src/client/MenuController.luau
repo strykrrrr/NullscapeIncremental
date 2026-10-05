@@ -7,7 +7,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
-local ClassMath = require(Shared.ClassMath)
 local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
 local ItemMath = require(Shared.ItemMath)

@@ -221,6 +221,69 @@ Config.Offline = {
 	GamepassHours = 24,
 }
 
+-- Golden gift sources. Rare spawn base chance is from the doc (0.5%); the per-Ignite bonus is a placeholder.
+Config.Gifts = {
+	RareGoldenChance = 0.005,
+	IgniteGoldenBonus = 0.1, -- each Ignite raises golden chance by 10% of base (permanent)
+	GildedCollapseWeight = 3, -- gilded tiles are 3x as likely to hold golden gifts during a collapse
+	BrittleDropDelay = 3, -- seconds after a step before a brittle tile falls
+	BounceVelocity = 70, -- upward launch speed from a bounce pad
+}
+
+-- Launch badges (design doc "Badges and milestones"). Token rewards for tier badges are placeholders
+-- where the doc says only "Tokens". Check = predicate name evaluated by BadgeLogic.
+Config.Badges = {
+	{ Id = "FirstLight", Name = "First Light", Tokens = 10 },
+	{ Id = "Greedy", Name = "Greedy", Tokens = 25 },
+	{ Id = "Deep25", Name = "Into the Deep: 25", Tokens = 25 },
+	{ Id = "Deep50", Name = "Into the Deep: 50", Tokens = 50 },
+	{ Id = "Deep100", Name = "Into the Deep: 100", Tokens = 100 },
+	{ Id = "Deep250", Name = "Into the Deep: 250", Tokens = 250 },
+	{ Id = "Kindled", Name = "Kindled", Tokens = 25 },
+	{ Id = "Cursed10", Name = "Cursed Soul: 10", Tokens = 25 },
+	{ Id = "Cursed25", Name = "Cursed Soul: 25", Tokens = 50 },
+	{ Id = "Cursed50", Name = "Cursed Soul: 50", Tokens = 100 },
+	{ Id = "PerfectRun", Name = "Perfect Run", Tokens = 0 }, -- title
+	{ Id = "Lifesaver", Name = "Lifesaver", Tokens = 0 }, -- party trail
+	{ Id = "Collector100", Name = "Collector: 1e100", Tokens = 50 },
+	{ Id = "Collector1e3", Name = "Collector: e1e3", Tokens = 100 },
+	{ Id = "Collector1e6", Name = "Collector: e1e6", Tokens = 250 },
+	{ Id = "MasterOfOne", Name = "Master of One", Tokens = 0 }, -- class skin
+	{ Id = "Exile", Name = "Exile", Tokens = 0 }, -- unlocks the Exile class
+}
+
+Config.Events = {
+	RushPeriod = 900, -- Golden Rush every 15 min
+	RushLength = 60,
+	RushSpawnInterval = 0.5, -- seconds between golden gifts during a rush
+	GoalBase = 5000, -- community goal 1 target (placeholder), then x GoalScale per goal
+	GoalScale = 2.5,
+	GoalBoostSeconds = 600, -- everyone online gets x2 for 10 minutes
+	GoalBoostMult = 2,
+}
+
+-- 7-day daily reward calendar (placeholder amounts; doc says "Tokens, temporary boosts").
+Config.Daily = {
+	Rewards = { 10, 15, 20, 25, 30, 40, 75 }, -- Tokens
+	QuestsPerDay = 3,
+}
+
+-- Passes/products. Ids are 0 until the real ones exist; 0 means "not for sale".
+Config.Passes = {
+	DoubleGifts = { Id = 0, Mult = 2 },
+	AutoCollect = { Id = 0, Radius = 10 },
+	VIP = { Id = 0 },
+	ExtraOffline = { Id = 0 },
+}
+
+Config.Party = {
+	MaxMembers = 4,
+	BonusPerExtra = 0.25, -- x1.25 for 2, x1.75 for 4 (1 + 0.25 per extra member)
+	QuotaPerExtra = 1.6,
+	GoldenPerExtra = 0.5,
+	DepthWindow = 10, -- guests only gain Depth if the host is within this many of their own
+}
+
 Config.GiftUpgradesById = {} :: { [string]: any }
 for _, def in Config.GiftUpgrades do
 	Config.GiftUpgradesById[def.Id] = def
@@ -241,6 +304,11 @@ function Config.NewData()
 			TotalGifts = "0;0",
 			HighestCurseWeight = 0,
 			Ignites = 0,
+			Banked = 0, -- rounds banked, ever
+			CollapseStreak = 0, -- consecutive collapses banked without falling
+			BestCollapseStreak = 0,
+			PerfectCollapse = false, -- banked a collapse with every golden gift collected
+			Revives = 0,
 			Ascensions = 0,
 			IdleRate = "0;0", -- Gifts per second while away (sprites + auto-bank), saved on leave
 		},
@@ -251,6 +319,7 @@ function Config.NewData()
 		Enemies = { Active = {}, NextOfferDepth = 4 },
 		Curses = { Active = {}, NextOfferDepth = 5 },
 		Badges = {},
+		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
 		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced" },
 		OfflinePending = "0;0", -- unclaimed offline Gifts
 		OfflineSeconds = 0,

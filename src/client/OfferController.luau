@@ -24,7 +24,6 @@ local function describe(kind: string, id: string): (string, string)
 			else string.format("x%.2f all", reward.All)
 		return c.Name, string.format("%s\n\nReward: %s\nWeight %d", c.Desc, text, c.Weight)
 	end
-	local e = Config.Enemies[id]
 	local blurbs = {
 		Wisp = "Drifts toward you. Hit breaks your combo.",
 		Mine = "Arms after 1 s. Knocks you back.",

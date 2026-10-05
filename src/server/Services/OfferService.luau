@@ -5,7 +5,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Config)
 local CurseMath = require(Shared.CurseMath)
 local OfferLogic = require(Shared.OfferLogic)
 local DataService = require(script.Parent.DataService)
