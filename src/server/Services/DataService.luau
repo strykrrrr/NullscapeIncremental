@@ -166,6 +166,8 @@ local function snapshot(profile: Profile)
 		GiftUpgrades = deepCopy(data.GiftUpgrades),
 		Items = deepCopy(data.Items),
 		Classes = deepCopy(data.Classes),
+		Curses = deepCopy(data.Curses),
+		Enemies = deepCopy(data.Enemies),
 	}
 end
 

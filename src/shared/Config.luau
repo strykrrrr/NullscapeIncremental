@@ -148,6 +148,35 @@ Config.Mastery = {
 	CooldownPerMilestone = 0.85, -- placeholder: each milestone cuts the ability cooldown by 15%
 }
 
+-- Enemies are hazards, not combat. Unlock depth/behaviour/on-hit from the design doc; the tuning
+-- numbers (radius, durations) are placeholders. Hit kinds: Combo, Knockback, Respawn (see EnemyLogic.Hit).
+Config.Enemies = {
+	Wisp = { UnlockDepth = 4, Hit = "Combo", Speed = 6, Radius = 3, Color = "SignalRed" },
+	Mine = { UnlockDepth = 5, Hit = "Knockback", Radius = 4, ArmTime = 1, Color = "Amber" },
+	Hopper = { UnlockDepth = 10, Hit = "Knockback", Radius = 6, Telegraph = 0.8, Act = 0.4, Cooldown = 1.2, Color = "EmberCore" },
+	Echo = { UnlockDepth = 20, Hit = "Respawn", Radius = 3, Delay = 4, Speed = 14, Color = "HexPlum" },
+}
+Config.EnemyOrder = { "Wisp", "Mine", "Hopper", "Echo" }
+Config.EnemyScaling = { SpeedPerDepth = 0.01, SpeedMax = 1, DepthPerExtra = 15, MaxCount = 6, SurvivorPerType = 1.1 }
+Config.EnemyOfferEvery = 10 -- Depth between enemy offers (first at the Wisp's unlock depth)
+
+-- Curses: opt-in modifiers. Names are this game's own. Reward: { Gifts = x } / { Gold = x } / { All = x }.
+-- Downside effects are implemented by the service named in Effect (see CurseService/PlotService).
+Config.Curses = {
+	HeavyAir = { Name = "Heavy Air", Weight = 1, Reward = { Gifts = 1.5 }, Desc = "Lower gravity, harder to land" },
+	ShatteredWrapping = { Name = "Shattered Wrapping", Weight = 2, Reward = { Gifts = 2 }, Desc = "Gifts break after 4 s" },
+	QuickRot = { Name = "Quick Rot", Weight = 2, Reward = { Gold = 1.75 }, Desc = "Collapse is 40% faster" },
+	Encore = { Name = "Encore", Weight = 2, Reward = { Gold = 1.25 }, Desc = "Beacon needs 40% of golden gifts; slower collapse" },
+	Minefield = { Name = "Minefield", Weight = 3, Reward = { Gifts = 2 }, Desc = "Mines on 20% of tiles" },
+	LiarsCounter = { Name = "Liar's Counter", Weight = 1, Reward = { All = 1.5 }, Desc = "Quota bar shows random numbers" },
+	FalseBeacons = { Name = "False Beacons", Weight = 3, Reward = { Gold = 2 }, Desc = "Two fake beacons stun you" },
+	HungryVoid = { Name = "Hungry Void", Weight = 3, Reward = { Gifts = 2.5 }, Desc = "Enemies spawn 50% more often" },
+}
+Config.CurseOrder = { "HeavyAir", "ShatteredWrapping", "QuickRot", "Encore", "Minefield", "LiarsCounter", "FalseBeacons", "HungryVoid" }
+Config.CurseOfferEvery = 5 -- Depth between curse offers
+Config.CurseBonusBase = 1.1 -- permanent bonus = 1.1 ^ highest total Weight ever reached
+Config.CurseSkipsFree = true
+
 Config.GiftUpgradesById = {} :: { [string]: any }
 for _, def in Config.GiftUpgrades do
 	Config.GiftUpgradesById[def.Id] = def
@@ -172,6 +201,8 @@ function Config.NewData()
 		Items = {}, -- [itemId] = stacks
 		Trees = { Embers = {}, Shards = {} }, -- [nodeId] = level
 		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} }, -- Mastery[class] = { Level, Xp }
+		Enemies = { Active = {}, NextOfferDepth = 4 },
+		Curses = { Active = {}, NextOfferDepth = 5 },
 		Badges = {},
 		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false },
 		LastOnline = 0,

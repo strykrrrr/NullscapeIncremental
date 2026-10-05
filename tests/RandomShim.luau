@@ -12,4 +12,8 @@ function R:NextNumber(): number
 	return self.state / 4294967296
 end
 
+function R:NextInteger(lo: number, hi: number): number
+	return lo + math.floor(self:NextNumber() * (hi - lo + 1))
+end
+
 return R

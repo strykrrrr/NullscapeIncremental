@@ -3,6 +3,7 @@ local Services = script.Parent:WaitForChild("Services")
 
 require(Services.DataService).Start()
 require(Services.EconomyService).Start()
+require(Services.OfferService).Start()
 local PlotService = require(Services.PlotService)
 PlotService.Start()
 require(Services.ClassService).Start(function(player, ability)

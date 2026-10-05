@@ -18,6 +18,9 @@ local MovementController = {}
 local player = Players.LocalPlayer
 local connection: RBXScriptConnection? = nil
 
+local stunnedUntil = 0
+local BASE_GRAVITY = 196.2
+
 -- Temporary effects set by AbilityController.
 MovementController.AbilitySpeedMult = 1 -- e.g. Runner sprint x2
 local pendingBurst: Vector3? = nil
@@ -83,6 +86,11 @@ local function bind(character: Model)
 			pendingBurst = nil
 		end
 		local dir = humanoid.MoveDirection
+		if os.clock() < stunnedUntil then
+			dir = Vector3.zero -- stunned by a false beacon: no input
+		end
+		-- Heavy Air curse: lower gravity (harder to land).
+		Workspace.Gravity = if table.find(ClientState.Curses.Active, "HeavyAir") then BASE_GRAVITY * 0.6 else BASE_GRAVITY
 		vx, vz = MovementMath.Step(vx, vz, dir.X, dir.Z, params, dt)
 		velocity.PlaneVelocity = Vector2.new(vx, vz)
 	end)
@@ -90,11 +98,21 @@ end
 
 local started = false
 
+local function hookEvents()
+	ClientState.Stunned:Connect(function(seconds)
+		stunnedUntil = os.clock() + seconds
+	end)
+	ClientState.Knockback:Connect(function(away)
+		MovementController.Burst(away, 35)
+	end)
+end
+
 function MovementController.Start()
 	if started then
 		return
 	end
 	started = true
+	hookEvents()
 	player.CharacterAdded:Connect(bind)
 	if player.Character then
 		task.spawn(bind, player.Character)

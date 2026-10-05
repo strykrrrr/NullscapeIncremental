@@ -9,6 +9,8 @@ local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local EconomyMath = require(Shared.EconomyMath)
 local ClassMath = require(Shared.ClassMath)
+local CurseMath = require(Shared.CurseMath)
+local EnemyLogic = require(Shared.EnemyLogic)
 local ItemMath = require(Shared.ItemMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local DataService = require(script.Parent.DataService)
@@ -41,6 +43,15 @@ function EconomyService.ExtraMults(player: Player, data): { [string]: any }
 		end
 	end
 	return out
+end
+
+-- Built-in provider: curse rewards, the permanent Curse Weight bonus and the Survivor multiplier.
+extraProviders[1] = function(_, data)
+	return {
+		Curses = CurseMath.Multipliers(data.Curses.Active).Gifts,
+		CurseWeight = CurseMath.WeightBonus(data.Stats.HighestCurseWeight),
+		Survivor = EnemyLogic.SurvivorMult(#data.Enemies.Active),
+	}
 end
 
 local function rebuild(player: Player)
@@ -91,7 +102,9 @@ end
 -- Gold from golden gifts: gift value x the golden multiplier (starts x25). Returns the amount.
 function EconomyService.GoldenValue(player: Player)
 	local data = assert(DataService.GetProfile(player)).Data
-	local gold = ItemMath.GoldMult(data.Items) * ClassMath.Passives(data.Classes.Equipped).Gold
+	local gold = ItemMath.GoldMult(data.Items)
+		* ClassMath.Passives(data.Classes.Equipped).Gold
+		* CurseMath.Multipliers(data.Curses.Active).Gold
 	return BigNum.mul(EconomyService.GetGiftValue(player), Config.Balance.GoldenMultiplier * gold)
 end
 

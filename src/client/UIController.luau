@@ -88,7 +88,12 @@ local function refreshRound()
 	labels.Depth.Text = "Depth " .. round.Depth
 	local fraction = math.clamp(round.Collected / math.max(1, round.Quota), 0, 1)
 	quotaFill.Size = UDim2.fromScale(fraction, 1)
-	labels.Quota.Text = string.format("%d / %d gifts", math.min(round.Collected, round.Quota), round.Quota)
+	if table.find(ClientState.Curses.Active, "LiarsCounter") then
+		-- Liar's Counter: the quota bar shows random numbers (the real bar still fills correctly).
+		labels.Quota.Text = string.format("%d / %d gifts", math.random(0, 99), math.random(10, 99))
+	else
+		labels.Quota.Text = string.format("%d / %d gifts", math.min(round.Collected, round.Quota), round.Quota)
+	end
 	local hint = ""
 	if round.Phase == "BeaconLit" then
 		hint = "Beacon lit!  [R] Bank safely   [F] Collapse for gold"

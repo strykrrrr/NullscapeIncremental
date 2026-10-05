@@ -19,6 +19,10 @@ local ItemMath = require(Shared.ItemMath)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local ClassService = require(script.Parent.ClassService)
+local EnemyService = require(script.Parent.EnemyService)
+local OfferService = require(script.Parent.OfferService)
+local CurseMath = require(Shared.CurseMath)
+local EnemyLogic = require(Shared.EnemyLogic)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -45,6 +49,10 @@ type PlotState = {
 	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
 	NextGiftId: number,
 	Falling: boolean,
+	Shields: number,
+	AnchorUsed: boolean?,
+	InvulnUntil: number,
+	GoldenCollected: number,
 	SpeedAllowance: number?, -- raised briefly by movement abilities (dash, sprint)
 	Meters: Momentum.State,
 	LastPos: Vector3?,
@@ -147,6 +155,17 @@ local function spawnGift(state: PlotState, golden: boolean)
 	part:SetAttribute("GiftId", id)
 	part.Parent = state.Model
 	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult }
+
+	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
+	if not golden and CurseMath.Has(DataService.GetProfile(state.Player).Data.Curses.Active, "ShatteredWrapping") then
+		task.delay(4, function()
+			local gift = state.Gifts[id]
+			if gift then
+				state.Gifts[id] = nil
+				gift.Part:Destroy()
+			end
+		end)
+	end
 end
 
 local function giftCap(state: PlotState): number
@@ -167,24 +186,44 @@ local function beginRound(state: PlotState)
 	state.GenerationId += 1
 	clearGifts(state)
 	state.PendingGold = BigNum.Zero
+	state.GoldenCollected = 0
+	state.AnchorUsed = false
 	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
+	state.Shields = ItemMath.StartShields(profile.Data.Items)
 	buildPlot(state)
 	teleportToSpawn(state)
+	EnemyService.OnRoundStart(state)
+	PlotService.SpawnFalseBeacons(state)
 	syncRound(state)
 end
 
 local function bank(state: PlotState)
 	local profile = DataService.GetProfile(state.Player)
+	-- Encore: while collapsing, the beacon needs a share of the golden gifts collected first.
+	if state.Round.Phase == "Collapsing" then
+		local needed = math.ceil(CurseMath.GoldenRequirement(profile.Data.Curses.Active) * state.Round.GoldenSpawned)
+		if state.GoldenCollected < needed then
+			return
+		end
+	end
 	local nextDepth = RoundLogic.Bank(state.Round)
 	if not nextDepth then
 		return
 	end
-	if BigNum.sign(state.PendingGold) > 0 then
-		DataService.AddCurrency(state.Player, "Gold", state.PendingGold)
+	local payout = state.PendingGold
+	-- Wage Slip: flat Gold every banked round (one golden gift's worth per stack).
+	local slips = ItemMath.WageSlipGoldens(profile.Data.Items)
+	if slips > 0 then
+		payout = BigNum.add(payout, BigNum.mul(EconomyService.GoldenValue(state.Player), slips))
 	end
+	if BigNum.sign(payout) > 0 then
+		DataService.AddCurrency(state.Player, "Gold", payout)
+	end
+	EnemyService.OnRoundEnd(state)
 	profile.Data.Stats.Depth = nextDepth
 	profile.Data.Stats.HighestDepth = math.max(profile.Data.Stats.HighestDepth, nextDepth)
 	EconomyService.Refresh(state.Player)
+	OfferService.CheckOffers(state.Player, nextDepth)
 	task.delay(1.5, function()
 		if plots[state.Player] == state then
 			beginRound(state)
@@ -215,6 +254,7 @@ local function startCollapse(state: PlotState)
 		return rng:NextNumber()
 	end)
 	local interval = RoundLogic.DropInterval(state.Round.Depth, #order)
+		* CurseMath.CollapseTimeMult(DataService.GetProfile(state.Player).Data.Curses.Active)
 	task.spawn(function()
 		for _, cell in order do
 			task.wait(interval)
@@ -238,6 +278,25 @@ local function onFall(state: PlotState)
 		return
 	end
 	state.Falling = true
+	-- A shield absorbs one fall: no lost Gold, no lost combo, just a respawn.
+	if state.Shields > 0 then
+		state.Shields -= 1
+		task.delay(Config.Balance.RespawnDelay, function()
+			state.Falling = false
+			if plots[state.Player] == state then
+				teleportToSpawn(state)
+			end
+		end)
+		return
+	end
+	-- Void Anchor: once per round a fall teleports you back instead of costing anything.
+	local items = DataService.GetProfile(state.Player).Data.Items
+	if ItemMath.HasVoidAnchor(items) and not state.AnchorUsed then
+		state.AnchorUsed = true
+		state.Falling = false
+		teleportToSpawn(state)
+		return
+	end
 	-- Falling loses this collapse's Gold only, never Gifts.
 	Momentum.Reset(state.Meters)
 	Momentum.BreakCombo(state.Meters)
@@ -379,6 +438,7 @@ local function collect(player: Player, giftId)
 		if state.Round.Phase ~= "Collapsing" then
 			return
 		end
+		state.GoldenCollected += 1
 		state.PendingGold = BigNum.add(state.PendingGold, EconomyService.GoldenValue(player))
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
@@ -412,6 +472,9 @@ local function onProfileLoaded(player: Player)
 		GenerationId = 0,
 		NextGiftId = 1,
 		Falling = false,
+		Shields = 0,
+		InvulnUntil = 0,
+		GoldenCollected = 0,
 		Meters = Momentum.new(),
 		LastPos = nil,
 		MetersSentAt = 0,
@@ -434,6 +497,75 @@ local function onPlayerRemoving(player: Player)
 	plots[player] = nil
 	usedSlots[state.Slot] = nil
 	state.Model:Destroy()
+end
+
+-- Applies an enemy hit: invulnerability and shields first, then the penalty table.
+function PlotService.ApplyHit(state: PlotState, enemyId: string, away: Vector3)
+	local now = os.clock()
+	if now < state.InvulnUntil or state.Falling then
+		return
+	end
+	if state.Shields > 0 then
+		state.Shields -= 1
+		state.InvulnUntil = now + 1
+		StateSync:FireClient(state.Player, "Shield", state.Shields)
+		return
+	end
+	local collapsing = state.Round.Phase == "Collapsing"
+	local outcome = EnemyLogic.Hit(enemyId, collapsing)
+	if outcome.Combo then
+		Momentum.BreakCombo(state.Meters)
+	end
+	if outcome.Knockback then
+		StateSync:FireClient(state.Player, "Knockback", away)
+	end
+	if outcome.LoseCollapseGold then
+		state.PendingGold = BigNum.Zero
+		syncRound(state)
+	end
+	if outcome.Respawn then
+		state.InvulnUntil = now + Config.Balance.RespawnDelay + 1
+		Momentum.Reset(state.Meters)
+		state.Falling = true
+		task.delay(Config.Balance.RespawnDelay, function()
+			state.Falling = false
+			if plots[state.Player] == state then
+				teleportToSpawn(state)
+			end
+		end)
+	end
+end
+
+-- False Beacons curse: two decoys that stun on touch.
+function PlotService.SpawnFalseBeacons(state: PlotState)
+	local data = DataService.GetProfile(state.Player).Data
+	if not CurseMath.Has(data.Curses.Active, "FalseBeacons") then
+		return
+	end
+	local candidates = {}
+	for _, tile in state.TileParts do
+		if tile:GetAttribute("Solid") and not tile:GetAttribute("Protected") then
+			table.insert(candidates, tile)
+		end
+	end
+	for _ = 1, math.min(2, #candidates) do
+		local tile = table.remove(candidates, math.random(#candidates))
+		local decoy = Instance.new("Part")
+		decoy.Name = "FalseBeacon"
+		decoy.Size = Vector3.new(4, 10, 4)
+		decoy.Anchored = true
+		decoy.CanCollide = false
+		decoy.Color = VisualStyle.Palette.FrostTeal
+		decoy.Material = VisualStyle.Materials.Emissive
+		decoy.Position = tile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 5, 0)
+		decoy.Parent = state.Model
+		decoy.Touched:Connect(function(hit)
+			if Players:GetPlayerFromCharacter(hit.Parent) == state.Player and os.clock() > state.InvulnUntil then
+				state.InvulnUntil = os.clock() + 2
+				StateSync:FireClient(state.Player, "Stun", 1.5)
+			end
+		end)
+	end
 end
 
 -- Called by ClassService after a validated ability use: widens the speed allowance for a moment.
@@ -488,6 +620,10 @@ function PlotService.Start()
 		return
 	end
 	started = true
+	EnemyService.SetHitHandler(PlotService.ApplyHit)
+	EnemyService.Start(function()
+		return plots
+	end)
 
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
