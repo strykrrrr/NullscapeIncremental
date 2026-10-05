@@ -1,0 +1,4144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Meta name="ExplicitAutoJoints">true</Meta>
+	<Item class="KeyframeSequence" referent="RBX00000000000000000000000000000000">
+		<Properties>
+			<BinaryString name="AttributesSerialize" />
+			<float name="AuthoredHipHeight">2</float>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<BinaryString name="GuidBinaryString">AAAAAAAAAAAAAAAAAAAAAA==</BinaryString>
+			<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e06</UniqueId>
+			<bool name="Loop">true</bool>
+			<string name="Name">Run</string>
+			<token name="Priority">2</token>
+			<int64 name="SourceAssetId">-1</int64>
+			<BinaryString name="Tags" />
+			<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c88</UniqueId>
+		</Properties>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000001">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e07</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c89</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000002">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e08</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c8a</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000003">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e09</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c8b</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000004">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>0</X>
+							<Y>0</Y>
+							<Z>0</Z>
+							<R00>0.81457567</R00>
+							<R01>0.58005732</R01>
+							<R02>0</R02>
+							<R10>-0.40785903</R10>
+							<R11>0.57275724</R11>
+							<R12>-0.71105564</R12>
+							<R20>-0.41245303</R20>
+							<R21>0.57920861</R21>
+							<R22>0.70313573</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e0a</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c8c</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000005">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>2.1755695e-06</X>
+								<Y>-6.28829e-06</Y>
+								<Z>1.4871359e-05</Z>
+								<R00>0.59827244</R00>
+								<R01>-0.41585976</R01>
+								<R02>-0.68493128</R02>
+								<R10>0.77276629</R10>
+								<R11>0.5254885</R11>
+								<R12>0.35594097</R12>
+								<R20>0.21190193</R20>
+								<R21>-0.74224144</R21>
+								<R22>0.63574767</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e0b</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c8d</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000006">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>1.1920929e-07</X>
+								<Y>-2.9802322e-08</Y>
+								<Z>2.9802322e-08</Z>
+								<R00>0.59457576</R00>
+								<R01>0.62404865</R01>
+								<R02>-0.50699395</R02>
+								<R10>0.2747204</R10>
+								<R11>0.43493566</R11>
+								<R12>0.85753113</R12>
+								<R20>0.75565088</R20>
+								<R21>-0.64914882</R21>
+								<R22>0.087163329</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e0c</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c8e</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000007">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.1260643</X>
+								<Y>0.54253006</Y>
+								<Z>0.089771926</Z>
+								<R00>0.4093571</R00>
+								<R01>0.67855936</R01>
+								<R02>0.60990471</R02>
+								<R10>-0.8734566</R10>
+								<R11>0.48462099</R11>
+								<R12>0.047075447</R12>
+								<R20>-0.26362914</R20>
+								<R21>-0.55199599</R21>
+								<R22>0.79107535</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e0d</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c8f</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000008">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.43418157</X>
+								<Y>-0.19221327</Y>
+								<Z>-0.37242121</Z>
+								<R00>0.19657807</R00>
+								<R01>0.67923236</R01>
+								<R02>0.70710665</R02>
+								<R10>-0.96057993</R10>
+								<R11>0.27800357</R11>
+								<R12>3.7252903e-08</R12>
+								<R20>-0.19657812</R20>
+								<R21>-0.6792326</R21>
+								<R22>0.70710683</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e0e</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c90</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000009">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.40835106</X>
+								<Y>-0.49568605</Y>
+								<Z>0.2908071</Z>
+								<R00>-0.012571011</R00>
+								<R01>0.99248588</R01>
+								<R02>0.12170765</R02>
+								<R10>-0.41003835</R10>
+								<R11>-0.11612946</R11>
+								<R12>0.90464461</R12>
+								<R20>0.91198158</R20>
+								<R21>-0.038532376</R21>
+								<R22>0.40841764</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e0f</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c91</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000000A">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e10</UniqueId>
+				<string name="Name">Step</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.083333336</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c92</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000000B">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e11</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c93</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000000C">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e12</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c94</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000000D">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>4.4591725e-06</X>
+							<Y>-0.11583982</Y>
+							<Z>-0.25430423</Z>
+							<R00>0.98489517</R00>
+							<R01>0.17085254</R01>
+							<R02>0.028122528</R02>
+							<R10>-0.12174907</R10>
+							<R11>0.79880667</R11>
+							<R12>-0.58913928</R12>
+							<R20>-0.12312043</R20>
+							<R21>0.57681656</R21>
+							<R22>0.80754197</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e13</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c95</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000000E">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>5.6549907e-06</X>
+								<Y>4.8130751e-06</Y>
+								<Z>9.3579292e-06</Z>
+								<R00>0.97712803</R00>
+								<R01>-0.026334748</R01>
+								<R02>-0.21101454</R02>
+								<R10>0.10834493</R10>
+								<R11>0.91550207</R11>
+								<R12>0.38745064</R12>
+								<R20>0.18298087</R20>
+								<R21>-0.40145105</R21>
+								<R22>0.89741606</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e14</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c96</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000000F">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.09612</X>
+								<Y>-0.074868023</Y>
+								<Z>0.038725704</Z>
+								<R00>0.48474234</R00>
+								<R01>0.49551898</R01>
+								<R02>-0.72075361</R02>
+								<R10>0.20004429</R10>
+								<R11>0.73939049</R11>
+								<R12>0.6428715</R12>
+								<R20>0.85147333</R20>
+								<R21>-0.45580971</R21>
+								<R22>0.25928831</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e15</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c97</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000010">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.56178784</X>
+								<Y>0.47635299</Y>
+								<Z>0.16126943</Z>
+								<R00>0.72057498</R00>
+								<R01>0.6753267</R01>
+								<R02>0.15718037</R02>
+								<R10>-0.67097634</R10>
+								<R11>0.73629802</R11>
+								<R12>-0.087498128</R12>
+								<R20>-0.17482141</R20>
+								<R21>-0.042415395</R21>
+								<R22>0.98368609</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e16</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c98</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000011">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.45826197</X>
+								<Y>-0.099620879</Y>
+								<Z>-0.025323391</Z>
+								<R00>0.81263393</R00>
+								<R01>0.55732268</R01>
+								<R02>0.17034581</R02>
+								<R10>-0.53432423</R10>
+								<R11>0.82922101</R11>
+								<R12>-0.16398177</R12>
+								<R20>-0.23264529</R20>
+								<R21>0.042237222</R21>
+								<R22>0.97164398</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e17</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c99</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000012">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.033427268</X>
+								<Y>-0.80703199</Y>
+								<Z>0.31852132</Z>
+								<R00>0.34609467</R00>
+								<R01>0.82646549</R01>
+								<R02>0.44404167</R02>
+								<R10>-0.71214956</R10>
+								<R11>-0.076702714</R11>
+								<R12>0.69782436</R12>
+								<R20>0.61078739</R20>
+								<R21>-0.55773759</R21>
+								<R22>0.56202078</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e18</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c9a</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000013">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e19</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.16666667</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c9b</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000014">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e1a</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c9c</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000015">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e1b</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c9d</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000016">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-1.4297664e-05</X>
+							<Y>-0.17015168</Y>
+							<Z>-0.51651418</Z>
+							<R00>0.97811127</R00>
+							<R01>-0.20617321</R01>
+							<R02>0.028122528</R02>
+							<R10>0.16672632</R10>
+							<R11>0.69565803</R11>
+							<R12>-0.69875765</R12>
+							<R20>0.12450144</R20>
+							<R21>0.68815154</R21>
+							<R22>0.71480548</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e1c</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c9e</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000017">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>2.5256537e-05</X>
+								<Y>1.0108575e-05</Y>
+								<Z>4.2319298e-06</Z>
+								<R00>0.97652239</R00>
+								<R01>0.21334821</R01>
+								<R02>-0.029755488</R02>
+								<R10>-0.21146312</R10>
+								<R11>0.97575903</R11>
+								<R12>0.056370586</R12>
+								<R20>0.041060604</R20>
+								<R21>-0.04875508</R21>
+								<R22>0.99796647</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e1d</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002c9f</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000018">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.28044084</X>
+								<Y>-0.26633447</Y>
+								<Z>0.072074175</Z>
+								<R00>0.54998612</R00>
+								<R01>-0.50967187</R01>
+								<R02>-0.66162664</R02>
+								<R10>0.83121812</R10>
+								<R11>0.41105515</R11>
+								<R12>0.37431264</R12>
+								<R20>0.081188425</R20>
+								<R21>-0.7558226</R21>
+								<R22>0.64972329</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e1e</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca0</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000019">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.055394359</X>
+								<Y>0.095410943</Y>
+								<Z>0.28265011</Z>
+								<R00>0.98130637</R00>
+								<R01>-0.016951829</R01>
+								<R02>-0.19170497</R02>
+								<R10>0.039305121</R10>
+								<R11>0.99277055</R11>
+								<R12>0.11340922</R12>
+								<R20>0.18839665</R20>
+								<R21>-0.11882432</R21>
+								<R22>0.97487777</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e1f</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca1</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000001A">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.93612033</X>
+								<Y>1.0076156</Y>
+								<Z>0.17345893</Z>
+								<R00>0.96695888</R00>
+								<R01>0.13155425</R01>
+								<R02>-0.21836691</R02>
+								<R10>-0.13922739</R10>
+								<R11>0.99005717</R11>
+								<R12>-0.020062422</R12>
+								<R20>0.21355645</R20>
+								<R21>0.049802281</R21>
+								<R22>0.97566032</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e20</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca2</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000001B">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.2725299</X>
+								<Y>-0.62017477</Y>
+								<Z>0.10404247</Z>
+								<R00>0.9034667</R00>
+								<R01>0.41302717</R01>
+								<R02>0.11470158</R02>
+								<R10>-0.36944708</R10>
+								<R11>0.61457711</R11>
+								<R12>0.69699621</R12>
+								<R20>0.2173861</R20>
+								<R21>-0.67208833</R21>
+								<R22>0.70784116</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e21</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca3</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000001C">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e22</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.25</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca4</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000001D">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e23</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca5</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000001E">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e24</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca6</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000001F">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-3.6295503e-05</X>
+							<Y>0.30547732</Y>
+							<Z>-0.10615203</Z>
+							<R00>0.92282379</R00>
+							<R01>-0.38419425</R01>
+							<R02>0.028122528</R02>
+							<R10>0.24926145</R10>
+							<R11>0.53986734</R11>
+							<R12>-0.80399746</R12>
+							<R20>0.2937088</R20>
+							<R21>0.74895787</R21>
+							<R22>0.59396738</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e25</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca7</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000020">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.027039718</X>
+								<Y>0.068924382</Y>
+								<Z>0.054636657</Z>
+								<R00>0.9969635</R00>
+								<R01>0.072064526</R01>
+								<R02>0.029486597</R02>
+								<R10>-0.069286153</R10>
+								<R11>0.99385417</R11>
+								<R12>-0.086325198</R12>
+								<R20>-0.035526216</R20>
+								<R21>0.084020674</R21>
+								<R22>0.99583066</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e26</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca8</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000021">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.27930671</X>
+								<Y>0.078581274</Y>
+								<Z>0.082070708</Z>
+								<R00>-0.0083076656</R00>
+								<R01>-0.9561072</R01>
+								<R02>-0.2928974</R02>
+								<R10>0.90142298</R10>
+								<R11>-0.13395223</R11>
+								<R12>0.41169614</R12>
+								<R20>-0.43285972</R20>
+								<R21>-0.26060441</R21>
+								<R22>0.86296952</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e27</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ca9</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000022">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.63432604</X>
+								<Y>0.32085317</Y>
+								<Z>0.057054758</Z>
+								<R00>0.69920582</R00>
+								<R01>-0.59081727</R01>
+								<R02>-0.40254894</R02>
+								<R10>0.67321038</R10>
+								<R11>0.73363197</R11>
+								<R12>0.092585005</R12>
+								<R20>0.24062207</R20>
+								<R21>-0.33573613</R21>
+								<R22>0.91070402</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e28</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002caa</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000023">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.28721189</X>
+								<Y>1.779695</Y>
+								<Z>-0.13001174</Z>
+								<R00>0.61199605</R00>
+								<R01>-0.70156628</R01>
+								<R02>-0.36505538</R02>
+								<R10>0.77352422</R10>
+								<R11>0.62711579</R11>
+								<R12>0.091576539</R12>
+								<R20>0.1646851</R20>
+								<R21>-0.33842364</R21>
+								<R22>0.92647064</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e29</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cab</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000024">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.61187845</X>
+								<Y>-0.54264998</Y>
+								<Z>-0.055857241</Z>
+								<R00>0.99294853</R00>
+								<R01>-0.10048026</R01>
+								<R02>0.062892288</R02>
+								<R10>0.038081884</R10>
+								<R11>0.77282536</R11>
+								<R12>0.63347578</R12>
+								<R20>-0.11225563</R20>
+								<R21>-0.62661254</R21>
+								<R22>0.77120137</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e2a</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cac</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000025">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e2b</UniqueId>
+				<string name="Name">Step</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.33333334</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cad</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000026">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e2c</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cae</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000027">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e2d</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002caf</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000028">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-4.3591484e-05</X>
+							<Y>0.30548358</Y>
+							<Z>-0.10615072</Z>
+							<R00>0.98430598</R00>
+							<R01>-0.17421474</R01>
+							<R02>0.028122528</R02>
+							<R10>0.15235886</R10>
+							<R11>0.75855011</R11>
+							<R12>-0.63355219</R12>
+							<R20>0.089041807</R20>
+							<R21>0.62789392</R21>
+							<R22>0.77318865</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e2e</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb0</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000029">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.025106264</X>
+								<Y>0.064001217</Y>
+								<Z>0.050724983</Z>
+								<R00>0.98878419</R00>
+								<R01>-0.14076644</R01>
+								<R02>-0.04990121</R02>
+								<R10>0.14910957</R10>
+								<R11>0.9494136</R11>
+								<R12>0.27636617</R12>
+								<R20>0.0084737092</R20>
+								<R21>-0.28070742</R21>
+								<R22>0.95975554</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e2f</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb1</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000002A">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.24409711</X>
+								<Y>0.28955227</Y>
+								<Z>0.081864238</Z>
+								<R00>-0.27959472</R00>
+								<R01>-0.86280316</R01>
+								<R02>-0.42118281</R02>
+								<R10>0.82982743</R10>
+								<R11>-0.43780613</R11>
+								<R12>0.34599331</R12>
+								<R20>-0.48292071</R20>
+								<R21>-0.25277197</R21>
+								<R22>0.83838618</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e30</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb2</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000002B">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.93346345</X>
+								<Y>0.0066803545</Y>
+								<Z>0.068223491</Z>
+								<R00>0.13296601</R00>
+								<R01>-0.97334695</R01>
+								<R02>-0.18685594</R02>
+								<R10>0.99065745</R10>
+								<R11>0.12475774</R11>
+								<R12>0.055074953</R12>
+								<R20>-0.030295346</R20>
+								<R21>-0.19243346</R21>
+								<R22>0.98084205</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e31</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb3</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000002C">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.82934475</X>
+								<Y>-0.096459709</Y>
+								<Z>-0.024787009</Z>
+								<R00>0.12026495</R00>
+								<R01>-0.98603654</R01>
+								<R02>-0.11518117</R02>
+								<R10>0.99081945</R10>
+								<R11>0.12643853</R11>
+								<R12>-0.047855124</R12>
+								<R20>0.061750405</R20>
+								<R21>-0.1083688</R21>
+								<R22>0.99219066</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e32</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb4</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000002D">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.69444293</X>
+								<Y>-0.44096792</Y>
+								<Z>-0.044158101</Z>
+								<R00>0.72222972</R00>
+								<R01>-0.63304514</R01>
+								<R02>0.27863041</R02>
+								<R10>0.44742823</R10>
+								<R11>0.73482418</R11>
+								<R12>0.50974607</R12>
+								<R20>-0.52743608</R20>
+								<R21>-0.24348524</R21>
+								<R22>0.81395429</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e33</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb5</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000002E">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e34</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.41666666</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb6</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000002F">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e35</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb7</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000030">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e36</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb8</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000031">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-2.7000904e-05</X>
+							<Y>0.45937762</Y>
+							<Z>0.19604748</Z>
+							<R00>0.96371984</R00>
+							<R01>0.26542997</R01>
+							<R02>0.028122528</R02>
+							<R10>-0.21338467</R10>
+							<R11>0.82944858</R11>
+							<R12>-0.51621878</R12>
+							<R20>-0.16034609</R20>
+							<R21>0.49148935</R21>
+							<R22>0.85599488</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e37</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cb9</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000032">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.023172706</X>
+								<Y>0.059059963</Y>
+								<Z>0.0468252</Z>
+								<R00>0.91890949</R00>
+								<R01>-0.25889215</R01>
+								<R02>-0.29762051</R02>
+								<R10>0.36508119</R10>
+								<R11>0.84391505</R11>
+								<R12>0.39309171</R12>
+								<R20>0.14939795</R20>
+								<R21>-0.46987218</R21>
+								<R22>0.86999977</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e38</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cba</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000033">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.039717834</X>
+								<Y>0.1623494</Y>
+								<Z>0.13442767</Z>
+								<R00>-0.40844792</R00>
+								<R01>-0.54683334</R01>
+								<R02>-0.73084825</R02>
+								<R10>0.80975246</R10>
+								<R11>-0.58661103</R11>
+								<R12>-0.013629973</R12>
+								<R20>-0.42127135</R20>
+								<R21>-0.59737551</R21>
+								<R22>0.68239993</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e39</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cbb</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000034">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-1.0216405</X>
+								<Y>0.62848818</Y>
+								<Z>0.34038413</Z>
+								<R00>0.81596649</R00>
+								<R01>-0.55606633</R01>
+								<R02>0.15807317</R02>
+								<R10>0.56615376</R10>
+								<R11>0.82395041</R11>
+								<R12>-0.02398349</R12>
+								<R20>-0.11690716</R20>
+								<R21>0.10906246</R21>
+								<R22>0.98713499</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e3a</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cbc</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000035">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.86547577</X>
+								<Y>-0.0079317689</Y>
+								<Z>-0.067046106</Z>
+								<R00>0.74464333</R00>
+								<R01>-0.61808372</R01>
+								<R02>0.25194189</R02>
+								<R10>0.64815044</R10>
+								<R11>0.75974667</R11>
+								<R12>-0.051813319</R12>
+								<R20>-0.15938541</R20>
+								<R21>0.20187797</R21>
+								<R22>0.96635342</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e3b</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cbd</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000036">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.67249215</X>
+								<Y>-0.12026414</Y>
+								<Z>-0.047523901</Z>
+								<R00>0.37036932</R00>
+								<R01>-0.68099463</R01>
+								<R02>0.63171738</R02>
+								<R10>0.28639829</R10>
+								<R11>0.73067051</R11>
+								<R12>0.61975473</R12>
+								<R20>-0.88362676</R20>
+								<R21>-0.04861562</R21>
+								<R22>0.46565384</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e3c</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cbe</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000037">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e3d</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.5</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cbf</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000038">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e3e</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc0</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000039">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e3f</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc1</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000003A">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-3.6358833e-05</X>
+							<Y>0.64872205</Y>
+							<Z>0.40628439</Z>
+							<R00>0.74205124</R00>
+							<R01>0.6697529</R01>
+							<R02>0.028122528</R02>
+							<R10>-0.65290844</R10>
+							<R11>0.73162121</R11>
+							<R12>-0.19606289</R12>
+							<R20>-0.15188876</R20>
+							<R21>0.12712726</R21>
+							<R22>0.98018795</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e40</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc2</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000003B">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.021270379</X>
+								<Y>0.054142118</Y>
+								<Z>0.042926013</Z>
+								<R00>0.70639682</R00>
+								<R01>-0.45679253</R01>
+								<R02>-0.54068482</R02>
+								<R10>0.6569193</R10>
+								<R11>0.70752478</R11>
+								<R12>0.26050851</R12>
+								<R20>0.26354933</R20>
+								<R21>-0.53920984</R21>
+								<R22>0.79987133</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e41</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc3</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000003C">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.16931352</X>
+								<Y>0.11793907</Y>
+								<Z>0.24593103</Z>
+								<R00>-0.028283447</R00>
+								<R01>-0.42116809</R01>
+								<R02>-0.90653718</R02>
+								<R10>0.95250362</R10>
+								<R11>-0.28644422</R11>
+								<R12>0.10336292</R12>
+								<R20>-0.30320579</R20>
+								<R21>-0.86055911</R21>
+								<R22>0.40926534</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e42</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc4</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000003D">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.63624233</X>
+								<Y>0.89242142</Y>
+								<Z>0.52922451</Z>
+								<R00>0.73496091</R00>
+								<R01>-0.13413838</R01>
+								<R02>0.66470975</R02>
+								<R10>0.22611783</R10>
+								<R11>0.97261614</R11>
+								<R12>-0.05374182</R12>
+								<R20>-0.63929808</R20>
+								<R21>0.18980014</R21>
+								<R22>0.74516606</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e43</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc5</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000003E">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.82956684</X>
+								<Y>-0.023287058</Y>
+								<Z>-0.092469603</Z>
+								<R00>0.70166183</R00>
+								<R01>-0.022871777</R01>
+								<R02>0.71214235</R02>
+								<R10>-0.026985377</R10>
+								<R11>0.99791408</R11>
+								<R12>0.058638588</R12>
+								<R20>-0.71199745</R20>
+								<R21>-0.060362309</R21>
+								<R22>0.69958091</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e44</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc6</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000003F">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.67247641</X>
+								<Y>-0.12027422</Y>
+								<Z>-0.047534108</Z>
+								<R00>0.6997655</R00>
+								<R01>-0.69410878</R01>
+								<R02>0.16891545</R02>
+								<R10>-0.1978344</R10>
+								<R11>0.038910493</R11>
+								<R12>0.97946024</R12>
+								<R20>-0.68642598</R20>
+								<R21>-0.71881467</R21>
+								<R22>-0.11009371</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e45</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc7</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000040">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e46</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.58333331</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc8</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000041">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e47</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cc9</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000042">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e48</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cca</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000043">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-3.1381845e-05</X>
+							<Y>0.64874279</Y>
+							<Z>0.21041262</Z>
+							<R00>0.55194879</R00>
+							<R01>0.83340353</R01>
+							<R02>0.028122528</R02>
+							<R10>-0.8337841</R10>
+							<R11>0.55207855</R11>
+							<R12>0.0036282837</R12>
+							<R20>-0.012502089</R20>
+							<R21>-0.025450766</R21>
+							<R22>0.99959785</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e49</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ccb</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000044">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.11461051</X>
+								<Y>-0.010287151</Y>
+								<Z>-0.067267358</Z>
+								<R00>0.64095575</R00>
+								<R01>-0.27850151</R01>
+								<R02>-0.71526849</R02>
+								<R10>0.6248076</R10>
+								<R11>0.73058414</R11>
+								<R12>0.2754294</R12>
+								<R20>0.44585595</R20>
+								<R21>-0.62344384</R21>
+								<R22>0.64228356</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e4a</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ccc</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000045">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.29423022</X>
+								<Y>0.11876915</Y>
+								<Z>0.43458843</Z>
+								<R00>0.061359696</R00>
+								<R01>0.17511785</R01>
+								<R02>-0.98262876</R02>
+								<R10>0.99075806</R10>
+								<R11>-0.12998541</R11>
+								<R12>0.038703885</R12>
+								<R20>-0.12094921</R20>
+								<R21>-0.97592527</R21>
+								<R22>-0.18147495</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e4b</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ccd</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000046">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.22173071</X>
+								<Y>0.74005902</Y>
+								<Z>0.2942397</Z>
+								<R00>0.53601491</R00>
+								<R01>0.27714887</R01>
+								<R02>0.79741776</R02>
+								<R10>-0.42959329</R10>
+								<R11>0.9026764</R11>
+								<R12>-0.024965489</R12>
+								<R20>-0.72672915</R20>
+								<R21>-0.32918477</R21>
+								<R22>0.60290831</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e4c</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cce</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000047">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.68614781</X>
+								<Y>-0.037942171</Y>
+								<Z>0.044391349</Z>
+								<R00>0.60781229</R00>
+								<R01>0.27791348</R01>
+								<R02>0.74385989</R02>
+								<R10>-0.53452742</R10>
+								<R11>0.83593756</R11>
+								<R12>0.12445081</R12>
+								<R20>-0.58723432</R20>
+								<R21>-0.47325599</R21>
+								<R22>0.65664506</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e4d</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ccf</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000048">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.57509327</X>
+								<Y>0.18805838</Y>
+								<Z>0.14982727</Z>
+								<R00>0.67610979</R00>
+								<R01>0.054033071</R01>
+								<R02>0.73481607</R02>
+								<R10>-0.6409815</R10>
+								<R11>-0.44867116</R11>
+								<R12>0.62276411</R12>
+								<R20>0.36334071</R20>
+								<R21>-0.89205933</R21>
+								<R22>-0.26871774</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e4e</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd0</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000049">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e4f</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.66666669</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd1</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000004A">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e50</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd2</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000004B">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e51</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd3</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000004C">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-3.5077333e-05</X>
+							<Y>0.50095713</Y>
+							<Z>-0.18315761</Z>
+							<R00>0.87986249</R00>
+							<R01>0.47439536</R01>
+							<R02>0.028122528</R02>
+							<R10>-0.4662753</R10>
+							<R11>0.85034138</R11>
+							<R12>0.24393998</R12>
+							<R20>0.091810174</R20>
+							<R21>-0.2277465</R21>
+							<R22>0.96938241</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e52</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd4</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000004D">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.10313699</X>
+								<Y>-0.0092541873</Y>
+								<Z>-0.060543537</Z>
+								<R00>0.85238796</R00>
+								<R01>-0.1995835</R01>
+								<R02>-0.48331994</R02>
+								<R10>0.18419191</R10>
+								<R11>0.97965264</R11>
+								<R12>-0.0797005</R12>
+								<R20>0.48939285</R20>
+								<R21>-0.021087587</R21>
+								<R22>0.87180734</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e53</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd5</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000004E">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.072823524</X>
+								<Y>0.055239558</Y>
+								<Z>0.31318569</Z>
+								<R00>0.083971359</R00>
+								<R01>0.52976006</R01>
+								<R02>-0.84398061</R02>
+								<R10>0.97962391</R10>
+								<R11>-0.19896036</R11>
+								<R12>-0.027418755</R12>
+								<R20>-0.18244402</R20>
+								<R21>-0.82448107</R21>
+								<R22>-0.53567255</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e54</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd6</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000004F">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.0034040213</X>
+								<Y>-0.16826445</Y>
+								<Z>0.18962614</Z>
+								<R00>0.56417519</R00>
+								<R01>0.71163142</R01>
+								<R02>0.41867095</R02>
+								<R10>-0.80619341</R10>
+								<R11>0.58424455</R11>
+								<R12>0.093313575</R12>
+								<R20>-0.17820017</R20>
+								<R21>-0.39017519</R21>
+								<R22>0.90333015</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e55</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd7</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000050">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.35012126</X>
+								<Y>0.035799801</Y>
+								<Z>0.1731634</Z>
+								<R00>0.26396534</R00>
+								<R01>0.83744478</R01>
+								<R02>0.47854829</R02>
+								<R10>-0.9521054</R10>
+								<R11>0.30561727</R11>
+								<R12>-0.0096431207</R12>
+								<R20>-0.1543283</R20>
+								<R21>-0.45308286</R21>
+								<R22>0.87800807</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e56</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd8</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000051">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.62854838</X>
+								<Y>-0.17613104</Y>
+								<Z>0.13178742</Z>
+								<R00>0.087693065</R00>
+								<R01>0.3499372</R01>
+								<R02>0.93265808</R02>
+								<R10>-0.96411467</R10>
+								<R11>-0.20570053</R11>
+								<R12>0.16783057</R12>
+								<R20>0.25057891</R20>
+								<R21>-0.9139055</R21>
+								<R22>0.31934211</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e57</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cd9</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000052">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e58</UniqueId>
+				<string name="Name">Step</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.75</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cda</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000053">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e59</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cdb</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000054">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e5a</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cdc</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000055">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-2.9649585e-05</X>
+							<Y>0.35299921</Y>
+							<Z>-0.69391608</Z>
+							<R00>0.99565297</R00>
+							<R01>0.092100441</R01>
+							<R02>-0.013871491</R02>
+							<R10>-0.092829645</R10>
+							<R11>0.99340832</R11>
+							<R12>-0.067248769</R12>
+							<R20>0.0075863516</R20>
+							<R21>0.068244129</R21>
+							<R22>0.99763978</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e5b</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cdd</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000056">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.091684327</X>
+								<Y>-0.0082099214</Y>
+								<Z>-0.053820521</Z>
+								<R00>0.94772434</R00>
+								<R01>-0.060112149</R01>
+								<R02>-0.31337035</R02>
+								<R10>0.021851286</R10>
+								<R11>0.99201375</R11>
+								<R12>-0.12421137</R12>
+								<R20>0.31833473</R20>
+								<R21>0.11087065</R21>
+								<R22>0.94147205</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e5c</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cde</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000057">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.27998495</X>
+								<Y>0.079136357</Y>
+								<Z>0.28017625</Z>
+								<R00>0.042058572</R00>
+								<R01>0.092677698</R01>
+								<R02>-0.99480641</R02>
+								<R10>0.96133804</R10>
+								<R11>0.26745012</R11>
+								<R12>0.065559745</R12>
+								<R20>0.27213868</R20>
+								<R21>-0.95910251</R21>
+								<R22>-0.077846609</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e5d</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cdf</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000058">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.28616577</X>
+								<Y>0.42471179</Y>
+								<Z>0.21060574</Z>
+								<R00>0.86157459</R00>
+								<R01>0.46345755</R01>
+								<R02>0.20711155</R02>
+								<R10>-0.45935923</R10>
+								<R11>0.88544995</R11>
+								<R12>-0.070476182</R12>
+								<R20>-0.21604905</R20>
+								<R21>-0.034418203</R21>
+								<R22>0.97577465</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e5e</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce0</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000059">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.16299433</X>
+								<Y>0.15376246</Y>
+								<Z>0.050239116</Z>
+								<R00>0.3292425</R00>
+								<R01>0.94267887</R01>
+								<R02>0.054342151</R02>
+								<R10>-0.92879069</R10>
+								<R11>0.31294832</R11>
+								<R12>0.19852024</R12>
+								<R20>0.17013417</R20>
+								<R21>-0.11583215</R21>
+								<R22>0.97858769</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e5f</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce1</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000005A">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.62854505</X>
+								<Y>-0.17612962</Y>
+								<Z>0.13177496</Z>
+								<R00>0.1063239</R00>
+								<R01>0.58469057</R01>
+								<R02>0.80425555</R02>
+								<R10>-0.95273805</R10>
+								<R11>0.29139134</R11>
+								<R12>-0.085888319</R12>
+								<R20>-0.28457224</R20>
+								<R21>-0.75711149</R21>
+								<R22>0.58804166</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e60</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce2</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000005B">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e61</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.83333331</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce3</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000005C">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e62</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce4</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000005D">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e63</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce5</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000005E">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-5.9351325e-05</X>
+							<Y>0.18509232</Y>
+							<Z>-0.1677039</Z>
+							<R00>0.9715786</R00>
+							<R01>-0.23631006</R01>
+							<R02>-0.013871491</R02>
+							<R10>0.22438991</R10>
+							<R11>0.93806469</R11>
+							<R12>-0.26397651</R12>
+							<R20>0.075392634</R20>
+							<R21>0.25336137</R21>
+							<R22>0.96442926</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e64</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce6</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000005F">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.080243088</X>
+								<Y>-0.0071716383</Y>
+								<Z>-0.047095478</Z>
+								<R00>0.9761489</R00>
+								<R01>0.079896808</R01>
+								<R02>-0.20186116</R02>
+								<R10>-0.11839554</R10>
+								<R11>0.97529137</R11>
+								<R12>-0.18651152</R12>
+								<R20>0.18197151</R20>
+								<R21>0.20596325</R21>
+								<R22>0.96149027</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e65</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce7</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000060">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.55736578</X>
+								<Y>0.14809339</Y>
+								<Z>0.22958416</Z>
+								<R00>0.29654905</R00>
+								<R01>-0.62883395</R01>
+								<R02>-0.71876347</R02>
+								<R10>0.91542876</R10>
+								<R11>0.40161049</R11>
+								<R12>0.026326925</R12>
+								<R20>0.27211094</R20>
+								<R21>-0.66578549</R21>
+								<R22>0.69475132</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e66</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce8</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000061">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.30071694</X>
+								<Y>-0.12562567</Y>
+								<Z>0.1335426</Z>
+								<R00>0.80866897</R00>
+								<R01>-0.52637339</R01>
+								<R02>-0.26263556</R02>
+								<R10>0.55026591</R10>
+								<R11>0.83471256</R11>
+								<R12>0.021365173</R12>
+								<R20>0.20798022</R20>
+								<R21>-0.16179898</R21>
+								<R22>0.96465564</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e67</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ce9</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000062">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.90435719</X>
+								<Y>0.69383645</Y>
+								<Z>0.17125893</Z>
+								<R00>0.74955279</R00>
+								<R01>0.62612325</R01>
+								<R02>-0.21479179</R02>
+								<R10>-0.61625952</R10>
+								<R11>0.77851927</R11>
+								<R12>0.11886224</R12>
+								<R20>0.24164262</R20>
+								<R21>0.043275207</R21>
+								<R22>0.96939844</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e68</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cea</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000063">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.31600922</X>
+								<Y>-0.46935499</Y>
+								<Z>0.051548541</Z>
+								<R00>0.68582124</R00>
+								<R01>0.69951975</R01>
+								<R02>0.20079374</R02>
+								<R10>-0.72150087</R10>
+								<R11>0.6173954</R11>
+								<R12>0.31345928</R12>
+								<R20>0.095302418</R20>
+								<R21>-0.3598507</R21>
+								<R22>0.92812848</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e69</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ceb</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000064">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e6a</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">0.91666669</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cec</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000065">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e6b</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002ced</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000066">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e6c</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cee</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000067">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-5.784072e-05</X>
+							<Y>0.011287628</Y>
+							<Z>0.091637693</Z>
+							<R00>0.86255848</R00>
+							<R01>-0.50576699</R01>
+							<R02>-0.013871491</R02>
+							<R10>0.4338569</R10>
+							<R11>0.75346875</R11>
+							<R12>-0.49401706</R12>
+							<R20>0.26030928</R20>
+							<R21>0.42010045</R21>
+							<R22>0.86934143</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e6d</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cef</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000068">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.068743899</X>
+								<Y>-0.0061339736</Y>
+								<Z>-0.040372372</Z>
+								<R00>0.89078307</R00>
+								<R01>0.45215076</R01>
+								<R02>-0.045417979</R02>
+								<R10>-0.45382538</R10>
+								<R11>0.88002276</R11>
+								<R12>-0.13999501</R12>
+								<R20>-0.023330737</R20>
+								<R21>0.14531744</R21>
+								<R22>0.9891085</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e6e</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf0</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000069">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.55306149</X>
+								<Y>-0.19151658</Y>
+								<Z>0.23254234</Z>
+								<R00>0.60010654</R00>
+								<R01>-0.76205862</R01>
+								<R02>-0.24317059</R02>
+								<R10>0.79749644</R10>
+								<R11>0.54635155</R11>
+								<R12>0.25591213</R12>
+								<R20>-0.062161058</R20>
+								<R21>-0.34750313</R21>
+								<R22>0.93561131</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e6f</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf1</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000006A">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.17527145</X>
+								<Y>-0.20443559</Y>
+								<Z>0.18342902</Z>
+								<R00>0.72853118</R00>
+								<R01>-0.6351555</R01>
+								<R02>-0.25655076</R02>
+								<R10>0.68496805</R10>
+								<R11>0.67122376</R11>
+								<R12>0.28333047</R12>
+								<R20>-0.0077556521</R20>
+								<R21>-0.38214502</R21>
+								<R22>0.9240694</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e70</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf2</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000006B">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.42973888</X>
+								<Y>0.9246794</Y>
+								<Z>0.31029019</Z>
+								<R00>0.60566372</R00>
+								<R01>-0.32552305</R01>
+								<R02>-0.72608805</R02>
+								<R10>0.37877488</R10>
+								<R11>0.9204222</R11>
+								<R12>-0.096693903</R12>
+								<R20>0.69978517</R20>
+								<R21>-0.21645921</R21>
+								<R22>0.68076694</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e71</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf3</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000006C">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.42784959</X>
+								<Y>-0.40662801</Y>
+								<Z>0.11812383</Z>
+								<R00>0.98659742</R00>
+								<R01>0.060058475</R01>
+								<R02>-0.1517124</R02>
+								<R10>0.0046131313</R10>
+								<R11>0.91915578</R11>
+								<R12>0.39386553</R12>
+								<R20>0.16310304</R20>
+								<R21>-0.38928717</R21>
+								<R22>0.9065606</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e72</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf4</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000006D">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e73</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">1</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf5</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000006E">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e74</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf6</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000006F">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e75</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf7</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000070">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-3.3803284e-05</X>
+							<Y>-0.33287609</Y>
+							<Z>0.36481357</Z>
+							<R00>0.72876281</R00>
+							<R01>-0.68452823</R01>
+							<R02>-0.018052876</R02>
+							<R10>0.60378098</R10>
+							<R11>0.65478784</R11>
+							<R12>-0.4546442</R12>
+							<R20>0.32303759</R20>
+							<R21>0.32042781</R21>
+							<R22>0.89049011</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e76</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf8</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000071">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.057280738</X>
+								<Y>-0.0051085949</Y>
+								<Z>-0.033646166</Z>
+								<R00>0.87416148</R00>
+								<R01>0.45971245</R01>
+								<R02>-0.1565447</R02>
+								<R10>-0.38318074</R10>
+								<R11>0.85095793</R11>
+								<R12>0.35922533</R12>
+								<R20>0.29835343</R20>
+								<R21>-0.25403601</R21>
+								<R22>0.92002714</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e77</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cf9</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000072">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.3549611</X>
+								<Y>-0.2292794</Y>
+								<Z>0.047363281</Z>
+								<R00>0.41132572</R00>
+								<R01>-0.90380347</R01>
+								<R02>0.11811259</R02>
+								<R10>0.78763604</R10>
+								<R11>0.41765487</R11>
+								<R12>0.45298254</R12>
+								<R20>-0.45873761</R20>
+								<R21>-0.093293458</R21>
+								<R22>0.88366055</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e78</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cfa</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000073">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.59783709</X>
+								<Y>0.006018728</Y>
+								<Z>-0.23468915</Z>
+								<R00>0.51796156</R00>
+								<R01>-0.69989884</R01>
+								<R02>-0.49178994</R02>
+								<R10>0.74004906</R10>
+								<R11>0.078314871</R11>
+								<R12>0.66797709</R12>
+								<R20>-0.42900234</R20>
+								<R21>-0.70993513</R21>
+								<R22>0.55852407</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e79</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cfb</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000074">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.25242054</X>
+								<Y>0.48313278</Y>
+								<Z>0.035616398</Z>
+								<R00>0.20773861</R00>
+								<R01>-0.62429571</R01>
+								<R02>-0.75305986</R02>
+								<R10>0.92682648</R10>
+								<R11>0.37179342</R11>
+								<R12>-0.052547686</R12>
+								<R20>0.31278807</R20>
+								<R21>-0.68703961</R21>
+								<R22>0.65585053</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e7a</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cfc</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000075">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.53968596</X>
+								<Y>-0.34392822</Y>
+								<Z>0.18471229</Z>
+								<R00>0.98757648</R00>
+								<R01>-0.12250316</R01>
+								<R02>0.098390132</R02>
+								<R10>0.056127548</R10>
+								<R11>0.85993177</R11>
+								<R12>0.50730854</R12>
+								<R20>-0.1467545</R20>
+								<R21>-0.49548528</R21>
+								<R22>0.85612667</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e7b</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cfd</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000076">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e7c</UniqueId>
+				<string name="Name">Step</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">1.0833334</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cfe</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000077">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e7d</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002cff</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000078">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e7e</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d00</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000079">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-2.5907531e-05</X>
+							<Y>0.097392477</Y>
+							<Z>-0.12966871</Z>
+							<R00>0.87020862</R00>
+							<R01>-0.49248782</R01>
+							<R02>-0.013871491</R02>
+							<R10>0.29336226</R10>
+							<R11>0.54056954</R11>
+							<R12>-0.78849411</R12>
+							<R20>0.39582229</R20>
+							<R21>0.6820851</R21>
+							<R22>0.61488569</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e7f</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d01</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000007A">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.045817751</X>
+								<Y>-0.0040722378</Y>
+								<Z>-0.026932657</Z>
+								<R00>0.85313445</R00>
+								<R01>0.52105278</R01>
+								<R02>0.025755301</R02>
+								<R10>-0.5215891</R10>
+								<R11>0.85096759</R11>
+								<R12>0.061619759</R12>
+								<R20>0.010189937</R20>
+								<R21>-0.066003889</R21>
+								<R22>0.99776644</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e80</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d02</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000007B">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.21368188</X>
+								<Y>-0.43533975</Y>
+								<Z>-0.02929458</Z>
+								<R00>-0.28300631</R00>
+								<R01>-0.92176795</R01>
+								<R02>0.26504457</R02>
+								<R10>0.80011231</R10>
+								<R11>-0.07451117</R11>
+								<R12>0.59520227</R12>
+								<R20>-0.52889013</R20>
+								<R21>0.38051188</R21>
+								<R22>0.7586059</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e81</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d03</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000007C">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-1.0123596</X>
+								<Y>0.70940185</Y>
+								<Z>-0.21886474</Z>
+								<R00>0.94599175</R00>
+								<R01>-0.13649693</R01>
+								<R02>-0.29405186</R02>
+								<R10>0.15259594</R10>
+								<R11>0.98775649</R11>
+								<R12>0.032404505</R12>
+								<R20>0.28602886</R20>
+								<R21>-0.075525895</R21>
+								<R22>0.95523876</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e82</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d04</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000007D">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.45787513</X>
+								<Y>0.19559856</Y>
+								<Z>0.052200697</Z>
+								<R00>-0.065315276</R00>
+								<R01>-0.88399816</R01>
+								<R02>-0.46290034</R02>
+								<R10>0.99774545</R10>
+								<R11>-0.050750464</R11>
+								<R12>-0.043863676</R12>
+								<R20>0.015283778</R20>
+								<R21>-0.46472293</R21>
+								<R22>0.88532138</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e83</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d05</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000007E">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.53966665</X>
+								<Y>-0.34392565</Y>
+								<Z>0.18472636</Z>
+								<R00>0.84622711</R00>
+								<R01>-0.52682078</R01>
+								<R02>-0.079704359</R02>
+								<R10>0.47692287</R10>
+								<R11>0.68223584</R11>
+								<R12>0.55415881</R12>
+								<R20>-0.23756418</R20>
+								<R21>-0.50695932</R21>
+								<R22>0.82858205</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e84</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d06</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000007F">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e85</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">1.1666666</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d07</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000080">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e86</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d08</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000081">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e87</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d09</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000082">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-1.9116327e-05</X>
+							<Y>0.39066327</Y>
+							<Z>-0.46775967</Z>
+							<R00>0.99229783</R00>
+							<R01>-0.12309483</R01>
+							<R02>-0.013871491</R02>
+							<R10>0.049690623</R10>
+							<R11>0.4981215</R11>
+							<R12>-0.86568224</R12>
+							<R20>0.1134707</R20>
+							<R21>0.85832542</R21>
+							<R22>0.50040156</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e88</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d0a</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000083">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.034369394</X>
+								<Y>-0.0030477941</Y>
+								<Z>-0.020201981</Z>
+								<R00>0.81752717</R00>
+								<R01>0.36760381</R01>
+								<R02>0.44329831</R02>
+								<R10>-0.55118454</R10>
+								<R11>0.72249842</R11>
+								<R12>0.41736102</R12>
+								<R20>-0.16685858</R20>
+								<R21>-0.58554459</R21>
+								<R22>0.79328084</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e89</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d0b</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000084">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.062411398</X>
+								<Y>-0.69825256</Y>
+								<Z>-0.044424057</Z>
+								<R00>-0.50051302</R00>
+								<R01>-0.84653997</R01>
+								<R02>-0.18125312</R02>
+								<R10>0.74776685</R10>
+								<R11>-0.52824003</R11>
+								<R12>0.40224826</R12>
+								<R20>-0.43626437</R20>
+								<R21>0.065794438</R21>
+								<R22>0.89740694</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e8a</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d0c</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000085">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.52705747</X>
+								<Y>1.7385879</Y>
+								<Z>-0.12639487</Z>
+								<R00>0.87557703</R00>
+								<R01>0.48245022</R01>
+								<R02>-0.024582896</R02>
+								<R10>-0.47377068</R10>
+								<R11>0.86753643</R11>
+								<R12>0.15139231</R12>
+								<R20>0.094366625</R20>
+								<R21>-0.12090908</R21>
+								<R22>0.9881649</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e8b</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d0d</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000086">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.24155569</X>
+								<Y>0.22134686</Y>
+								<Z>-0.08173424</Z>
+								<R00>0.88711673</R00>
+								<R01>-0.43783334</R01>
+								<R02>-0.14602862</R02>
+								<R10>0.4371835</R10>
+								<R11>0.89855677</R11>
+								<R12>-0.038251039</R12>
+								<R20>0.14796355</R20>
+								<R21>-0.029908115</R21>
+								<R22>0.98853838</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e8c</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d0e</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000087">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.28453839</X>
+								<Y>-0.28338662</Y>
+								<Z>0.13973027</Z>
+								<R00>0.70236039</R00>
+								<R01>0.3581512</R01>
+								<R02>0.61515474</R02>
+								<R10>-0.69860327</R10>
+								<R11>0.18106665</R11>
+								<R12>0.69221878</R12>
+								<R20>0.13653544</R20>
+								<R21>-0.91593659</R21>
+								<R22>0.3773793</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e8d</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d0f</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000088">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e8e</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">1.25</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d10</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000089">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e8f</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d11</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000008A">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e90</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d12</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000008B">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-3.2465905e-05</X>
+							<Y>0.63540077</Y>
+							<Z>-0.60091186</Z>
+							<R00>0.98979563</R00>
+							<R01>0.14181668</R01>
+							<R02>-0.013871491</R02>
+							<R10>-0.070593536</R10>
+							<R11>0.4034695</R11>
+							<R12>-0.91226584</R12>
+							<R20>-0.12377778</R20>
+							<R21>0.90393597</R21>
+							<R22>0.40936372</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e91</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d13</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000008C">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.022926673</X>
+								<Y>-0.002019912</Y>
+								<Z>-0.013476238</Z>
+								<R00>0.95219421</R00>
+								<R01>-0.057292059</R01>
+								<R02>0.30006933</R02>
+								<R10>-0.23082404</R10>
+								<R11>0.50849563</R11>
+								<R12>0.8295483</R12>
+								<R20>-0.20011044</R20>
+								<R21>-0.85915685</R21>
+								<R22>0.47096282</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e92</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d14</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000008D">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.29582199</X>
+								<Y>-0.6622104</Y>
+								<Z>0.0063185096</Z>
+								<R00>0.27066314</R00>
+								<R01>-0.66824722</R01>
+								<R02>-0.69294864</R02>
+								<R10>0.95084137</R10>
+								<R11>0.073073313</R11>
+								<R12>0.30092645</R12>
+								<R20>-0.15045553</R20>
+								<R21>-0.74033773</R21>
+								<R22>0.6551773</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e93</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d15</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000008E">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.34604502</X>
+								<Y>1.3613369</Y>
+								<Z>-0.060833678</Z>
+								<R00>0.35256585</R00>
+								<R01>0.89149159</R01>
+								<R02>0.28449804</R02>
+								<R10>-0.93555099</R10>
+								<R11>0.32896164</R11>
+								<R12>0.1285654</R12>
+								<R20>0.021026053</R20>
+								<R21>-0.31149009</R21>
+								<R22>0.95001608</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e94</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d16</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000008F">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.069176972</X>
+								<Y>-0.06200552</Y>
+								<Z>-0.14268681</Z>
+								<R00>0.95320863</R00>
+								<R01>0.25687236</R01>
+								<R02>0.15940112</R02>
+								<R10>-0.28229731</R10>
+								<R11>0.94497687</R11>
+								<R12>0.16530928</R12>
+								<R20>-0.10816693</R20>
+								<R21>-0.20257267</R21>
+								<R22>0.97327399</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e95</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d17</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000090">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.56694806</X>
+								<Y>-0.2964513</Y>
+								<Z>0.032677889</Z>
+								<R00>0.025507137</R00>
+								<R01>0.9245885</R01>
+								<R02>0.38010734</R02>
+								<R10>-0.37896574</R10>
+								<R11>-0.34290928</R11>
+								<R12>0.85953379</R12>
+								<R20>0.92505759</R20>
+								<R21>-0.16597141</R21>
+								<R22>0.34164017</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e96</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d18</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX00000000000000000000000000000091">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e97</UniqueId>
+				<string name="Name">Step</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">1.3333334</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d19</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX00000000000000000000000000000092">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e98</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d1a</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX00000000000000000000000000000093">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e99</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d1b</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX00000000000000000000000000000094">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>-4.7516078e-05</X>
+							<Y>0.39373749</Y>
+							<Z>-0.43461689</Z>
+							<R00>0.95008767</R00>
+							<R01>0.311674</R01>
+							<R02>-0.013871491</R02>
+							<R10>-0.20705548</R10>
+							<R11>0.5966686</R11>
+							<R12>-0.77531576</R12>
+							<R20>-0.23336908</R20>
+							<R21>0.73949009</R21>
+							<R22>0.63142145</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e9a</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d1c</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX00000000000000000000000000000095">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.011471275</X>
+								<Y>-0.0010088384</Y>
+								<Z>-0.0067275763</Z>
+								<R00>0.97914511</R00>
+								<R01>-0.16544241</R01>
+								<R02>-0.11790749</R02>
+								<R10>0.17443644</R10>
+								<R11>0.38713521</R11>
+								<R12>0.90537137</R12>
+								<R20>-0.10414086</R20>
+								<R21>-0.90705848</R21>
+								<R22>0.40792125</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e9b</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d1d</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000096">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.14791322</X>
+								<Y>-0.33110732</Y>
+								<Z>0.0031703115</Z>
+								<R00>0.67081177</R00>
+								<R01>-0.019140601</R01>
+								<R02>-0.74137807</R02>
+								<R10>0.70244002</R10>
+								<R11>0.33704814</R11>
+								<R12>0.62687832</R12>
+								<R20>0.23788127</R20>
+								<R21>-0.94129127</R21>
+								<R22>0.23954119</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e9c</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d1e</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000097">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.57465625</X>
+								<Y>0.48981309</Y>
+								<Z>0.11883664</Z>
+								<R00>-0.033700883</R00>
+								<R01>0.93362117</R01>
+								<R02>0.35666853</R02>
+								<R10>-0.99691522</R10>
+								<R11>-0.0060928762</R11>
+								<R12>-0.078248575</R12>
+								<R20>-0.070881702</R20>
+								<R21>-0.35820532</R21>
+								<R22>0.93094611</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e9d</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d1f</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000098">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.05569154</X>
+								<Y>-0.22266334</Y>
+								<Z>-0.19185477</Z>
+								<R00>0.50136721</R00>
+								<R01>0.70806092</R01>
+								<R02>0.49727106</R02>
+								<R10>-0.84792531</R10>
+								<R11>0.51646709</R11>
+								<R12>0.11951654</R12>
+								<R20>-0.17219916</R20>
+								<R21>-0.4815703</R21>
+								<R22>0.85932237</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e9e</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d20</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX00000000000000000000000000000099">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.48763454</X>
+								<Y>-0.39606687</Y>
+								<Z>0.16176072</Z>
+								<R00>-0.45003015</R00>
+								<R01>0.84303355</R01>
+								<R02>0.29455721</R02>
+								<R10>-0.31476188</R10>
+								<R11>-0.45842388</R11>
+								<R12>0.83112723</R12>
+								<R20>0.83570015</R20>
+								<R21>0.28131706</R21>
+								<R22>0.47165883</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001e9f</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d21</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="Keyframe" referent="RBX0000000000000000000000000000009A">
+			<Properties>
+				<BinaryString name="AttributesSerialize" />
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea0</UniqueId>
+				<string name="Name">Fodder</string>
+				<int64 name="SourceAssetId">-1</int64>
+				<BinaryString name="Tags" />
+				<float name="Time">1.4166666</float>
+				<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d22</UniqueId>
+			</Properties>
+			<Item class="Pose" referent="RBX0000000000000000000000000000009B">
+				<Properties>
+					<BinaryString name="AttributesSerialize" />
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<token name="EasingDirection">0</token>
+					<token name="EasingStyle">0</token>
+					<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea1</UniqueId>
+					<string name="Name">HumanoidRootPart</string>
+					<int64 name="SourceAssetId">-1</int64>
+					<BinaryString name="Tags" />
+					<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d23</UniqueId>
+					<float name="Weight">0</float>
+				</Properties>
+				<Item class="IntValue" referent="RBX0000000000000000000000000000009C">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea2</UniqueId>
+						<string name="Name">Null</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d24</UniqueId>
+						<int64 name="Value">0</int64>
+					</Properties>
+				</Item>
+				<Item class="Pose" referent="RBX0000000000000000000000000000009D">
+					<Properties>
+						<BinaryString name="AttributesSerialize" />
+						<CoordinateFrame name="CFrame">
+							<X>0</X>
+							<Y>0</Y>
+							<Z>0</Z>
+							<R00>0.81457567</R00>
+							<R01>0.58005732</R01>
+							<R02>0</R02>
+							<R10>-0.40785903</R10>
+							<R11>0.57275724</R11>
+							<R12>-0.71105564</R12>
+							<R20>-0.41245303</R20>
+							<R21>0.57920861</R21>
+							<R22>0.70313573</R22>
+						</CoordinateFrame>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<token name="EasingDirection">0</token>
+						<token name="EasingStyle">1</token>
+						<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea3</UniqueId>
+						<string name="Name">Torso</string>
+						<int64 name="SourceAssetId">-1</int64>
+						<BinaryString name="Tags" />
+						<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d25</UniqueId>
+						<float name="Weight">1</float>
+					</Properties>
+					<Item class="Pose" referent="RBX0000000000000000000000000000009E">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>2.1755695e-06</X>
+								<Y>-6.28829e-06</Y>
+								<Z>1.4871359e-05</Z>
+								<R00>0.59827244</R00>
+								<R01>-0.41585976</R01>
+								<R02>-0.68493128</R02>
+								<R10>0.77276629</R10>
+								<R11>0.5254885</R11>
+								<R12>0.35594097</R12>
+								<R20>0.21190193</R20>
+								<R21>-0.74224144</R21>
+								<R22>0.63574767</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea4</UniqueId>
+							<string name="Name">Head</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d26</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX0000000000000000000000000000009F">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>1.1920929e-07</X>
+								<Y>-2.9802322e-08</Y>
+								<Z>2.9802322e-08</Z>
+								<R00>0.59457576</R00>
+								<R01>0.62404865</R01>
+								<R02>-0.50699395</R02>
+								<R10>0.2747204</R10>
+								<R11>0.43493566</R11>
+								<R12>0.85753113</R12>
+								<R20>0.75565088</R20>
+								<R21>-0.64914882</R21>
+								<R22>0.087163329</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea5</UniqueId>
+							<string name="Name">Right Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d27</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX000000000000000000000000000000A0">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.1260643</X>
+								<Y>0.54253006</Y>
+								<Z>0.089771926</Z>
+								<R00>0.4093571</R00>
+								<R01>0.67855936</R01>
+								<R02>0.60990471</R02>
+								<R10>-0.8734566</R10>
+								<R11>0.48462099</R11>
+								<R12>0.047075447</R12>
+								<R20>-0.26362914</R20>
+								<R21>-0.55199599</R21>
+								<R22>0.79107535</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea6</UniqueId>
+							<string name="Name">Left Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d28</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX000000000000000000000000000000A1">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>0.43418157</X>
+								<Y>-0.19221327</Y>
+								<Z>-0.37242121</Z>
+								<R00>0.19657807</R00>
+								<R01>0.67923236</R01>
+								<R02>0.70710665</R02>
+								<R10>-0.96057993</R10>
+								<R11>0.27800357</R11>
+								<R12>3.7252903e-08</R12>
+								<R20>-0.19657812</R20>
+								<R21>-0.6792326</R21>
+								<R22>0.70710683</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea7</UniqueId>
+							<string name="Name">Right Leg</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d29</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+					<Item class="Pose" referent="RBX000000000000000000000000000000A2">
+						<Properties>
+							<BinaryString name="AttributesSerialize" />
+							<CoordinateFrame name="CFrame">
+								<X>-0.40835106</X>
+								<Y>-0.49568605</Y>
+								<Z>0.2908071</Z>
+								<R00>-0.012571011</R00>
+								<R01>0.99248588</R01>
+								<R02>0.12170765</R02>
+								<R10>-0.41003835</R10>
+								<R11>-0.11612946</R11>
+								<R12>0.90464461</R12>
+								<R20>0.91198158</R20>
+								<R21>-0.038532376</R21>
+								<R22>0.40841764</R22>
+							</CoordinateFrame>
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<token name="EasingDirection">0</token>
+							<token name="EasingStyle">1</token>
+							<UniqueId name="HistoryId">907a62959f68763508c0d00d00001ea8</UniqueId>
+							<string name="Name">Left Arm</string>
+							<int64 name="SourceAssetId">-1</int64>
+							<BinaryString name="Tags" />
+							<UniqueId name="UniqueId">907a62959f68763508c0d00d00002d2a</UniqueId>
+							<float name="Weight">1</float>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+	</Item>
+</roblox>

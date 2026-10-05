@@ -13,3 +13,7 @@ roblox.yml
 # Roblox Studio place file saved next to the project
 Place1.rbxl
 Place1.rbxl.lock
+
+# Raw Nullscape wiki scrape (4 GB, reference only; INDEX files next to it are tracked)
+docs/reference/wiki/nullscape-wiki/
+docs/reference/wiki/*.png
