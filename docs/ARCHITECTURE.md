@@ -100,7 +100,8 @@ Services never require `PlotService`; it injects handlers into them (`SetHitHand
 | `FeedbackController` | Juice: gift bob and prism cycle, pickup pops, tile warnings, death screen, surge meter. |
 | `EnemySprites`, `SpriteSheet` | Billboard sprite enemies: in-engine placeholder sheets from `SpriteShapes`, flipbook at 8-12 fps, telegraph glow and cue. |
 | `EnvironmentController` | Depth-band fog and void tint. |
-| `PlotLocator`, `ArrowGuide`, `UIScaler` | Which plot am I on, gift arrow, viewport scaling and safe insets. |
+| `PlotLocator`, `ArrowGuide`, `UIScaler` | Which plot am I on, gift arrow, viewport scaling; HUD guis use CoreUISafeInsets (below the Roblox top bar), only full-screen overlays use DeviceSafeInsets. |
+| `UIKit` | The shared UI look (panels, Builder Sans fonts, buttons with press feedback and 44 px touch targets, currency colours) and `UIKit.Layout`, the named screen rows for top-centre messages. Owns no game state; every HUD controller builds on it. |
 
 ### Remotes (`src/remotes`)
 
