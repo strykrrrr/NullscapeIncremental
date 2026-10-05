@@ -3,10 +3,10 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local PlotLocator = require(script.Parent.PlotLocator)
 local CollectGift = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CollectGift") :: RemoteEvent
 
 local CollectController = {}
@@ -24,11 +24,10 @@ function CollectController.Start()
 	local player = Players.LocalPlayer
 
 	task.spawn(function()
-		local plots = Workspace:WaitForChild("Plots")
 		while true do
 			task.wait(CHECK_INTERVAL)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local plot = plots:FindFirstChild(player.Name .. "_Plot")
+			local plot = PlotLocator.Current() -- our plot, or the host's while in a party
 			if root and plot then
 				local now = os.clock()
 				for _, child in plot:GetChildren() do

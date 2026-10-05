@@ -14,6 +14,13 @@ visuals, so **real Studio playtests are still the source of truth**.
   (probed at 5 points so the thin cracks between tiles never drop you) and writes the result onto the root part. Server
   triggers (bounce pads, brittle tiles, banking by touching the beacon, False Beacons) read the player's position instead
   of `Touched`. The server still samples positions to compute Momentum and check speed.
+- **Breaking tiles always warn.** Every tile that falls (collapse, brittle, Crumbling Ground, Hollow rot) goes through
+  `TileCrumble`, which tags it (`Crumbling` + `CrumbleSeconds`) before it drops. Collapse and curse breaks warn 1.5 s
+  ahead, brittle tiles warn through their whole 3 s fuse, Hollow rot starts flashing halfway. The client shakes the tile,
+  flashes it red faster as the drop nears and shows a "!" above it (reduce-effects keeps a steady tint, no shake). The
+  integration test fails if any tile falls unannounced or with under 0.45 s notice. Tuning: `Config.TileWarning`.
+- **Party plots fix:** guests now collect, see arrows and warnings on the host's plot (`PlotLocator` finds the plot you
+  are standing on instead of assuming `<your name>_Plot`).
 - **Mobile / any screen:** every ScreenGui gets a viewport-driven `UIScale` and the device safe insets (`UIScaler`).
 - **Slide is the speed tool.** Start it while running near full speed: you burst to 1.3x top speed, then *carve*
   (steering swings your heading instead of braking, so turns are free; pushing straight back brakes hard) while the speed

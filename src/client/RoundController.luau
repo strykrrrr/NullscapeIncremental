@@ -5,11 +5,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Formatter = require(Shared.Formatter)
 local VisualStyle = require(Shared.VisualStyle)
+local PlotLocator = require(script.Parent.PlotLocator)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 
@@ -119,8 +119,7 @@ local function onCollapse(info)
 end
 
 local function goldenRemaining(): number
-	local plots = Workspace:FindFirstChild("Plots")
-	local plot = plots and plots:FindFirstChild(player.Name .. "_Plot")
+	local plot = PlotLocator.Current()
 	local n = 0
 	if plot then
 		for _, child in plot:GetChildren() do

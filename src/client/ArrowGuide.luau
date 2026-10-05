@@ -1,8 +1,8 @@
 -- ArrowGuide: a floating marker over the nearest gift. Used by the tutorial's first step and by the Gift Compass item.
 
+local PlotLocator = require(script.Parent.PlotLocator)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local ArrowGuide = {}
 
@@ -35,8 +35,7 @@ local function update()
 	local gui = ensureMarker()
 	local player = Players.LocalPlayer
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local plots = Workspace:FindFirstChild("Plots")
-	local plot = plots and plots:FindFirstChild(player.Name .. "_Plot")
+	local plot = PlotLocator.Current()
 	if not root or not plot then
 		gui.Adornee = nil
 		return

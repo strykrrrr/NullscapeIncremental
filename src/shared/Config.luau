@@ -129,6 +129,14 @@ Config.Stances = {
 	Slide = { Friction = 0.5, Turn = 0.45 / 0.3, Momentum = 1.5 },
 }
 
+-- Tile warnings: a breaking tile always telegraphs. Collapse and curse breaks warn for Lead seconds before they fall
+-- (never less than MinSeconds); brittle tiles warn for their whole 3 s fuse.
+Config.TileWarning = {
+	Lead = 1.5,
+	MinSeconds = 0.6,
+	HollowFraction = 0.5, -- a tile the Hollow is rotting starts flashing once this much of its rot time has passed
+}
+
 Config.TileGen = {
 	TileSize = 16, -- studs
 	EmptyChance = 0.15, -- chance a non-spawn, non-beacon tile is void

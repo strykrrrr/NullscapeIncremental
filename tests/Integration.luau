@@ -40,6 +40,7 @@ ClientState.CollapseStarted:Connect(function() events.CollapseTimers += 1 end)
 local slideEvents = {}
 Remotes:FindFirstChild("SlideState").OnServerEvent:Connect(function(_, on) table.insert(slideEvents, on) end)
 
+local warn = { Warned = 0, Markers = 0, Unwarned = 0, TooShort = 0, WarnedAt = {}, Dropped = {} }
 local seen = {
 	Offers = {},
 	Phases = {},
@@ -86,6 +87,26 @@ for step = 1, DURATION * 10 do
 	end
 
 	if model then
+		-- Every tile that breaks must have been announced first, for long enough to react.
+		for _, child in model:GetChildren() do
+			if child:GetAttribute("TileType") then
+				if child:GetAttribute("Crumbling") and not warn.WarnedAt[child] then
+					warn.WarnedAt[child] = now
+					warn.Warned += 1
+				end
+				if child:FindFirstChild("CrumbleWarning") then
+					warn.Markers += 1
+				end
+				if child:GetAttribute("Solid") == false and not warn.Dropped[child] then
+					warn.Dropped[child] = true
+					if not child:GetAttribute("Crumbling") then
+						warn.Unwarned += 1
+					elseif warn.WarnedAt[child] and now - warn.WarnedAt[child] < 0.45 then
+						warn.TooShort += 1
+					end
+				end
+			end
+		end
 		for _, child in model:GetChildren() do
 			if child.ClassName == "Part" and (child.Name == "Wisp" or child.Name == "Mine" or child.Name == "Hopper" or child.Name == "Echo") then
 				seen.Enemies[child.Name] = true
@@ -497,6 +518,9 @@ do
 		end
 		return Vector3.new(0, 0, -1)
 	end
+	-- Movement is measured on solid ground: no random holes in the plot for this part of the test.
+	Config.TileGen.EmptyChance = 0
+
 	-- Our own controller has taken over from the Humanoid.
 	assert(humanoid.PlatformStand == true, "Humanoid walking is still active (PlatformStand is off)")
 	freshRound()
@@ -678,6 +702,13 @@ do
 	print(string.format("  movement: walk %.1f studs/s, stop %.1f studs | slide burst %.1f studs/s, %.1f vs run %.1f studs, coast %.1f | surge %.1f -> %.1f", walking, stopDrift, slideSpeedNow, slideDist, runDist, slideCarry, baseSpeed, surgedSpeed))
 end
 
+
+-- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
+print(string.format("  tile warnings: %d tiles warned, %d unwarned drops, %d too-short warnings, %d warning markers drawn", warn.Warned, warn.Unwarned, warn.TooShort, warn.Markers))
+assert(warn.Unwarned == 0, warn.Unwarned .. " tiles fell without any warning")
+assert(warn.TooShort == 0, warn.TooShort .. " tiles fell less than half a second after their warning")
+assert(seen.Collapses == 0 or warn.Warned > 0, "a collapse ran but no tile was ever warned")
+assert(warn.Warned == 0 or warn.Markers > 0, "tiles were warned but the client never drew a warning marker")
 local errors = #Mock.Sched.errors
 print("")
 print("Integration run: " .. DURATION .. " s of play")

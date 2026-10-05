@@ -3,12 +3,12 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClassMath = require(Shared.ClassMath)
 local Config = require(Shared.Config)
+local PlotLocator = require(script.Parent.PlotLocator)
 local ClientState = require(script.Parent.ClientState)
 local MovementController = require(script.Parent.MovementController)
 local UseAbility = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UseAbility") :: RemoteEvent
@@ -63,8 +63,7 @@ local function activate(_, state: Enum.UserInputState)
 		-- Hook the tile edge nearest the look direction within range, then swing toward it.
 		local look = part.CFrame.LookVector
 		local best, bestScore = nil, 0.8 -- needs to be roughly ahead (cosine of the angle)
-		local plots = Workspace:FindFirstChild("Plots")
-		local plot = plots and plots:FindFirstChild(Players.LocalPlayer.Name .. "_Plot")
+		local plot = PlotLocator.Current()
 		for _, child in if plot then plot:GetChildren() else {} do
 			if child:IsA("BasePart") and child:GetAttribute("TileType") then
 				local offset = child.Position - part.Position

@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
 local SurgeMath = require(Shared.SurgeMath)
 local VisualStyle = require(Shared.VisualStyle)
+local PlotLocator = require(script.Parent.PlotLocator)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local MovementController = require(script.Parent.MovementController)
@@ -107,6 +108,85 @@ local function onPickup(info)
 	end
 end
 
+-- ===== Tiles about to break: shake, flash red, and a "!" =====
+-- The server tags a tile Crumbling (with CrumbleSeconds) the moment its countdown starts. The warning grows over that time:
+-- the tile shakes harder and flashes faster, and a "!" appears above it, so you can always see what is going next.
+
+type Warned = { Start: number, Seconds: number, Base: CFrame, Color: Color3, Marker: BillboardGui?, MarkerLabel: TextLabel? }
+local warnedTiles: { [Instance]: Warned } = {}
+
+local function makeMarker(part: Part): (BillboardGui, TextLabel)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "CrumbleWarning"
+	billboard.Size = UDim2.fromOffset(60, 60)
+	billboard.StudsOffset = Vector3.new(0, 5, 0)
+	billboard.AlwaysOnTop = true
+	billboard.Adornee = part
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBlack
+	label.TextSize = 54
+	label.Text = "!"
+	label.TextColor3 = Palette.SignalRed
+	label.TextStrokeTransparency = 0.2
+	label.Parent = billboard
+	billboard.Parent = part
+	return billboard, label
+end
+
+local function animateTileWarnings()
+	local plot = PlotLocator.Current()
+	if not plot then
+		return
+	end
+	local now = os.clock()
+	local soft = reduced()
+	for _, tile in plot:GetChildren() do
+		if tile:GetAttribute("Crumbling") and tile:IsA("BasePart") then
+			local info = warnedTiles[tile]
+			if not info then
+				info = {
+					Start = now,
+					Seconds = tile:GetAttribute("CrumbleSeconds") or Config.TileWarning.Lead,
+					Base = tile.CFrame,
+					Color = tile.Color,
+				}
+				warnedTiles[tile] = info
+			end
+			if tile:GetAttribute("Solid") == false then
+				-- It has gone: stop shaking, let physics take it. (The "!" disappears with the part.)
+				if info.Marker then
+					info.Marker.Enabled = false
+				end
+			else
+				local progress = math.clamp((now - info.Start) / info.Seconds, 0, 1)
+				local flash = 0.5 + 0.5 * math.sin(now * (8 + 18 * progress))
+				-- Red gets stronger and flashes faster as the drop gets closer. Reduce-effects keeps a steady tint, no shake.
+				local amount = if soft then 0.55 else 0.25 + 0.55 * flash * (0.4 + 0.6 * progress)
+				tile.Color = info.Color:Lerp(Palette.SignalRed, amount)
+				if not soft then
+					local shake = 0.05 + 0.35 * progress
+					tile.CFrame = info.Base + Vector3.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake * 0.4, (math.random() - 0.5) * shake)
+				end
+				if progress > 0.3 then
+					if not info.Marker then
+						info.Marker, info.MarkerLabel = makeMarker(tile)
+					end
+					if info.MarkerLabel then
+						info.MarkerLabel.TextTransparency = 0.5 - 0.5 * flash
+					end
+				end
+			end
+		end
+	end
+	for tile in warnedTiles do
+		if not tile.Parent then
+			warnedTiles[tile] = nil
+		end
+	end
+end
+
 -- ===== Slide dust: a spray of grit behind you, brighter the faster you go =====
 
 local function slideDust(position: Vector3, direction: Vector3, speed: number)
@@ -138,8 +218,7 @@ local function animateGifts(dt: number)
 	if reduced() then
 		return
 	end
-	local plots = Workspace:FindFirstChild("Plots")
-	local plot = plots and plots:FindFirstChild(player.Name .. "_Plot")
+	local plot = PlotLocator.Current()
 	if not plot then
 		return
 	end
@@ -354,6 +433,7 @@ function FeedbackController.Start()
 
 	RunService.RenderStepped:Connect(function(dt)
 		animateGifts(dt)
+		animateTileWarnings()
 		stepAnims(dt)
 		refreshDeath()
 		dazeLabel.Visible = os.clock() < ClientState.DazeUntil and os.clock() >= ClientState.DeadUntil

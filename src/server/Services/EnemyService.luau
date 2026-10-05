@@ -9,6 +9,7 @@ local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 local VisualStyle = require(Shared.VisualStyle)
 local DataService = require(script.Parent.DataService)
+local TileCrumble = require(script.Parent.TileCrumble)
 
 local EnemyService = {}
 
@@ -324,14 +325,13 @@ local function step(state, runtime, dt: number)
 				local tx, tz = horizontal(part.Position, tile.Position)
 				if EnemyLogic.InRange(tx, tz, def.Radius) and not tile:GetAttribute("Protected") then
 					rot[tile] = (rot[tile] or 0) + dt
-					tile.Color = VisualStyle.Palette.EnemyInk
+					-- Rot is slow, so the warning starts once it is part-way through: the tile flashes for the rest.
+					if rot[tile] >= def.RotDelay * Config.TileWarning.HollowFraction then
+						TileCrumble.Warn(tile, def.RotDelay - rot[tile])
+					end
 					if rot[tile] >= def.RotDelay then
 						rot[tile] = nil
-						tile:SetAttribute("Solid", false)
-						tile.Anchored = false
-						task.delay(4, function()
-							tile:Destroy()
-						end)
+						TileCrumble.Drop(tile)
 					end
 				end
 			end

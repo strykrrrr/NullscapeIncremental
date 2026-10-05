@@ -151,6 +151,9 @@ CFrame.__index = function(c, key)
 	end
 	return rawget(CFrame, key)
 end
+CFrame.__add = function(a, v)
+	return CFrame.new(a.Position + v)
+end
 CFrame.__mul = function(a, b)
 	if getmetatable(b) == CFrame then
 		return CFrame.new(a.Position + b.Position)
@@ -176,14 +179,20 @@ function CFrame.new(x, y, z)
 end
 
 local Color3 = {}
+local Color3Methods = {
+	Lerp = function(self, other, alpha)
+		return { _type = "Color3", lerp = alpha, from = self, to = other }
+	end,
+}
+local Color3Meta = { __index = Color3Methods }
 function Color3.fromHex(hex: string)
-	return { _type = "Color3", hex = hex }
+	return setmetatable({ _type = "Color3", hex = hex }, Color3Meta)
 end
 function Color3.fromRGB(r, g, b)
-	return { _type = "Color3", r = r, g = g, b = b }
+	return setmetatable({ _type = "Color3", r = r, g = g, b = b }, Color3Meta)
 end
 function Color3.new(r, g, b)
-	return { _type = "Color3", r = r, g = g, b = b }
+	return setmetatable({ _type = "Color3", r = r, g = g, b = b }, Color3Meta)
 end
 
 local UDim = { new = function(s, o) return { Scale = s, Offset = o } end }

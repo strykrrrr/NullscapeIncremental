@@ -33,6 +33,7 @@ local EnemyLogic = require(Shared.EnemyLogic)
 local PartyMath = require(Shared.PartyMath)
 local AltarLogic = require(Shared.AltarLogic)
 local WardenLogic = require(Shared.WardenLogic)
+local TileCrumble = require(script.Parent.TileCrumble)
 local DeathLogic = require(Shared.DeathLogic)
 local SurgeMath = require(Shared.SurgeMath)
 
@@ -484,22 +485,20 @@ local function startCollapse(state: PlotState)
 	for member in state.Members do
 		StateSync:FireClient(member, "Collapse", { Seconds = interval * #order, Golden = state.Round.GoldenSpawned })
 	end
-	task.spawn(function()
-		for _, cell in order do
-			task.wait(interval)
-			if state.GenerationId ~= generation or ownPlots[state.Player] ~= state then
-				return
-			end
+	-- Every tile is warned Config.TileWarning.Lead seconds before it falls, so the next ones to go are always visible.
+	local function stillOurs(): boolean
+		return state.GenerationId == generation and ownPlots[state.Player] == state
+	end
+	for i, cell in order do
+		local dropAt = i * interval
+		local warnAt = math.max(0, dropAt - Config.TileWarning.Lead)
+		task.delay(warnAt, function()
 			local part = state.TileParts[tileKey(cell.X, cell.Z)]
-			if part and part.Parent then
-				part:SetAttribute("Solid", false)
-				part.Anchored = false
-				task.delay(4, function()
-					part:Destroy()
-				end)
+			if part and stillOurs() then
+				TileCrumble.Crumble(part, dropAt - warnAt, stillOurs)
 			end
-		end
-	end)
+		end)
+	end
 end
 
 -- A fallen party member leaves a marker; a teammate touching it within 8 s restores their collapse Gold.
@@ -725,10 +724,8 @@ function PlotService.StartGatherFall(state: PlotState)
 				return
 			end
 			local part = candidates[math.random(#candidates)]
-			part:SetAttribute("Solid", false)
-			part.Anchored = false
-			task.delay(4, function()
-				part:Destroy()
+			TileCrumble.Crumble(part, Config.TileWarning.Lead, function()
+				return state.GenerationId == generation and ownPlots[state.Player] == state
 			end)
 		end
 	end)
@@ -839,16 +836,6 @@ local function tileUnder(state: PlotState, position: Vector3): (Part?, string?)
 	return nil, nil
 end
 
-local function dropTile(part: Part)
-	if part.Parent and part:GetAttribute("Solid") then
-		part:SetAttribute("Solid", false)
-		part.Anchored = false
-		task.delay(4, function()
-			part:Destroy()
-		end)
-	end
-end
-
 -- Runs every tick for each member standing on the plot: bounce pads, brittle tiles, banking by touching the beacon
 -- during a collapse, and the False Beacons curse.
 function PlotService.TickTriggers(state: PlotState, member: Player, root: BasePart)
@@ -863,10 +850,8 @@ function PlotService.TickTriggers(state: PlotState, member: Player, root: BasePa
 			r.BounceReadyAt = os.clock() + 0.6
 			StateSync:FireClient(member, "Launch", Config.Gifts.BounceVelocity)
 		elseif tileType == "Brittle" and not tile:GetAttribute("Protected") and not tile:GetAttribute("Crumbling") then
-			tile:SetAttribute("Crumbling", true)
-			task.delay(Config.Gifts.BrittleDropDelay, function()
-				dropTile(tile)
-			end)
+			-- The whole 3 s fuse is the warning: the tile shakes and flashes from the moment you step on it.
+			TileCrumble.Crumble(tile, Config.Gifts.BrittleDropDelay)
 		end
 	end
 	-- The greedy path: touching the beacon during a collapse banks.
@@ -901,6 +886,7 @@ function buildPlot(state: PlotState)
 
 	local model = Instance.new("Model")
 	model.Name = state.Player.Name .. "_Plot"
+	model:SetAttribute("Center", state.Origin.Position) -- lets clients find the plot they are standing on (PlotLocator)
 	model.Parent = plotsFolder
 	state.Model = model
 	state.TileParts = {}
