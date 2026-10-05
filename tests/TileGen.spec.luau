@@ -226,7 +226,7 @@ return function(test, expect)
 	test("reachability reports an island that is too far to jump to", function()
 		local plot = TileGen.Generate(9, 3, 1, 0, 1, false)
 		local stray = table.clone(plot.Pieces[2])
-		stray.Key, stray.Island, stray.X, stray.Z, stray.Kind = "stray", 99, 120, 120, "Pad"
+		stray.Key, stray.Island, stray.X, stray.Z, stray.Kind = "stray", 99, 900, 900, "Pad"
 		table.insert(plot.Pieces, stray)
 		local ok, bad = TileGen.Reachability(plot)
 		expect(not ok and table.find(bad, "stray") ~= nil)

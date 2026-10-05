@@ -33,6 +33,7 @@ for _, spec in
 		"./CharacterController.spec",
 		"./Pose.spec",
 		"./Trials.spec",
+		"./SpriteShapes.spec",
 	}
 do
 	require(spec)(test, expect)

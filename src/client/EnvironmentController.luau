@@ -2,6 +2,7 @@
 -- Only the void and fog colours change, never the colours that carry meaning (see VisualStyle.DepthBands).
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -28,7 +29,27 @@ local function applyBand(depth: number)
 	TweenService:Create(atmosphere, info, { Color = band.Fog, Decay = band.Void }):Play()
 end
 
+-- A soft, cool light on the player: the play area is lit and the void is not, but the character always reads clearly.
+local function addPlayerLight(character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	local light = Instance.new("PointLight")
+	light.Name = "PlayerLight"
+	light.Color = VisualStyle.Palette.Ice
+	light.Range = Config.Environment.PlayerLightRange
+	light.Brightness = Config.Environment.PlayerLightBrightness
+	light.Shadows = false
+	light.Parent = root
+end
+
 function EnvironmentController.Start()
+	local player = Players.LocalPlayer
+	if player.Character then
+		task.spawn(addPlayerLight, player.Character)
+	end
+	player.CharacterAdded:Connect(addPlayerLight)
 	ClientState.RoundChanged:Connect(function(round)
 		if round and round.Depth then
 			applyBand(round.Depth)

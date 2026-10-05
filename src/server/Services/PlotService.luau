@@ -36,6 +36,7 @@ local AltarLogic = require(Shared.AltarLogic)
 local WardenLogic = require(Shared.WardenLogic)
 local TileCrumble = require(script.Parent.TileCrumble)
 local PlotBuilder = require(script.Parent.PlotBuilder)
+local PropBuilder = require(script.Parent.PropBuilder)
 local TrialService = require(script.Parent.TrialService)
 local TrialMath = require(Shared.TrialMath)
 local DeathLogic = require(Shared.DeathLogic)
@@ -50,7 +51,8 @@ local SLOTS = 8
 local RING_RADIUS = Config.TileGen.PlotRingRadius
 local TILE_HEIGHT = Config.TileGen.Thickness
 local VOID_Y = -60 -- relative to the plot; below this a player has fallen
-local GIFT_SIZE = Vector3.new(2, 2, 2)
+local WARDEN_HOVER = 14 -- the boss floats this far above the arena
+local GIFT_LIFT = 1.5 -- a gift hovers this far above the tile surface
 local GIFT_MARGIN = 4 -- gifts keep this far in from a tile edge
 local STAND_HEIGHT = 3 -- root height above the feet (CharacterController Stand)
 local STEP_UP_REACH = 1.5 -- a surface this far above your feet still counts as underfoot (slopes, steps)
@@ -304,21 +306,27 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 		end
 	end
 
-	local part = Instance.new("Part")
-	part.Name = "Gift" .. id
-	part.Size = GIFT_SIZE
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.Color = if golden
-		then VisualStyle.Palette.Gold
-		elseif variant then VisualStyle.VariantColors[variant]
-		else VisualStyle.Palette.GiftCream
-	part.Material = VisualStyle.Materials.Painted
+	-- Gifts are 3-part models, which is more than the plot part budget allows when hundreds are waiting: beyond
+	-- Config.Props.Gift.DetailLimit they spawn as a plain cube, and only the first LightLimit golden gifts carry a light.
+	local waiting, lit = 0, 0
+	for _, other in state.Gifts do
+		waiting += 1
+		if other.Golden and other.Part:FindFirstChildOfClass("PointLight") then
+			lit += 1
+		end
+	end
 	local room = Vector3.new(math.max(0, tile.Size.X - GIFT_MARGIN), 0, math.max(0, tile.Size.Z - GIFT_MARGIN))
-	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * room.X, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * room.Z)
+	local position = Vector3.new(
+		tile.Position.X + (math.random() - 0.5) * room.X,
+		(tile:GetAttribute("SurfaceY") :: number) + GIFT_LIFT,
+		tile.Position.Z + (math.random() - 0.5) * room.Z
+	)
+	local kind = if golden then "Golden" else variant or "Normal"
+	local part = PropBuilder.Gift(kind, position, waiting < Config.Props.Gift.DetailLimit, golden and lit < Config.Props.Gift.LightLimit)
+	part.Name = "Gift" .. id
 	part:SetAttribute("GiftId", id)
 	part:SetAttribute("Golden", golden)
+	part:SetAttribute("Variant", variant)
 	part.Parent = state.Model
 	if variant == "Prism" then
 		mult *= Config.GiftVariants.Prism.ValueMult
@@ -524,17 +532,17 @@ local function raiseBeacon(state: PlotState)
 	local cfg = Config.Beacon
 	local hub = beacon:GetAttribute("HubTop") :: Vector3
 	state.BeaconArmedAt = os.clock() + cfg.RiseSeconds
-	beacon.Transparency, column.Transparency = 0, cfg.ColumnTransparency
-	beacon.Position = hub - Vector3.new(0, cfg.PillarHeight / 2, 0)
+	column.Transparency = cfg.ColumnTransparency
 	column.Size = Vector3.new(cfg.ColumnWidth, 1, cfg.ColumnWidth)
 	column.Position = hub
+	-- The beacon waits lowered inside the hub; its decoration is welded to the main Part, so one tween raises it all.
 	local info = TweenInfo.new(cfg.RiseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(beacon, info, { Position = hub + Vector3.new(0, cfg.PillarHeight / 2, 0) }):Play()
+	TweenService:Create(beacon, info, { Position = beacon:GetAttribute("FinalPosition") :: Vector3 }):Play()
 	TweenService:Create(column, info, {
 		Size = Vector3.new(cfg.ColumnWidth, cfg.ColumnHeight, cfg.ColumnWidth),
 		Position = hub + Vector3.new(0, cfg.ColumnHeight / 2, 0),
 	}):Play()
-	local light = beacon:FindFirstChildOfClass("PointLight")
+	local light = beacon:FindFirstChildWhichIsA("PointLight", true)
 	if light then
 		light.Enabled = true
 	end
@@ -711,16 +719,7 @@ function PlotService.StartWarden(state: PlotState)
 	local interval = WardenLogic.AttackInterval(host.Stats.WardenFails)
 	local cfg = Config.Warden
 
-	local boss = Instance.new("Part")
-	boss.Name = "Warden"
-	boss.Shape = Enum.PartType.Ball
-	boss.Size = Vector3.new(10, 10, 10)
-	boss.Anchored = true
-	boss.CanCollide = false
-	boss.Color = VisualStyle.Palette.EnemyInk
-	boss.Material = VisualStyle.Materials.Emissive
-	boss.Position = state.Origin.Position + Vector3.new(0, 24, 0)
-	boss.Parent = state.Model
+	local boss = PropBuilder.Warden(state.Model, state.Origin.Position + Vector3.new(0, WARDEN_HOVER, 0))
 
 	local function alive(): boolean
 		return state.GenerationId == generation and ownPlots[state.Player] == state and state.Round.Phase == "Warden"
@@ -859,15 +858,8 @@ function PlotService.SpawnAltar(state: PlotState)
 		return
 	end
 	local tile = candidates[rng:NextInteger(1, #candidates)]
-	local shrine = Instance.new("Part")
-	shrine.Name = "Altar"
-	shrine.Size = Vector3.new(3, 6, 3)
-	shrine.Anchored = true
-	shrine.CanCollide = false
-	shrine.Color = VisualStyle.Palette.HexPlum
-	shrine.Material = VisualStyle.Materials.Emissive
-	shrine.Position = tile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 3, 0)
-	shrine.Parent = state.Model
+	local shrine =
+		PropBuilder.Altar(state.Model, Vector3.new(tile.Position.X, tile:GetAttribute("SurfaceY") :: number, tile.Position.Z), altar)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = Config.Altars[altar].Name
 	prompt.ObjectText = Config.Altars[altar].Desc
@@ -1025,25 +1017,7 @@ function buildPlot(state: PlotState)
 	-- Beacon: a pillar and a light column at the spawn hub, invisible until raiseBeacon lifts them out of the hub.
 	local cfg = Config.Beacon
 	local hubTop = state.Origin.Position + Vector3.new(state.Plot.Hub.X, state.Plot.Hub.TopA, state.Plot.Hub.Z)
-	local beacon = Instance.new("Part")
-	beacon.Name = "Beacon"
-	beacon.Size = Vector3.new(cfg.PillarWidth, cfg.PillarHeight, cfg.PillarWidth)
-	beacon.Anchored = true
-	beacon.CanCollide = false
-	beacon.CanTouch = false
-	beacon.Transparency = 1
-	beacon.Color = VisualStyle.Palette.FrostTeal
-	beacon.Material = VisualStyle.Materials.Emissive
-	beacon.Position = hubTop - Vector3.new(0, cfg.PillarHeight / 2, 0)
-	beacon:SetAttribute("HubTop", hubTop)
-	beacon.Parent = model
-
-	local light = Instance.new("PointLight")
-	light.Color = VisualStyle.Palette.FrostTeal
-	light.Range = cfg.LightRange
-	light.Brightness = cfg.LightBrightness
-	light.Enabled = false
-	light.Parent = beacon
+	local beacon = PropBuilder.Beacon(model, hubTop, nil, true)
 
 	local column = Instance.new("Part")
 	column.Name = "BeaconColumn"
@@ -1054,7 +1028,7 @@ function buildPlot(state: PlotState)
 	column.CanQuery = false
 	column.CastShadow = false
 	column.Transparency = 1
-	column.Color = VisualStyle.Palette.FrostTeal
+	column.Color = VisualStyle.Palette.Amber
 	column.Material = VisualStyle.Materials.Emissive
 	column.Position = hubTop
 	column.Parent = model
@@ -1384,15 +1358,14 @@ function PlotService.SpawnFalseBeacons(state: PlotState)
 	end
 	for _ = 1, math.min(2, #candidates) do
 		local tile = table.remove(candidates, math.random(#candidates))
-		local decoy = Instance.new("Part")
+		-- It looks like the real thing, but its core is curse-plum.
+		local decoy = PropBuilder.Beacon(
+			state.Model,
+			Vector3.new(tile.Position.X, tile:GetAttribute("SurfaceY") :: number, tile.Position.Z),
+			VisualStyle.Palette.HexPlum,
+			false
+		)
 		decoy.Name = "FalseBeacon"
-		decoy.Size = Vector3.new(4, 10, 4)
-		decoy.Anchored = true
-		decoy.CanCollide = false
-		decoy.Color = VisualStyle.Palette.FrostTeal
-		decoy.Material = VisualStyle.Materials.Emissive
-		decoy.Position = tile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 5, 0)
-		decoy.Parent = state.Model
 		table.insert(state.Decoys, decoy)
 	end
 end

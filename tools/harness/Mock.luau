@@ -135,6 +135,7 @@ function Vector3.new(x: number?, y: number?, z: number?)
 end
 Vector3.zero = Vector3.new(0, 0, 0)
 Vector3.xAxis = Vector3.new(1, 0, 0)
+Vector3.one = Vector3.new(1, 1, 1)
 Vector3.yAxis = Vector3.new(0, 1, 0)
 Vector3.zAxis = Vector3.new(0, 0, 1)
 
@@ -181,6 +182,7 @@ function CFrame.new(x, y, z)
 	end
 	return setmetatable({ Position = pos, _type = "CFrame" }, CFrame)
 end
+CFrame.identity = CFrame.new(0, 0, 0)
 
 local Color3 = {}
 local Color3Methods = {
@@ -190,13 +192,17 @@ local Color3Methods = {
 }
 local Color3Meta = { __index = Color3Methods }
 function Color3.fromHex(hex: string)
-	return setmetatable({ _type = "Color3", hex = hex }, Color3Meta)
+	local r, g, b = tonumber(hex:sub(1, 2), 16) or 0, tonumber(hex:sub(3, 4), 16) or 0, tonumber(hex:sub(5, 6), 16) or 0
+	return setmetatable({ _type = "Color3", hex = hex, R = r / 255, G = g / 255, B = b / 255 }, Color3Meta)
 end
 function Color3.fromRGB(r, g, b)
-	return setmetatable({ _type = "Color3", r = r, g = g, b = b }, Color3Meta)
+	return setmetatable({ _type = "Color3", r = r, g = g, b = b, R = r / 255, G = g / 255, B = b / 255 }, Color3Meta)
 end
 function Color3.new(r, g, b)
-	return setmetatable({ _type = "Color3", r = r, g = g, b = b }, Color3Meta)
+	return setmetatable({ _type = "Color3", r = r, g = g, b = b, R = r, G = g, B = b }, Color3Meta)
+end
+function Color3.fromHSV()
+	return Color3.new(1, 1, 1) -- the mock does not model hue
 end
 
 local UDim = {
@@ -438,8 +444,27 @@ function Instance:IsDescendantOf(ancestor): boolean
 end
 
 function Instance:SetAttribute(key: string, value)
+	local changed = self._attributes[key] ~= value
 	self._attributes[key] = value
+	local signals = rawget(self, "_attrSignals")
+	if changed and signals and signals[key] then
+		signals[key]:Fire()
+	end
 end
+function Instance:GetAttributeChangedSignal(key: string)
+	local signals = rawget(self, "_attrSignals")
+	if not signals then
+		signals = {}
+		rawset(self, "_attrSignals", signals)
+	end
+	local signal = signals[key]
+	if not signal then
+		signal = Signal.new()
+		signals[key] = signal
+	end
+	return signal
+end
+function Instance:Play() end -- Sound:Play
 
 function Instance:GetAttribute(key: string)
 	return self._attributes[key]
@@ -515,9 +540,9 @@ function Workspace:Raycast(origin, direction, params)
 	local plots = self:FindFirstChild("Plots")
 	for _, model in (if plots then plots:GetChildren() else {}) do
 		for _, part in model:GetChildren() do
-			if part:GetAttribute("TileType") and not isIgnored(part) then
-				local half = part.Size.X / 2
-				if math.abs(origin.X - part.Position.X) <= half and math.abs(origin.Z - part.Position.Z) <= half then
+			-- Rotation is not modelled, so a cylinder lying on its side (a launcher disc) cannot be a floor here: the tile under it is.
+			if part:GetAttribute("TileType") and not isIgnored(part) and part.Shape ~= Enum.PartType.Cylinder then
+				if math.abs(origin.X - part.Position.X) <= part.Size.X / 2 and math.abs(origin.Z - part.Position.Z) <= part.Size.Z / 2 then
 					local top = part.Position.Y + part.Size.Y / 2
 					if top <= origin.Y + 1e-6 and top >= origin.Y + direction.Y - 1e-6 and top > bestTop then
 						best, bestTop = part, top
@@ -644,6 +669,29 @@ end
 
 -- Tweens finish instantly in the mock: Play() writes the goal properties straight onto the instance.
 local Lighting = makeService("Lighting")
+local AssetService = makeService("AssetService")
+function AssetService:CreateEditableImage()
+	return { WritePixelsBuffer = function() end }
+end
+local CollectionService = makeService("CollectionService")
+local tagged, tagAdded = {}, {}
+function CollectionService:AddTag(instance, tag: string)
+	tagged[tag] = tagged[tag] or {}
+	table.insert(tagged[tag], instance)
+	if tagAdded[tag] then
+		tagAdded[tag]:Fire(instance)
+	end
+end
+function CollectionService:GetTagged(tag: string)
+	return table.clone(tagged[tag] or {})
+end
+function CollectionService:GetInstanceAddedSignal(tag: string)
+	tagAdded[tag] = tagAdded[tag] or Signal.new()
+	return tagAdded[tag]
+end
+function CollectionService:GetInstanceRemovedSignal()
+	return Signal.new()
+end
 local TweenService = makeService("TweenService")
 function TweenService:Create(instance, _info, goals)
 	return {
@@ -808,6 +856,14 @@ local function buildEnv(scriptInstance)
 		UDim = UDim,
 		UDim2 = UDim2,
 		Enum = Enum,
+		Content = {
+			fromObject = function(object)
+				return object
+			end,
+			fromUri = function(uri)
+				return uri
+			end,
+		},
 		TweenInfo = {
 			new = function()
 				return {}

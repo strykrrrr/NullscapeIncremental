@@ -112,7 +112,8 @@ end
 -- The server tags a tile Crumbling (with CrumbleSeconds) the moment its countdown starts. The warning grows over that time:
 -- the tile shakes harder and flashes faster, and a "!" appears above it, so you can always see what is going next.
 
-type Warned = { Start: number, Seconds: number, Base: CFrame, Color: Color3, Marker: BillboardGui?, MarkerLabel: TextLabel? }
+type Warned =
+	{ Start: number, Seconds: number, Base: CFrame, Colors: { [BasePart]: Color3 }, Marker: BillboardGui?, MarkerLabel: TextLabel? }
 local warnedTiles: { [Instance]: Warned } = {}
 
 local function makeMarker(part: Part): (BillboardGui, TextLabel)
@@ -135,6 +136,17 @@ local function makeMarker(part: Part): (BillboardGui, TextLabel)
 	return billboard, label
 end
 
+-- Every visible part of a tile (body, inset, chamfers, steps) with its own colour, so the whole tile can flash red.
+local function tileColors(tile: BasePart): { [BasePart]: Color3 }
+	local colors = { [tile] = tile.Color }
+	for _, descendant in tile:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.Name ~= "Pillar" then
+			colors[descendant] = descendant.Color
+		end
+	end
+	return colors
+end
+
 local function animateTileWarnings()
 	local plot = PlotLocator.Current()
 	if not plot then
@@ -150,7 +162,7 @@ local function animateTileWarnings()
 					Start = now,
 					Seconds = tile:GetAttribute("CrumbleSeconds") or Config.TileWarning.Lead,
 					Base = tile.CFrame,
-					Color = tile.Color,
+					Colors = tileColors(tile),
 				}
 				warnedTiles[tile] = info
 			end
@@ -164,7 +176,9 @@ local function animateTileWarnings()
 				local pulse = 0.5 + 0.5 * math.sin(now * (8 + 18 * progress))
 				-- Red gets stronger and flashes faster as the drop gets closer. Reduce-effects keeps a steady tint, no shake.
 				local amount = if soft then 0.55 else 0.25 + 0.55 * pulse * (0.4 + 0.6 * progress)
-				tile.Color = info.Color:Lerp(Palette.SignalRed, amount)
+				for part, color in info.Colors do
+					part.Color = color:Lerp(Palette.SignalRed, amount)
+				end
 				if not soft then
 					local shake = 0.05 + 0.35 * progress
 					tile.CFrame = info.Base
@@ -224,6 +238,7 @@ local function animateGifts(dt: number)
 		return
 	end
 	local t = os.clock()
+	local gift = Config.Props.Gift
 	for _, child in plot:GetChildren() do
 		local id = child:GetAttribute("GiftId")
 		if id and child:IsA("BasePart") then
@@ -232,8 +247,12 @@ local function animateGifts(dt: number)
 				base = child.Position
 				giftBase[child] = base
 			end
-			local bob = math.sin(t * 3 + id) * 0.35
-			child.CFrame = CFrame.new(base + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * 2.2 + id, 0)
+			local bob = math.sin(t * gift.BobSpeed + id) * gift.BobAmplitude
+			child.CFrame = CFrame.new(base + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * gift.SpinSpeed + id, 0)
+			if child:GetAttribute("Variant") == "Prism" then
+				-- The prism gift is the only rainbow object in the game, and the cycle stays on the gift itself.
+				child.Color = Color3.fromHSV((t * gift.PrismHueSpeed + id * 0.1) % 1, 0.35, 1)
+			end
 		end
 	end
 	-- Forget gifts that have been collected.

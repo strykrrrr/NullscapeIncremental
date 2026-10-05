@@ -910,7 +910,13 @@ do
 			topTier = math.max(topTier, tier)
 			local top = tile.Position.Y + tile.Size.Y / 2
 			assert(
-				top >= hubTop.Y + Config6.TileGen.MinTop + tier * Config6.Vertical.TierHeight - 1e-6,
+				-- Slack: a tile body sits one chamfer under its surface, and a sloped arm ends up to SlopeRiseMax below its pad.
+				top
+					>= hubTop.Y
+						+ Config6.TileGen.MinTop
+						+ tier * Config6.Vertical.TierHeight
+						- Config6.TileGen.Chamfer
+						- Config6.TileGen.SlopeRiseMax,
 				"an upper-tier island sits too low"
 			)
 			if tile:GetAttribute("TileType") == "Lift" then
@@ -927,6 +933,12 @@ do
 	ClientState.Launch:Connect(function(v)
 		table.insert(launches, v)
 	end)
+	for _ = 1, 30 do -- an earlier hit may have left us knocked out: wait it out
+		if ClientState.DeadUntil <= Mock.Sched.time then
+			break
+		end
+		Mock.step(0.5)
+	end
 	root().Position = Vector3.new(pad.Position.X, pad.Position.Y + 6, pad.Position.Z)
 	local y0 = root().Position.Y
 	local peak = y0
@@ -934,7 +946,10 @@ do
 		Mock.step(0.05)
 		peak = math.max(peak, root().Position.Y)
 	end
-	assert(#launches >= 1 and launches[1] == Config6.Vertical.PadVelocity, "the lift pad never launched the player")
+	assert(
+		#launches >= 1 and launches[1] == Config6.Vertical.PadVelocity,
+		string.format("the lift pad never launched the player (%d launches, first %s)", #launches, tostring(launches[1]))
+	)
 	assert(peak - y0 > 18, string.format("lift launch too weak: %.1f studs", peak - y0))
 	print(string.format("  vertical plot: %d tiers, %d lift pads, launched %.1f studs", topTier + 1, #lifts, peak - y0))
 	prof.Data.Stats.Ruptures = 0

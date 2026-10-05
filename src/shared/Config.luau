@@ -136,128 +136,6 @@ Config.TileWarning = {
 	HollowFraction = 0.5, -- a tile the Hollow is rotting starts flashing once this much of its rot time has passed
 }
 
--- The void around the plots: faint floating debris for depth, and how fast fog follows the Depth band.
-Config.Environment = {
-	DebrisCount = 48,
-	DebrisSeed = 7,
-	DebrisSafeRadius = 600, -- plots sit on a ring of Config.TileGen.PlotRingRadius: inside this radius debris stays below them
-	DebrisOuterRadius = 1100,
-	DebrisBelowY = -40, -- top of the debris layer under the plots
-	DebrisMinY = -240,
-	DebrisMaxY = 260,
-	DebrisMinSize = 10,
-	DebrisMaxSize = 70,
-	BandTweenSeconds = 2.5,
-}
-
--- The beacon waits hidden inside the spawn hub. When the quota fills the collapse starts and it rises with a light
--- column; touching it (after the rise) banks the round.
-Config.Beacon = {
-	RiseSeconds = 2.5, -- also how long after the collapse starts before touching it banks
-	TouchRadius = 5, -- studs from the pillar axis
-	PillarWidth = 4,
-	PillarHeight = 12,
-	ColumnWidth = 3,
-	ColumnHeight = 320, -- tall enough to be seen from anywhere on the largest plot
-	ColumnTransparency = 0.55,
-	LightRange = 60,
-	LightBrightness = 3,
-}
-
--- Vertical plots (a later-layer feature): each Rupture adds a tier. Tiers are bands of rows at increasing heights; the last
--- row of each lower band is a strip of Lift pads that throw you up onto the next band.
-Config.Vertical = {
-	MaxTiers = 3,
-	TierHeight = 22, -- studs between tiers
-	PadVelocity = 105, -- Lift pad launch speed (reaches ~28 studs)
-	MinWidth = 5, -- smaller plots stay flat
-}
-
-Config.TileGen = {
-	-- Tile type odds (see TileGen.TypeWeights)
-	PlainShareAtDepth1 = 1,
-	PlainShareFloor = 0.4, -- plain tiles fall to ~40% of rolls...
-	PlainFloorDepth = 20, -- ...by this Depth
-
-	-- The spawn hub: a raised square in the middle of the plot (the beacon rises here). Warden fights use a big flat one.
-	HubSize = 26,
-	HubTop = 2,
-	ArenaSize = 90,
-
-	-- Islands: a plus-shaped tile is a centre pad with 2-4 arms. Plot Size (grid width 3-9) sets how many islands there are.
-	IslandsPerWidth = 1.5,
-	PadWide = 28,
-	PadNarrow = 20,
-	ArmsMin = 2,
-	ArmsMax = 4,
-	ArmMin = 14,
-	ArmMax = 36,
-	ArmWide = 14,
-	ArmNarrow = 7,
-
-	-- Placement: islands sit a jumpable gap apart, facing each other, and never closer than Clearance to anything else.
-	GapMin = 5,
-	GapMax = 7.5, -- a plain jump (JumpRise) must clear this plus half a stud (see TileGen.JumpReach)
-	Clearance = 4,
-	MinOverlap = 6, -- facing edges overlap by at least this much, so the jump is a straight run
-	MaxExtent = 150, -- nothing reaches further than this from the hub
-	PlotRingRadius = 420, -- plots sit on a ring this far from the lobby centre, so neighbouring plots never touch
-	PlaceTries = 200,
-	Candidates = 4, -- valid spots compared per island; the one furthest out (plus jitter) wins, which spreads the plot
-	SpreadJitter = 30,
-	MinTop = -14, -- island heights relative to the hub's top
-	MaxTop = 8,
-
-	-- Height changes between neighbours. Up to JumpRise you simply jump; bigger rises get a launcher pad on the lower tile.
-	JumpRise = 3,
-	BounceRise = 9, -- a bounce pad (Config.Gifts.BounceVelocity) clears this much
-	LiftRise = 24, -- a lift pad (Config.Vertical.PadVelocity) clears this much
-	LauncherChance = 0.35, -- share of links (from the bounce-pad unlock on) that need a launcher
-	LauncherSize = 8,
-	LauncherMin = 4, -- a tile too small for a launcher this big cannot host a link that needs one
-	LauncherSlack = 3, -- the launcher is this much smaller than the tile (inset plus slack)
-	ShapeRetries = 4, -- fresh island shapes tried for one slot when a link cannot be made
-	ReachMargin = 0.85, -- validation assumes you only cover this share of the ideal jump distance
-
-	-- Slopes (arms): ramps and steps unlock at Config.TileGen.Unlocks.Ramps.
-	SlopeChance = 0.35,
-	SlopeMinLength = 18,
-	SlopeRiseMin = 3,
-	SlopeRiseMax = 5,
-	StepRiser = 0.8, -- steps rise at most this much each (the controller can step up 1 stud)
-
-	-- Beams and rails: narrow walkways across gaps too wide to jump.
-	BridgeMinGap = 10,
-	BridgeMaxGap = 22,
-	BridgeWidth = 5,
-	RailWidth = 3,
-	BridgeMaxSlope = 0.35, -- rise / length
-	BridgesPerIslands = 3, -- one bridge attempt per this many islands
-
-	-- Spires (tall stacked towers): pads climbing in Lift-pad steps, with gifts on the upper tiers.
-	SpireTierRise = 12,
-	SpireTiers = { 16, 14, 11, 9 }, -- pad sizes from the base up
-	SpireGap = 5,
-	SpiresPerDepth = 20, -- one more spire every this many Depth past the unlock, up to MaxSpires
-	MaxSpires = 3,
-
-	-- Geometry
-	Thickness = 2, -- every tile is a 2 stud slab (all server maths uses this)
-	PillarDepth = 120, -- how far the tapered pillar under each pad reaches
-	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
-	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 3, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
-}
-
--- One line shown the first time a feature can appear on your plot (keyed by the Depth it unlocks at).
-Config.UnlockMessages = {
-	{ Depth = 2, Text = "New: beams - narrow walkways across the gaps." },
-	{ Depth = 3, Text = "New: ramps, steps and bounce pads." },
-	{ Depth = 5, Text = "New: mines can now join your plot." },
-	{ Depth = 12, Text = "New: ice lanes - slide fast, turn slow." },
-	{ Depth = 15, Text = "New: rails - fast, narrow bridges." },
-	{ Depth = 20, Text = "New: spires - climb the towers for gifts on top." },
-}
-
 -- Gift upgrades (Gifts, infinite levels). cost(L) = Base * Scale^L, accelerating past Softcap
 -- (see UpgradeMath). Effect is applied in EconomyMath. MaxLevel is nil for infinite upgrades.
 -- Softcap is not specified in the doc; 200 is a placeholder for tuning.
@@ -603,15 +481,16 @@ Config.Party = {
 -- Altars (shrine tiles): one per round at most, 25% chance from Depth 10. Costs are placeholders where the
 -- doc says "Gold (scales)" / "Gold (large)".
 Config.Altars = {
-	Fortune = { Name = "Altar of Fortune", Desc = "Free: a random boon or bane for this round" },
-	Greed = { Name = "Altar of Greed", Desc = "10% of your Gold: x3 golden gifts this collapse, enemies twice as fast" },
+	Fortune = { Name = "Altar of Fortune", Desc = "Free: a random boon or bane for this round", Color = "Gold" },
+	Greed = { Name = "Altar of Greed", Desc = "10% of your Gold: x3 golden gifts this collapse, enemies twice as fast", Color = "Amber" },
 	Passage = {
 		Name = "Altar of Passage",
 		Desc = "Gold: golden gifts start appearing among the gifts this round (until then they only appear once the beacon opens)",
+		Color = "Amber",
 	},
-	Ward = { Name = "Altar of Ward", Desc = "Gold: one shield that blocks a hit or a fall" },
-	Cleansing = { Name = "Altar of Cleansing", Desc = "Gold: remove one active curse" },
-	Mirror = { Name = "Mirror Shrine", Desc = "Free: repeat the last altar you used" },
+	Ward = { Name = "Altar of Ward", Desc = "Gold: one shield that blocks a hit or a fall", Color = "FrostTeal" },
+	Cleansing = { Name = "Altar of Cleansing", Desc = "Gold: remove one active curse", Color = "HexPlum" },
+	Mirror = { Name = "Mirror Shrine", Desc = "Free: repeat the last altar you used", Color = "Ice" },
 }
 Config.AltarOrder = { "Fortune", "Greed", "Passage", "Ward", "Cleansing", "Mirror" }
 Config.AltarRules = {
@@ -679,6 +558,11 @@ function Config.NewData()
 		OfflineSeconds = 0,
 		LastOnline = 0,
 	}
+end
+
+-- World and art data lives in ConfigWorld; merged here so `Config.X` works everywhere.
+for key, value in require(script.Parent.ConfigWorld) do
+	Config[key] = value
 end
 
 return Config

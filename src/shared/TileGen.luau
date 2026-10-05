@@ -647,7 +647,12 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		-- Rupture tiers: extra islands high above, each reached by a lift pad on the tier below.
 		for tier = 1, tiers - 1 do
 			for _ = 1, math.max(1, math.ceil(count / 3)) do
-				addIsland(makeIsland(rng, depth, weights), islandsOfTier(tier - 1), tier, Config.Vertical.TierHeight, true)
+				-- A tier island needs a lift pad on a big enough tile below it, so a few tries (new shape, new parent) are normal.
+				for _ = 1, cfg.ShapeRetries * 2 do
+					if addIsland(makeIsland(rng, depth, weights), islandsOfTier(tier - 1), tier, Config.Vertical.TierHeight, true) then
+						break
+					end
+				end
 			end
 		end
 

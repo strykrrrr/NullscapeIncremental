@@ -1,6 +1,7 @@
 -- EnemyService: spawns and runs plot hazards. Enemies are server-side parts driven by the small state
 -- machines in EnemyLogic; hits are decided by server distance checks every 0.1 s (no Touched exploits).
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,12 +10,12 @@ local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 local VisualStyle = require(Shared.VisualStyle)
 local DataService = require(script.Parent.DataService)
+local PropBuilder = require(script.Parent.PropBuilder)
 local TileCrumble = require(script.Parent.TileCrumble)
 
 local EnemyService = {}
 
 local TICK = 0.1
-local TILE_TOP = 1 -- tiles are 2 studs thick, centred on their CFrame
 
 type Enemy = {
 	Id: string,
@@ -36,20 +37,59 @@ function EnemyService.SetHitHandler(handler: (any, string, Vector3, Player) -> (
 	hitHandler = handler
 end
 
-local function newPart(state, id: string, position: Vector3): Part
-	local def = Config.Enemies[id]
-	local part = Instance.new("Part")
-	part.Name = id
-	part.Shape = if id == "Mine" then Enum.PartType.Cylinder else Enum.PartType.Ball
-	part.Size = if id == "Mine" then Vector3.new(1, 4, 4) else Vector3.new(4, 4, 4)
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.Color = VisualStyle.Palette[def.Color] or VisualStyle.Palette.SignalRed
-	part.Material = VisualStyle.Materials.Emissive
-	part.Position = position
-	part.Parent = state.Model
+-- The tag the client looks for to draw a billboard sprite over an enemy's hitbox (see EnemySprites).
+local SPRITE_TAG = "EnemySprite"
+local SPRITE_ENEMIES = { Wisp = true, Hopper = true, Blinker = true, Sentry = true, Hollow = true }
+
+local function surfaceOf(tile: Part): Vector3
+	return Vector3.new(tile.Position.X, tile:GetAttribute("SurfaceY") :: number, tile.Position.Z)
+end
+
+-- Height of an enemy's centre above the surface it stands on.
+local function centreHeight(id: string): number
+	if id == "Mine" then
+		return Config.Props.Mine.Height / 2
+	elseif id == "Echo" then
+		return Config.Props.Echo.Height / 2
+	end
+	return Config.EnemyArt[id].Height / 2
+end
+
+local function standAt(tile: Part, id: string): Vector3
+	return surfaceOf(tile) + Vector3.new(0, centreHeight(id), 0)
+end
+
+-- Mines and the Echo are small 3D models; every other enemy is an invisible hitbox the client draws a sprite over.
+-- The `State` attribute (Idle, Telegraph, Act, Cooldown, Armed) is what the client reacts to for glows and sound cues.
+local function newEnemyPart(state, id: string, tile: Part): Part
+	local part
+	if id == "Mine" then
+		part = PropBuilder.Mine(state.Model, surfaceOf(tile))
+	elseif id == "Echo" then
+		part = PropBuilder.Echo(state.Model, standAt(tile, id))
+	else
+		local art = Config.EnemyArt[id]
+		part = Instance.new("Part")
+		part.Name = id
+		part.Size = Vector3.new(art.Width, art.Height, art.Width)
+		part.Transparency = 1
+		part.Anchored = true
+		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+		part.Position = standAt(tile, id)
+		part.Parent = state.Model
+	end
+	part:SetAttribute("Enemy", id)
+	part:SetAttribute("State", "Idle")
+	if SPRITE_ENEMIES[id] then
+		CollectionService:AddTag(part, SPRITE_TAG) -- last: the client reads the attributes the moment the tag appears
+	end
 	return part
+end
+
+local function setState(part: Part, name: string)
+	if part:GetAttribute("State") ~= name then
+		part:SetAttribute("State", name)
+	end
 end
 
 local function solidTiles(state): { Part }
@@ -63,8 +103,7 @@ local function solidTiles(state): { Part }
 end
 
 local function spawnEnemy(state, list: { Enemy }, id: string, tile: Part)
-	local pos = tile.Position + Vector3.new(0, TILE_TOP + 2, 0)
-	local enemy: Enemy = { Id = id, Part = newPart(state, id, pos), Born = os.clock(), Cooling = 0 }
+	local enemy: Enemy = { Id = id, Part = newEnemyPart(state, id, tile), Born = os.clock(), Cooling = 0 }
 	local def = Config.Enemies[id]
 	if id == "Hopper" or id == "Blinker" or id == "Sentry" then
 		enemy.Machine = EnemyLogic.NewMachine(def)
@@ -201,7 +240,10 @@ local function step(state, runtime, dt: number)
 			end
 		elseif enemy.Id == "Mine" then
 			local armed = EnemyLogic.MineArmed(now - enemy.Born)
-			part.Transparency = if armed then 0 else 0.6
+			if (part:GetAttribute("State") == "Armed") ~= armed then
+				setState(part, if armed then "Armed" else "Idle")
+				PropBuilder.SetMineArmed(part, armed)
+			end
 			strikes = function(root)
 				local dx, dz = horizontal(pos, root.Position)
 				return armed and EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
@@ -233,11 +275,9 @@ local function step(state, runtime, dt: number)
 						best, bestDist = tile, d
 					end
 				end
-				enemy.Target = if best then best.Position + Vector3.new(0, TILE_TOP + 2, 0) else nil
-				part.Transparency = 0.4
+				enemy.Target = if best then standAt(best, enemy.Id) else nil
 			elseif changed == "Act" and enemy.Target then
 				part.Position = enemy.Target
-				part.Transparency = 0
 				-- Landing shockwave: only this frame counts.
 				strikes = function(root)
 					local sx, sz = horizontal(part.Position, root.Position)
@@ -253,10 +293,8 @@ local function step(state, runtime, dt: number)
 				-- Warning cue: glow where it will arrive, a little in front of where the player is heading.
 				local ahead = target.CFrame.LookVector * def.Lead
 				enemy.Target = Vector3.new(target.Position.X + ahead.X, pos.Y, target.Position.Z + ahead.Z)
-				part.Transparency = 0.5
 				part.Position = enemy.Target
 			elseif changed == "Act" then
-				part.Transparency = 0
 				strikes = function(root)
 					local sx, sz = horizontal(part.Position, root.Position)
 					return EnemyLogic.InRange(sx, sz, def.Radius)
@@ -269,10 +307,7 @@ local function step(state, runtime, dt: number)
 			local inRange = EnemyLogic.InRange(dx, dz, def.Range)
 			-- Plots have no walls yet, so "line of sight" is just range; real cover comes with vertical plots.
 			local changed = EnemyLogic.Update(machine, dt, inRange)
-			if changed == "Telegraph" then
-				part.Transparency = 0.4
-			elseif changed == "Act" then
-				part.Transparency = 0
+			if changed == "Act" then
 				local aim = (target.Position - pos)
 				if aim.Magnitude > 0.1 then
 					local bolt = Instance.new("Part")
@@ -335,6 +370,10 @@ local function step(state, runtime, dt: number)
 					end
 				end
 			end
+		end
+
+		if enemy.Machine then
+			setState(part, enemy.Machine.State) -- the client glows and plays the cue off this
 		end
 
 		if enemy.Cooling <= 0 and hitHandler then

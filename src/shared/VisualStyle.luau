@@ -24,15 +24,38 @@ VisualStyle.Palette = {
 	Subtext = Color3.fromHex("A9B1C6"),
 }
 
--- Tile edge/body colour per tile type (placeholder mapping until the style guide assigns them).
-VisualStyle.TileColors = {
-	Plain = VisualStyle.Palette.StoneBase,
-	Bounce = VisualStyle.Palette.FrostTeal,
-	Rich = VisualStyle.Palette.Amber,
-	Brittle = VisualStyle.Palette.StoneShadow,
-	Ice = VisualStyle.Palette.Ice,
-	Gilded = VisualStyle.Palette.Gold,
-	Lift = VisualStyle.Palette.Ice,
+-- How each tile type looks (see the style guide, "Shape language"): a dark body, a lighter chamfered trim, and a coloured
+-- top inset that carries the type. Launchers (Bounce, Lift) are discs sitting on a tile.
+VisualStyle.TileBody = VisualStyle.Palette.StoneShadow
+VisualStyle.TileLook = {
+	Plain = {
+		Inset = VisualStyle.Palette.StoneBase,
+		InsetMaterial = "Stone",
+		Trim = VisualStyle.Palette.StoneLight,
+		TrimMaterial = "Stone",
+	},
+	Rich = { Inset = VisualStyle.Palette.Amber, InsetMaterial = "Painted", Trim = VisualStyle.Palette.StoneLight, TrimMaterial = "Stone" },
+	Brittle = {
+		Inset = VisualStyle.Palette.StoneShadow,
+		InsetMaterial = "Stone",
+		Trim = VisualStyle.Palette.EmberCore,
+		TrimMaterial = "Painted",
+	},
+	Ice = {
+		Inset = VisualStyle.Palette.Ice,
+		InsetMaterial = "Glass",
+		InsetTransparency = 0.3,
+		Trim = VisualStyle.Palette.StoneLight,
+		TrimMaterial = "Stone",
+	},
+	Gilded = { Inset = VisualStyle.Palette.Gold, InsetMaterial = "Metal", Trim = VisualStyle.Palette.StoneLight, TrimMaterial = "Stone" },
+	Bounce = {
+		Inset = VisualStyle.Palette.FrostTeal,
+		InsetMaterial = "Painted",
+		Trim = VisualStyle.Palette.StoneLight,
+		TrimMaterial = "Stone",
+	},
+	Lift = { Inset = VisualStyle.Palette.Ice, InsetMaterial = "Painted", Trim = VisualStyle.Palette.FrostTeal, TrimMaterial = "Painted" },
 }
 
 -- Gift variants: the silhouette stays a gift, only colour changes.
@@ -53,9 +76,9 @@ VisualStyle.Materials = {
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Ambient = Color3.fromRGB(78, 90, 124),
-	OutdoorAmbient = Color3.fromRGB(120, 136, 184),
-	Brightness = 2.2,
+	Ambient = Color3.fromRGB(96, 108, 148), -- raised so the play area and the player read; the void stays dark through the atmosphere
+	OutdoorAmbient = Color3.fromRGB(150, 166, 214),
+	Brightness = 2.6,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
 	ClockTime = 0,
