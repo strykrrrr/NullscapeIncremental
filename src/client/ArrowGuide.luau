@@ -23,7 +23,7 @@ local function ensureMarker(): BillboardGui
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
 	label.Text = "v"
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.BuilderSansExtraBold
 	label.TextSize = 36
 	label.TextColor3 = Color3.fromRGB(255, 209, 102)
 	label.Parent = gui

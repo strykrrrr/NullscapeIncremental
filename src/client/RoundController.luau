@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Formatter = require(Shared.Formatter)
 local VisualStyle = require(Shared.VisualStyle)
 local PlotLocator = require(script.Parent.PlotLocator)
+local UIKit = require(script.Parent.UIKit)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 
@@ -38,7 +39,7 @@ end
 local function label(parent: Instance, size: number, color: Color3, font: Enum.Font?): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
-	l.Font = font or Enum.Font.GothamBold
+	l.Font = font or Enum.Font.BuilderSansBold
 	l.TextSize = size
 	l.TextColor3 = color
 	l.TextStrokeTransparency = 0.5
@@ -162,7 +163,6 @@ function RoundController.Start()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Round"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 10
 
 	border = Instance.new("Frame")
@@ -174,40 +174,35 @@ function RoundController.Start()
 	border.ZIndex = 0
 	border.Parent = gui
 
-	banner = label(gui, 64, Palette.Text, Enum.Font.GothamBlack)
+	banner = label(gui, 64, Palette.Text, Enum.Font.BuilderSansExtraBold)
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Position = UDim2.fromScale(0.5, 0.3)
 	banner.Size = UDim2.fromOffset(900, 80)
 	banner.Visible = false
-	bannerSub = label(gui, 22, Palette.Subtext, Enum.Font.GothamMedium)
+	bannerSub = label(gui, 22, Palette.Subtext, Enum.Font.BuilderSansMedium)
 	bannerSub.AnchorPoint = Vector2.new(0.5, 0)
 	bannerSub.Position = UDim2.fromScale(0.5, 0.3)
 	bannerSub.Size = UDim2.fromOffset(900, 30)
 	bannerSub.Visible = false
 
 	summary = Instance.new("Frame")
-	summary.BackgroundColor3 = Palette.Panel
-	summary.BackgroundTransparency = 0.1
-	summary.BorderSizePixel = 0
 	summary.AnchorPoint = Vector2.new(0.5, 0.5)
 	summary.Position = UDim2.fromScale(0.5, 0.42)
 	summary.Size = UDim2.fromOffset(380, 230)
 	summary.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = summary
+	UIKit.StylePanel(summary)
 	summary.Parent = gui
-	summaryTitle = label(summary, 30, Palette.FrostTeal, Enum.Font.GothamBlack)
+	summaryTitle = label(summary, 30, Palette.FrostTeal, Enum.Font.BuilderSansExtraBold)
 	summaryTitle.Position = UDim2.fromOffset(0, 10)
 	summaryTitle.Size = UDim2.new(1, 0, 0, 40)
-	summaryBody = label(summary, 20, Palette.Text, Enum.Font.GothamMedium)
+	summaryBody = label(summary, 20, Palette.Text, Enum.Font.BuilderSansMedium)
 	summaryBody.Position = UDim2.fromOffset(0, 60)
 	summaryBody.Size = UDim2.new(1, 0, 1, -70)
 	summaryBody.TextWrapped = true
 
 	timerLabel = label(gui, 24, Palette.Gold)
 	timerLabel.AnchorPoint = Vector2.new(0.5, 0)
-	timerLabel.Position = UDim2.new(0.5, 0, 0, 96)
+	timerLabel.Position = UDim2.new(0.5, 0, 0, UIKit.Layout.TimerY)
 	timerLabel.Size = UDim2.fromOffset(900, 32)
 	timerLabel.Visible = false
 

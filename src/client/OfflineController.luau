@@ -56,7 +56,7 @@ function OfflineController.Start()
 
 	message = Instance.new("TextLabel")
 	message.BackgroundTransparency = 1
-	message.Font = Enum.Font.GothamMedium
+	message.Font = Enum.Font.BuilderSansMedium
 	message.TextSize = 18
 	message.TextColor3 = Palette.Text
 	message.TextWrapped = true
@@ -66,7 +66,7 @@ function OfflineController.Start()
 
 	local collect = Instance.new("TextButton")
 	collect.Text = "Collect"
-	collect.Font = Enum.Font.GothamBold
+	collect.Font = Enum.Font.BuilderSansBold
 	collect.TextSize = 18
 	collect.TextColor3 = Palette.VoidDeep
 	collect.BackgroundColor3 = Palette.Gold

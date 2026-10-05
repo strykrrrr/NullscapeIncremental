@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VisualStyle = require(Shared.VisualStyle)
+local UIKit = require(script.Parent.UIKit)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 
@@ -48,12 +49,11 @@ end
 local function makeLabel(gui: ScreenGui, y: number, size: number): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.GothamBold
+	l.Font = UIKit.Fonts.Bold
 	l.TextSize = size
 	l.TextColor3 = Palette.Text
-	l.TextXAlignment = Enum.TextXAlignment.Right
-	l.AnchorPoint = Vector2.new(1, 0)
-	l.Position = UDim2.new(1, -12, 0, y)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Position = UDim2.fromOffset(UIKit.Layout.Margin + 4, y)
 	l.Size = UDim2.fromOffset(340, size + 6)
 	l.Parent = gui
 	return l
@@ -69,18 +69,19 @@ function EventController.Start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Events"
 	gui.ResetOnSpawn = false
-	timer = makeLabel(gui, 12, 18)
-	goal = makeLabel(gui, 36, 14)
+	timer = makeLabel(gui, UIKit.Layout.LeftColumnY, 18)
+	goal = makeLabel(gui, UIKit.Layout.LeftColumnY + 24, 14)
 	goal.TextColor3 = Palette.Subtext
 
 	toast = Instance.new("TextLabel")
 	toast.BackgroundColor3 = Palette.Panel
 	toast.BackgroundTransparency = 0.1
-	toast.Font = Enum.Font.GothamBold
+	toast.Font = UIKit.Fonts.Bold
+	UIKit.StylePanel(toast)
 	toast.TextSize = 18
 	toast.TextColor3 = Palette.Gold
 	toast.AnchorPoint = Vector2.new(0.5, 0)
-	toast.Position = UDim2.new(0.5, 0, 0, 96)
+	toast.Position = UDim2.new(0.5, 0, 0, UIKit.Layout.ToastY)
 	toast.Size = UDim2.fromOffset(360, 36)
 	toast.Visible = false
 	toast.Parent = gui

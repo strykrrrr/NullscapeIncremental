@@ -53,7 +53,7 @@ local function show(offer)
 	root.Visible = true
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBold
+	title.Font = Enum.Font.BuilderSansBold
 	title.TextSize = 24
 	title.TextColor3 = Palette.Text
 	title.Text = if offer.Kind == "Curse"
@@ -75,7 +75,7 @@ local function show(offer)
 		card.Text = name .. "\n\n" .. body
 		card.TextWrapped = true
 		card.TextSize = 14
-		card.Font = Enum.Font.GothamMedium
+		card.Font = Enum.Font.BuilderSansMedium
 		card.TextColor3 = Palette.Text
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 8)
@@ -89,7 +89,7 @@ local function show(offer)
 	if offer.Skippable then
 		local skip = Instance.new("TextButton")
 		skip.Text = "Skip"
-		skip.Font = Enum.Font.GothamBold
+		skip.Font = Enum.Font.BuilderSansBold
 		skip.TextSize = 16
 		skip.TextColor3 = Palette.VoidDeep
 		skip.BackgroundColor3 = Palette.Subtext

@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VisualStyle = require(Shared.VisualStyle)
 local TutorialSteps = require(Shared.TutorialSteps)
 local ArrowGuide = require(script.Parent.ArrowGuide)
+local UIKit = require(script.Parent.UIKit)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local TutorialDone = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TutorialDone") :: RemoteEvent
@@ -78,14 +79,13 @@ function TutorialController.Start()
 	gui.Name = "Tutorial"
 	gui.ResetOnSpawn = false
 	label = Instance.new("TextLabel")
-	label.BackgroundColor3 = Palette.Panel
-	label.BackgroundTransparency = 0.15
-	label.Font = Enum.Font.GothamMedium
+	UIKit.StylePanel(label)
+	label.Font = Enum.Font.BuilderSansMedium
 	label.TextSize = 18
 	label.TextColor3 = Palette.Text
 	label.TextWrapped = true
 	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.new(0.5, 0, 0, 90)
+	label.Position = UDim2.new(0.5, 0, 0, UIKit.Layout.PromptY)
 	label.Size = UDim2.fromOffset(460, 52)
 	label.Visible = false
 	label.Parent = gui

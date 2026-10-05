@@ -70,7 +70,7 @@ local function floatingText(position: Vector3, text: string, color: Color3, size
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.BuilderSansExtraBold
 	label.TextSize = size
 	label.TextColor3 = color
 	label.TextStrokeTransparency = 0.4
@@ -127,7 +127,7 @@ local function makeMarker(part: Part): (BillboardGui, TextLabel)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.BuilderSansExtraBold
 	label.TextSize = 54
 	label.Text = "!"
 	label.TextColor3 = Palette.SignalRed
@@ -394,7 +394,7 @@ function FeedbackController.Start()
 
 	deathTitle = Instance.new("TextLabel")
 	deathTitle.BackgroundTransparency = 1
-	deathTitle.Font = Enum.Font.GothamBlack
+	deathTitle.Font = Enum.Font.BuilderSansExtraBold
 	deathTitle.TextSize = 54
 	deathTitle.TextColor3 = Palette.Text
 	deathTitle.TextStrokeTransparency = 0.3
@@ -405,7 +405,7 @@ function FeedbackController.Start()
 
 	deathBody = Instance.new("TextLabel")
 	deathBody.BackgroundTransparency = 1
-	deathBody.Font = Enum.Font.GothamMedium
+	deathBody.Font = Enum.Font.BuilderSansMedium
 	deathBody.TextSize = 22
 	deathBody.TextColor3 = Palette.Text
 	deathBody.TextWrapped = true
@@ -416,7 +416,7 @@ function FeedbackController.Start()
 
 	dazeLabel = Instance.new("TextLabel")
 	dazeLabel.BackgroundTransparency = 1
-	dazeLabel.Font = Enum.Font.GothamBold
+	dazeLabel.Font = Enum.Font.BuilderSansBold
 	dazeLabel.TextSize = 22
 	dazeLabel.TextColor3 = Palette.Amber
 	dazeLabel.Text = "DAZED - slowed for a moment"
@@ -441,7 +441,7 @@ function FeedbackController.Start()
 	surgeFill.Parent = surgeBar
 	surgeLabel = Instance.new("TextLabel")
 	surgeLabel.BackgroundTransparency = 1
-	surgeLabel.Font = Enum.Font.GothamBold
+	surgeLabel.Font = Enum.Font.BuilderSansBold
 	surgeLabel.TextSize = 13
 	surgeLabel.TextColor3 = Palette.Subtext
 	surgeLabel.Text = "SURGE - chain gifts to go faster      hold SHIFT / C / B to slide"
@@ -450,7 +450,7 @@ function FeedbackController.Start()
 	surgeLabel.Size = UDim2.fromOffset(460, 16)
 	surgeLabel.Parent = gui
 
-	UIScaler.Attach(gui)
+	UIScaler.Attach(gui, true)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.Pickup:Connect(onPickup)

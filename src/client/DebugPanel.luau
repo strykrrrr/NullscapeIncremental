@@ -53,7 +53,7 @@ function DebugPanel.Start()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBold
+	title.Font = Enum.Font.BuilderSansBold
 	title.TextSize = 14
 	title.TextColor3 = Palette.Gold
 	title.Text = "Studio debug"
@@ -63,7 +63,7 @@ function DebugPanel.Start()
 	for i, entry in COMMANDS do
 		local button = Instance.new("TextButton")
 		button.Text = entry[1]
-		button.Font = Enum.Font.GothamMedium
+		button.Font = Enum.Font.BuilderSansMedium
 		button.TextSize = 13
 		button.TextColor3 = Palette.Text
 		button.BackgroundColor3 = Palette.VoidMist
@@ -78,7 +78,7 @@ function DebugPanel.Start()
 
 	local toggle = Instance.new("TextButton")
 	toggle.Text = "Debug"
-	toggle.Font = Enum.Font.GothamBold
+	toggle.Font = Enum.Font.BuilderSansBold
 	toggle.TextSize = 13
 	toggle.TextColor3 = Palette.VoidDeep
 	toggle.BackgroundColor3 = Palette.Gold

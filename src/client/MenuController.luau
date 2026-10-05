@@ -33,7 +33,7 @@ end
 local function text(parent: Instance, str: string, size: number, color: Color3, pos: UDim2, width: number?): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.GothamMedium
+	l.Font = Enum.Font.BuilderSansMedium
 	l.Text = str
 	l.TextSize = size
 	l.TextColor3 = color
@@ -47,7 +47,7 @@ end
 local function button(parent: Instance, str: string, pos: UDim2, size: UDim2, color: Color3, onClick: () -> ()): TextButton
 	local b = Instance.new("TextButton")
 	b.Text = str
-	b.Font = Enum.Font.GothamBold
+	b.Font = Enum.Font.BuilderSansBold
 	b.TextSize = 13
 	b.TextColor3 = Palette.VoidDeep
 	b.BackgroundColor3 = color

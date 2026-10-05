@@ -53,13 +53,14 @@ local function connect()
 end
 
 -- Call before parenting the ScreenGui. Returns the UIScale so a caller can adjust it if needed.
-function UIScaler.Attach(gui: ScreenGui): UIScale
+-- HUD guis stay inside Roblox's top bar and the device notches (CoreUISafeInsets); only full-screen overlays pass `fullScreen`.
+function UIScaler.Attach(gui: ScreenGui, fullScreen: boolean?): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Name = "ResponsiveScale"
 	scale.Scale = currentScale()
 	scale.Parent = gui
 	pcall(function()
-		gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+		gui.ScreenInsets = if fullScreen then Enum.ScreenInsets.DeviceSafeInsets else Enum.ScreenInsets.CoreUISafeInsets
 	end)
 	table.insert(scales, scale)
 	connect()
