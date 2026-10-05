@@ -53,9 +53,9 @@ VisualStyle.Materials = {
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Ambient = Color3.fromRGB(40, 46, 64),
-	OutdoorAmbient = Color3.fromRGB(70, 80, 110),
-	Brightness = 1.5,
+	Ambient = Color3.fromRGB(78, 90, 124),
+	OutdoorAmbient = Color3.fromRGB(120, 136, 184),
+	Brightness = 2.2,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
 	ClockTime = 0,

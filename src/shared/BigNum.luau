@@ -70,6 +70,8 @@ function BigNum.new(value)
 		return normalize(value, 0)
 	elseif type(value) == "string" then
 		return BigNum.fromString(value)
+	elseif type(value) == "table" and type(value.m) == "number" and type(value.e) == "number" then
+		return make(value.m, value.e) -- a BigNum that crossed a BindableEvent, which strips metatables
 	end
 	error("BigNum.new: unsupported value " .. typeof(value))
 end

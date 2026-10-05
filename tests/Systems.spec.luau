@@ -118,7 +118,7 @@ return function(test, expect)
 	end)
 	test("beacon step and one-time tips", function()
 		local done = { Collect = true, Upgrade = true }
-		local beacon = TutorialSteps.Next(state({ Round = { Phase = "BeaconLit" } }), done)
+		local beacon = TutorialSteps.Next(state({ Round = { Phase = "Collapsing" } }), done)
 		expect(beacon and beacon.Id == "Beacon")
 		done.Beacon = true
 		expect(TutorialSteps.Next(state(), done) == nil)

@@ -46,7 +46,6 @@ local seen = {
 	Phases = {},
 	Enemies = {},
 	MaxDepth = 1,
-	Banks = 0,
 	Collapses = 0,
 	GiftsCollected = 0,
 	Toasts = {},
@@ -61,9 +60,17 @@ local function root()
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
 
+-- Banking is by touch: the server reads the player's position, so the bot stands on the risen beacon.
+local function standOnBeacon(model)
+	local beacon, r = model:FindFirstChild("Beacon"), root()
+	if beacon and r then
+		r.Position = beacon.Position
+	end
+end
+
 local lastGiftCount = 0
 local nextBuy = 0
-local collapseNext = false
+local wasCollapsing = false
 
 for step = 1, DURATION * 10 do
 	Mock.step(0.1)
@@ -130,39 +137,14 @@ for step = 1, DURATION * 10 do
 			end
 		end
 
-		-- Light beacon: bank (sometimes collapse first, to exercise both paths).
-		if round and round.Phase == "BeaconLit" then
-			local beacon = model:FindFirstChild("Beacon")
-			if beacon then
-				for _, prompt in beacon:GetChildren() do
-					if prompt.ClassName == "ProximityPrompt" and prompt.Enabled then
-						if collapseNext and prompt.ActionText == "Collapse for gold" then
-							prompt.Triggered:Fire(player)
-							seen.Collapses += 1
-							collapseNext = false
-							break
-						elseif not collapseNext and prompt.ActionText == "Bank" then
-							prompt.Triggered:Fire(player)
-							seen.Banks += 1
-							collapseNext = (seen.Banks % 3 == 0)
-							break
-						end
-					end
-				end
-			end
-		elseif round and round.Phase == "Collapsing" and (step % 30 == 0) then
-			-- Collapse running: walk to the beacon and bank.
-			local beacon = model:FindFirstChild("Beacon")
-			local r2 = root()
-			if beacon and r2 then
-				r2.Position = beacon.Position
-				for _, prompt in beacon:GetChildren() do
-					if prompt.ClassName == "ProximityPrompt" and prompt.ActionText == "Bank" and prompt.Enabled then
-						prompt.Triggered:Fire(player)
-						seen.Banks += 1
-					end
-				end
-			end
+		-- The collapse starts by itself when the quota fills; every few seconds the bot runs to the beacon and banks.
+		local collapsing = round ~= nil and round.Phase == "Collapsing"
+		if collapsing and not wasCollapsing then
+			seen.Collapses += 1
+		end
+		wasCollapsing = collapsing
+		if collapsing and step % 30 == 0 then
+			standOnBeacon(model)
 		end
 	end
 
@@ -295,15 +277,8 @@ if profile then
 					r.Position = Vector3.new(cx + dx / len * 18, r.Position.Y, cz + dz / len * 18)
 				end
 			end
-			if round2 and round2.Phase == "BeaconLit" then
-				local beacon = model:FindFirstChild("Beacon")
-				if beacon then
-					for _, prompt in beacon:GetChildren() do
-						if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
-							prompt.Triggered:Fire(player)
-						end
-					end
-				end
+			if round2 and (round2.Phase == "Collapsing" or round2.Phase == "BeaconLit") then
+				standOnBeacon(model)
 			end
 			local pendingOffer = ClientState.Offer
 			if pendingOffer then
@@ -757,15 +732,8 @@ do
 				end
 			end
 			local round5 = ClientState.Round
-			if round5 and round5.Phase == "BeaconLit" then
-				local beacon = model:FindFirstChild("Beacon")
-				if beacon then
-					for _, prompt in beacon:GetChildren() do
-						if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
-							prompt.Triggered:Fire(player)
-						end
-					end
-				end
+			if round5 and (round5.Phase == "Collapsing" or round5.Phase == "BeaconLit") then
+				standOnBeacon(model)
 			end
 		end
 		if Mock.Sched.time >= nextBuy5 and ClientState.Trials.ActiveId ~= nil then -- never buy once the trial has ended (that would spend real progress)
@@ -817,15 +785,8 @@ do
 					break
 				end
 			end
-			if ClientState.Round and ClientState.Round.Phase == "BeaconLit" then
-				local beacon = model:FindFirstChild("Beacon")
-				if beacon then
-					for _, prompt in beacon:GetChildren() do
-						if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
-							prompt.Triggered:Fire(player)
-						end
-					end
-				end
+			if ClientState.Round and (ClientState.Round.Phase == "Collapsing" or ClientState.Round.Phase == "BeaconLit") then
+				standOnBeacon(model)
 			end
 		end
 		if Mock.Sched.time >= nextBuyW then
@@ -884,7 +845,8 @@ do
 	assert(math.abs((tierHeights[1] - tierHeights[0]) - Config6.Vertical.TierHeight) < 1e-6 and math.abs((tierHeights[2] - tierHeights[1]) - Config6.Vertical.TierHeight) < 1e-6, "tiers are not one TierHeight apart")
 	assert(#lifts >= 9, "expected strips of lift pads, found " .. #lifts)
 	local beacon = model:FindFirstChild("Beacon")
-	assert(beacon.Position.Y > tierHeights[2], "the beacon should sit on the top tier")
+	local hubTop = beacon:GetAttribute("HubTop")
+	assert(hubTop.Y > tierHeights[0] and hubTop.Y < tierHeights[1], "the beacon should rise from the spawn hub on the base tier")
 
 	-- Standing on a lift pad launches you up (the real server trigger + client controller).
 	local pad = lifts[1]
@@ -967,18 +929,15 @@ do
 				end
 			end
 		end
-		if ClientState.Round.Phase == "BeaconLit" then
+		if ClientState.Round.Phase == "Collapsing" then
 			break
 		end
 	end
-	assert(ClientState.Round.Phase == "BeaconLit", "the party never lit the beacon")
+	assert(ClientState.Round.Phase == "Collapsing", "filling the party's quota never started the collapse")
 	local guestStatsBefore = DataService.GetProfile(guest).Data.Stats.Banked
 	local beacon7 = plotModel():FindFirstChild("Beacon")
-	for _, prompt in beacon7:GetChildren() do
-		if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
-			prompt.Triggered:Fire(guest) -- the GUEST banks for everyone
-		end
-	end
+	Mock.step(Config7.Beacon.RiseSeconds + 0.5)
+	guest.Character:FindFirstChild("HumanoidRootPart").Position = beacon7.Position -- the GUEST banks for everyone
 	Mock.step(1)
 	assert(DataService.GetProfile(guest).Data.Stats.Banked == guestStatsBefore + 1, "banking did not count for the guest")
 	assert(DataService.GetProfile(player).Data.Stats.Banked >= 1)
@@ -1065,8 +1024,8 @@ do
 			maxGoldenWhileGathering = math.max(maxGoldenWhileGathering, golden)
 			worstOver = math.max(worstOver, normal - (r.Quota - r.Collected))
 		end
-		if r.Phase == "BeaconLit" then
-			break -- the idle player's own pickups lit the beacon: the cap held all the way there
+		if r.Phase == "Collapsing" then
+			break -- the idle player's own pickups filled the quota: the cap held all the way there
 		end
 	end
 	assert(worstOver <= 1, string.format("the plot held %d more gifts than the round still needs", worstOver))
@@ -1103,7 +1062,7 @@ print("")
 print("Integration run: " .. DURATION .. " s of play")
 print("  script errors:   " .. errors)
 print("  max Depth:       " .. seen.MaxDepth)
-print("  banks/collapses: " .. seen.Banks .. " / " .. seen.Collapses)
+print("  banks/collapses: " .. events.Summaries .. " / " .. seen.Collapses)
 local phases = {}
 for k, v in seen.Phases do
 	table.insert(phases, k .. "=" .. v)

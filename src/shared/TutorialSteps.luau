@@ -40,9 +40,9 @@ TutorialSteps.Sequence = {
 	},
 	{
 		Id = "Beacon",
-		Text = "The beacon is lit: bank now [R], or Collapse [F] for golden gifts - but watch the tiles fall!",
-		Ready = function(s) return s.Round ~= nil and s.Round.Phase == "BeaconLit" end,
-		Done = function(s) return s.Round ~= nil and s.Round.Phase ~= "BeaconLit" and s.Round.Phase ~= "Gathering" end,
+		Text = "The plot is collapsing! Grab the golden gifts, then run to the glowing beacon to bank before you fall.",
+		Ready = function(s) return s.Round ~= nil and s.Round.Phase == "Collapsing" end,
+		Done = function(s) return s.Round ~= nil and s.Round.Phase ~= "Collapsing" and s.Round.Phase ~= "Gathering" end,
 	},
 }
 

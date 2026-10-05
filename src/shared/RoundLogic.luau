@@ -1,4 +1,6 @@
 -- RoundLogic: pure rules for one round (Gather -> BeaconLit -> Collapse -> Banked) and gift collection.
+-- BeaconLit is a hand-off state: the quota just filled and PlotService immediately starts the collapse (or banks, with
+-- Auto-Bank). It only lasts, as the state a Warden fight ends in, until the beacon is touched.
 -- Owns no Roblox state, so PlotService stays thin and everything here is unit-tested.
 
 local Config = require(script.Parent.Config)
@@ -50,7 +52,7 @@ function RoundLogic.AddCollected(round: Round, count: number): boolean
 	return false
 end
 
--- Player chose to collapse for golden gifts. Only legal while the beacon is lit.
+-- The collapse (golden gifts, falling tiles, rising beacon). Only legal right after the quota fills.
 function RoundLogic.StartCollapse(round: Round): boolean
 	if round.Phase ~= "BeaconLit" then
 		return false

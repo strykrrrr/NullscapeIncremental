@@ -104,7 +104,7 @@ local function refreshRound()
 	end
 	local hint = ""
 	if round.Phase == "BeaconLit" then
-		hint = "Beacon lit!  [R] Bank safely   [F] Collapse for gold"
+		hint = "Warden beaten! Touch the beacon to bank."
 	elseif round.Phase == "Collapsing" then
 		hint = "COLLAPSE - grab golden gifts, then touch the beacon!  At risk: " .. fmt(round.PendingGold)
 	elseif round.Phase == "Warden" then

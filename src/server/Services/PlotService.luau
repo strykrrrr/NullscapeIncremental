@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -42,7 +43,6 @@ local SurgeMath = require(Shared.SurgeMath)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local CollectGift = Remotes:WaitForChild("CollectGift") :: RemoteEvent
-local RoundAction = Remotes:WaitForChild("RoundAction") :: RemoteEvent
 local SlideState = Remotes:WaitForChild("SlideState") :: RemoteEvent
 
 local SLOTS = 8
@@ -72,9 +72,9 @@ type PlotState = {
 	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
 	NextGiftId: number,
 	GoldenCollected: number,
-	Beacon: Part?,
-	CollapsePrompt: ProximityPrompt?,
-	BankPrompt: ProximityPrompt?,
+	Beacon: Part?, -- the pillar at the spawn hub; hidden until it rises (collapse start / Warden win)
+	BeaconColumn: Part?, -- the tall light column that makes the beacon visible from anywhere on the plot
+	BeaconArmedAt: number, -- os.clock() from which touching the beacon banks (math.huge while it is still hidden)
 }
 
 -- Per-player combat/skill state. Kept apart from the plot so party guests have their own meters,
@@ -489,8 +489,30 @@ local function bank(state: PlotState)
 	end)
 end
 
-function PlotService.RequestBank(state: PlotState)
-	bank(state)
+-- The beacon rises out of the spawn hub with a light column. Touching it banks, but only once it has finished rising,
+-- so standing on the hub when the quota fills cannot bank by accident.
+local function raiseBeacon(state: PlotState)
+	local beacon, column = state.Beacon, state.BeaconColumn
+	if not beacon or not column then
+		return
+	end
+	local cfg = Config.Beacon
+	local hub = beacon:GetAttribute("HubTop") :: Vector3
+	state.BeaconArmedAt = os.clock() + cfg.RiseSeconds
+	beacon.Transparency, column.Transparency = 0, cfg.ColumnTransparency
+	beacon.Position = hub - Vector3.new(0, cfg.PillarHeight / 2, 0)
+	column.Size = Vector3.new(cfg.ColumnWidth, 1, cfg.ColumnWidth)
+	column.Position = hub
+	local info = TweenInfo.new(cfg.RiseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(beacon, info, { Position = hub + Vector3.new(0, cfg.PillarHeight / 2, 0) }):Play()
+	TweenService:Create(column, info, {
+		Size = Vector3.new(cfg.ColumnWidth, cfg.ColumnHeight, cfg.ColumnWidth),
+		Position = hub + Vector3.new(0, cfg.ColumnHeight / 2, 0),
+	}):Play()
+	local light = beacon:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Enabled = true
+	end
 end
 
 local function startCollapse(state: PlotState)
@@ -498,6 +520,7 @@ local function startCollapse(state: PlotState)
 		return
 	end
 	local generation = state.GenerationId
+	raiseBeacon(state)
 	-- Team collapses are the best Gold: +50% golden gifts per extra member.
 	state.Round.GoldenSpawned = math.ceil(state.Round.GoldenSpawned * PartyMath.GoldenMult(memberCount(state)))
 	syncRound(state)
@@ -535,6 +558,21 @@ local function startCollapse(state: PlotState)
 				TileCrumble.Crumble(part, dropAt - warnAt, stillOurs)
 			end
 		end)
+	end
+end
+
+-- Auto-Bank (an Ember node plus the setting) lets idle players finish a round without touching anything.
+local function autoBankOn(state: PlotState): boolean
+	return DataService.GetProfile(state.Player).Data.Settings.AutoBank and PrestigeService.GetEffects(state.Player).AutoBank
+end
+
+-- The last normal gift of the quota was collected: the collapse starts by itself (golden gifts burst out, the beacon
+-- rises, edge tiles start to crack). With Auto-Bank on the round banks straight away instead, skipping collapse Gold.
+local function onQuotaReached(state: PlotState)
+	if autoBankOn(state) then
+		bank(state)
+	else
+		startCollapse(state)
 	end
 end
 
@@ -724,6 +762,11 @@ function PlotService.StartWarden(state: PlotState)
 				state.Round.Phase = "BeaconLit"
 				boss:Destroy()
 				syncRound(state)
+				if autoBankOn(state) then
+					bank(state)
+				else
+					raiseBeacon(state) -- no collapse after a boss: touch the beacon to bank
+				end
 				return
 			elseif outcome == "Lost" and alive() then
 				host.Stats.WardenFails += 1
@@ -898,11 +941,12 @@ function PlotService.TickTriggers(state: PlotState, member: Player, root: BasePa
 			TileCrumble.Crumble(tile, Config.Gifts.BrittleDropDelay)
 		end
 	end
-	-- The greedy path: touching the beacon during a collapse banks.
-	if state.Round.Phase == "Collapsing" and state.Beacon then
+	-- Touching the risen beacon banks the round (after a collapse, or after a Warden fight).
+	local phase = state.Round.Phase
+	if (phase == "Collapsing" or phase == "BeaconLit") and state.Beacon and os.clock() >= state.BeaconArmedAt then
 		local dx, dz = root.Position.X - state.Beacon.Position.X, root.Position.Z - state.Beacon.Position.Z
-		if EnemyLogic.InRange(dx, dz, 5) then
-			PlotService.RequestBank(state)
+		if EnemyLogic.InRange(dx, dz, Config.Beacon.TouchRadius) then
+			bank(state)
 		end
 	end
 	-- False Beacons: standing on a decoy stuns you.
@@ -953,66 +997,54 @@ function buildPlot(state: PlotState)
 				part:SetAttribute("Solid", true)
 				part:SetAttribute("TileType", tile.Type)
 				part:SetAttribute("Tier", tile.Tier)
-				local isBeacon = x == state.Plot.Beacon.X and z == state.Plot.Beacon.Z
-				local isSpawn = x == state.Plot.Spawn.X and z == state.Plot.Spawn.Z
-				part:SetAttribute("Protected", isBeacon or isSpawn)
+				part:SetAttribute("Protected", x == state.Plot.Spawn.X and z == state.Plot.Spawn.Z) -- the hub never falls
 				part.Parent = model
 				state.TileParts[tileKey(x, z)] = part
 			end
 		end
 	end
 
-	-- Beacon: an emissive pillar on the farthest tile. Prompts only work once the quota fills.
-	local beaconTile = state.TileParts[tileKey(state.Plot.Beacon.X, state.Plot.Beacon.Z)]
+	-- Beacon: a pillar and a light column at the spawn hub, invisible until raiseBeacon lifts them out of the hub.
+	local cfg = Config.Beacon
+	local spawnTile = state.TileParts[tileKey(state.Plot.Spawn.X, state.Plot.Spawn.Z)]
+	local hubTop = spawnTile.Position + Vector3.new(0, TILE_HEIGHT / 2, 0)
 	local beacon = Instance.new("Part")
 	beacon.Name = "Beacon"
-	beacon.Size = Vector3.new(4, 10, 4)
+	beacon.Size = Vector3.new(cfg.PillarWidth, cfg.PillarHeight, cfg.PillarWidth)
 	beacon.Anchored = true
 	beacon.CanCollide = false
-	beacon.Color = VisualStyle.Palette.StoneLight
+	beacon.CanTouch = false
+	beacon.Transparency = 1
+	beacon.Color = VisualStyle.Palette.FrostTeal
 	beacon.Material = VisualStyle.Materials.Emissive
-	beacon.Position = beaconTile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 5, 0)
+	beacon.Position = hubTop - Vector3.new(0, cfg.PillarHeight / 2, 0)
+	beacon:SetAttribute("HubTop", hubTop)
 	beacon.Parent = model
 
-	local collapsePrompt = Instance.new("ProximityPrompt")
-	collapsePrompt.ActionText = "Collapse for gold"
-	collapsePrompt.KeyboardKeyCode = Enum.KeyCode.F
-	collapsePrompt.HoldDuration = 0.4
-	collapsePrompt.RequiresLineOfSight = false
-	collapsePrompt.Enabled = false
-	collapsePrompt.Parent = beacon
-	collapsePrompt.Triggered:Connect(function(who)
-		if state.Members[who] then
-			startCollapse(state)
-		end
-	end)
+	local light = Instance.new("PointLight")
+	light.Color = VisualStyle.Palette.FrostTeal
+	light.Range = cfg.LightRange
+	light.Brightness = cfg.LightBrightness
+	light.Enabled = false
+	light.Parent = beacon
 
-	local bankPrompt = Instance.new("ProximityPrompt")
-	bankPrompt.ActionText = "Bank"
-	bankPrompt.KeyboardKeyCode = Enum.KeyCode.R
-	bankPrompt.UIOffset = Vector2.new(0, 70)
-	bankPrompt.RequiresLineOfSight = false
-	bankPrompt.Enabled = false
-	bankPrompt.Parent = beacon
-	bankPrompt.Triggered:Connect(function(who)
-		if state.Members[who] then
-			bank(state)
-		end
-	end)
-
+	local column = Instance.new("Part")
+	column.Name = "BeaconColumn"
+	column.Size = Vector3.new(cfg.ColumnWidth, 1, cfg.ColumnWidth)
+	column.Anchored = true
+	column.CanCollide = false
+	column.CanTouch = false
+	column.CanQuery = false
+	column.CastShadow = false
+	column.Transparency = 1
+	column.Color = VisualStyle.Palette.FrostTeal
+	column.Material = VisualStyle.Materials.Emissive
+	column.Position = hubTop
+	column.Parent = model
 
 	state.Beacon = beacon
-	state.CollapsePrompt = collapsePrompt
-	state.BankPrompt = bankPrompt
-end
-
-local function refreshBeacon(state: PlotState)
-	local phase = state.Round.Phase
-	if state.Beacon and state.CollapsePrompt and state.BankPrompt then
-		state.Beacon.Color = if phase == "Gathering" or phase == "Warden" then VisualStyle.Palette.StoneLight else VisualStyle.Palette.FrostTeal
-		state.CollapsePrompt.Enabled = phase == "BeaconLit"
-		state.BankPrompt.Enabled = phase == "BeaconLit" or phase == "Collapsing"
-	end
+	state.BeaconColumn = column
+	state.BeaconArmedAt = math.huge
 end
 
 local function collect(player: Player, giftId)
@@ -1055,6 +1087,7 @@ local function collect(player: Player, giftId)
 		return
 	end
 
+	local quotaReached = false
 	local giftPosition = gift.Part.Position
 	state.Gifts[giftId] = nil
 	gift.Part:Destroy()
@@ -1085,7 +1118,7 @@ local function collect(player: Player, giftId)
 			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)
 		end
 		ClassService.AddMasteryXp(player, 1)
-		RoundLogic.AddCollected(state.Round, 1)
+		quotaReached = RoundLogic.AddCollected(state.Round, 1)
 		EventService.AddGifts(1)
 		DailyService.Progress(player, "Collect", 1)
 
@@ -1103,8 +1136,10 @@ local function collect(player: Player, giftId)
 			end
 		end
 	end
-	refreshBeacon(state)
 	syncRound(state)
+	if quotaReached then
+		onQuotaReached(state)
+	end
 end
 
 local function onProfileLoaded(player: Player)
@@ -1134,6 +1169,7 @@ local function onProfileLoaded(player: Player)
 		GenerationId = 0,
 		NextGiftId = 1,
 		GoldenCollected = 0,
+		BeaconArmedAt = math.huge,
 	}
 	plots[player] = state
 	ownPlots[player] = state
@@ -1184,9 +1220,11 @@ function PlotService.SpriteCollect(state: PlotState, giftId: number)
 	state.Gifts[giftId] = nil
 	gift.Part:Destroy()
 	EconomyService.GrantGifts(state.Player, 1, gift.Mult * PrestigeService.GetShardEffects(state.Player).SpriteValue)
-	RoundLogic.AddCollected(state.Round, 1)
-	refreshBeacon(state)
+	local quotaReached = RoundLogic.AddCollected(state.Round, 1)
 	syncRound(state)
+	if quotaReached then
+		onQuotaReached(state)
+	end
 end
 
 -- Golden Rush: a golden gift drops on a plot (paid instantly) while the rush is on.
@@ -1444,20 +1482,7 @@ function PlotService.Start()
 			r.SlideGraceUntil = os.clock() + 3 -- carried speed from a slide-hop
 		end
 	end)
-	-- Reserved for UI buttons; prompts already drive these actions in world.
-	RoundAction.OnServerEvent:Connect(function(player, action)
-		local state = plots[player]
-		if not state then
-			return
-		end
-		if action == "Collapse" then
-			startCollapse(state)
-		elseif action == "Bank" then
-			bank(state)
-		end
-	end)
-
-	-- Gift spawning, beacon visuals and fall detection run on one 0.1 s server tick.
+	-- Gift spawning, sprites, triggers and fall detection run on one 0.1 s server tick.
 	local accumulators: { [Player]: number } = {}
 	task.spawn(function()
 		while true do
@@ -1474,12 +1499,7 @@ function PlotService.Start()
 							spawnNormal(state)
 						end
 					end
-					refreshBeacon(state)
 					SpriteService.Tick(state, dt, PrestigeService.GetShardEffects(player).SafeCollapse)
-					-- Auto-Bank: with the node and the toggle on, the beacon banks itself (skips collapse Gold).
-					if state.Round.Phase == "BeaconLit" and profile.Data.Settings.AutoBank and PrestigeService.GetEffects(player).AutoBank then
-						bank(state)
-					end
 					tickMarkers(state)
 					for member in state.Members do
 						PlotService.SampleMeters(member, dt)

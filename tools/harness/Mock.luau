@@ -609,6 +609,19 @@ function RunService:UnbindFromRenderStep(name: string)
 	Mock.renderSteps[name] = nil
 end
 
+-- Tweens finish instantly in the mock: Play() writes the goal properties straight onto the instance.
+local Lighting = makeService("Lighting")
+local TweenService = makeService("TweenService")
+function TweenService:Create(instance, _info, goals)
+	return {
+		Play = function()
+			for property, value in goals do
+				instance[property] = value
+			end
+		end,
+	}
+end
+
 local UserInputService = makeService("UserInputService")
 UserInputService.JumpRequest = Signal.new()
 UserInputService.TouchEnabled = false
@@ -760,6 +773,7 @@ local function buildEnv(scriptInstance)
 		UDim = UDim,
 		UDim2 = UDim2,
 		Enum = Enum,
+		TweenInfo = { new = function() return {} end },
 		Random = Random,
 		RaycastParams = { new = function() return {} end },
 		script = scriptInstance,

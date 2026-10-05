@@ -136,8 +136,36 @@ Config.TileWarning = {
 	HollowFraction = 0.5, -- a tile the Hollow is rotting starts flashing once this much of its rot time has passed
 }
 
+-- The void around the plots: faint floating debris for depth, and how fast fog follows the Depth band.
+Config.Environment = {
+	DebrisCount = 48,
+	DebrisSeed = 7,
+	DebrisSafeRadius = 340, -- plots sit on a ring of radius 240: inside this radius debris stays below them
+	DebrisOuterRadius = 700,
+	DebrisBelowY = -40, -- top of the debris layer under the plots
+	DebrisMinY = -240,
+	DebrisMaxY = 260,
+	DebrisMinSize = 10,
+	DebrisMaxSize = 70,
+	BandTweenSeconds = 2.5,
+}
+
+-- The beacon waits hidden inside the spawn hub. When the quota fills the collapse starts and it rises with a light
+-- column; touching it (after the rise) banks the round.
+Config.Beacon = {
+	RiseSeconds = 2.5, -- also how long after the collapse starts before touching it banks
+	TouchRadius = 5, -- studs from the pillar axis
+	PillarWidth = 4,
+	PillarHeight = 12,
+	ColumnWidth = 3,
+	ColumnHeight = 320, -- tall enough to be seen from anywhere on the largest plot
+	ColumnTransparency = 0.55,
+	LightRange = 60,
+	LightBrightness = 3,
+}
+
 -- Vertical plots (a later-layer feature): each Rupture adds a tier. Tiers are bands of rows at increasing heights; the last
--- row of each lower band is a strip of Lift pads that throw you up onto the next band. The beacon sits on the top tier.
+-- row of each lower band is a strip of Lift pads that throw you up onto the next band.
 Config.Vertical = {
 	MaxTiers = 3,
 	TierHeight = 22, -- studs between tiers

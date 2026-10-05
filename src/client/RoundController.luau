@@ -74,7 +74,7 @@ local function onIntro(info)
 		showBanner("THE WARDEN", "Survive 60 seconds. Step out of the red rings!", Palette.SignalRed, 3.5)
 		return
 	end
-	local sub = string.format("Collect %d gifts to light the beacon", info.Quota)
+	local sub = string.format("Collect %d gifts to start the collapse", info.Quota)
 	if info.Party and info.Party > 1 then
 		sub ..= string.format("  (party of %d)", info.Party)
 	end
