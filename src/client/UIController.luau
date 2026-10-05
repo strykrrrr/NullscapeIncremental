@@ -29,7 +29,15 @@ local gui: ScreenGui
 local labels: { [string]: TextLabel } = {}
 local quotaFill: Frame
 local goalFill: Frame
-type UpgradeRow = { Frame: Frame, Highlight: UIStroke, Level: TextLabel, Buy: TextButton, Max: TextButton, Cost: TextLabel }
+type UpgradeRow = {
+	Frame: Frame,
+	Highlight: UIStroke,
+	Level: TextLabel,
+	Buy: TextButton,
+	Max: TextButton,
+	MaxStroke: UIStroke,
+	Cost: TextLabel,
+}
 local upgradeRows: { [string]: UpgradeRow } = {}
 
 local function fmt(value): string
@@ -127,6 +135,8 @@ local function refreshUpgrades()
 			row.Highlight.Enabled = affordable
 			row.Buy.BackgroundColor3 = if affordable then Palette.FrostTeal else Palette.VoidMist
 			row.Buy.TextColor3 = if affordable then Palette.VoidDeep else Palette.Subtext
+			row.Max.TextColor3 = if affordable then Palette.Text else Palette.Subtext
+			row.MaxStroke.Transparency = if affordable then 0 else 0.7
 		end
 	end
 	refreshGoal()
@@ -186,6 +196,7 @@ local function buildShop()
 		row.Max = UIKit.Button(frame, "Max", UDim2.new(1, -70, 0, 4), BUTTON_SIZE, function()
 			PurchaseUpgrade:FireServer(def.Id, "Max")
 		end, "Secondary")
+		row.MaxStroke = row.Max:FindFirstChildOfClass("UIStroke")
 		upgradeRows[def.Id] = row
 	end
 end
@@ -210,7 +221,7 @@ local function build()
 	buildShop()
 
 	-- Next goal: always one thing to aim for, with progress.
-	local goal = UIKit.Panel(gui, UDim2.new(0, Layout.Margin, 1, -Layout.Margin), UDim2.fromOffset(300, 64), Vector2.new(0, 1))
+	local goal = UIKit.Panel(gui, UDim2.new(0, Layout.Margin, 1, -Layout.BottomClear), UDim2.fromOffset(300, 64), Vector2.new(0, 1))
 	UIKit.Label(goal, "NEXT GOAL", 12, Palette.Subtext, UDim2.fromOffset(14, 6), "Heading")
 	labels.Goal = UIKit.Label(goal, "", 16, Palette.Text, UDim2.fromOffset(14, 22), "Heading")
 	labels.Goal.Size = UDim2.fromOffset(272, 20)

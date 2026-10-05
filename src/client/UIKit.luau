@@ -36,6 +36,7 @@ UIKit.Layout = {
 	PromptY = 122, -- the tutorial step or tip
 	ToastY = 160, -- badges, rewards, unlock messages
 	LeftColumnY = 142, -- below the Depth panel: the event timer
+	BottomClear = 48, -- bottom-left cards sit this far up, clear of the Studio debug toggle
 	MinTouch = 44, -- smallest tappable size, in px
 }
 

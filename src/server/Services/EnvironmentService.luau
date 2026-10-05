@@ -114,9 +114,26 @@ local function scatterDebris()
 	folder.Parent = Workspace
 end
 
+local function buildVoidFloor()
+	local cfg = Config.Environment
+	local floor = Instance.new("Part")
+	floor.Name = "VoidFloor"
+	floor.Anchored = true
+	floor.CanCollide = false
+	floor.CanTouch = false
+	floor.CanQuery = false
+	floor.CastShadow = false
+	floor.Size = Vector3.new(cfg.VoidFloorSize, 4, cfg.VoidFloorSize)
+	floor.Position = Vector3.new(0, cfg.VoidFloorY, 0)
+	floor.Color = VisualStyle.Palette.VoidMist:Lerp(VisualStyle.Palette.VoidDeep, cfg.VoidFloorTone)
+	floor.Material = VisualStyle.Materials.Stone
+	floor.Parent = Workspace
+end
+
 function EnvironmentService.Start()
 	removeTemplateScenery()
 	applyLighting()
+	buildVoidFloor()
 	scatterDebris()
 end
 

@@ -26,6 +26,8 @@ local PILLAR_TWIST = math.rad(17) -- each segment is turned a little, so the pil
 local DISC_HEIGHT = 0.6
 local RAIL_HEIGHT = 1
 local RAIL_WIDTH = 0.4
+local EMBLEM_RING_WIDTH = 0.5
+local EMBLEM_RING_TONE = 0.45 -- how far the hub ring is blended toward Stone Shadow
 
 local function material(name: string): Enum.Material
 	return VisualStyle.Materials[name]
@@ -301,11 +303,12 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 		)
 		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	end
-	local teal, paint = Palette.FrostTeal, VisualStyle.Materials.Painted
-	mark("EmblemNorth", Vector3.new(edge * 2, inlay, 0.8), 0, -edge, teal, paint)
-	mark("EmblemSouth", Vector3.new(edge * 2, inlay, 0.8), 0, edge, teal, paint)
-	mark("EmblemEast", Vector3.new(0.8, inlay, edge * 2), edge, 0, teal, paint)
-	mark("EmblemWest", Vector3.new(0.8, inlay, edge * 2), -edge, 0, teal, paint)
+	-- Toned toward stone so the ring reads as an inlay under the bright scene light, not as a glow.
+	local teal, paint = Palette.FrostTeal:Lerp(Palette.StoneShadow, EMBLEM_RING_TONE), VisualStyle.Materials.Painted
+	mark("EmblemNorth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, -edge, teal, paint)
+	mark("EmblemSouth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, edge, teal, paint)
+	mark("EmblemEast", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), edge, 0, teal, paint)
+	mark("EmblemWest", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), -edge, 0, teal, paint)
 	mark("EmblemDiamond", Vector3.new(6, inlay, 6), 0, 0, Palette.StoneLight, VisualStyle.Materials.Metal, math.rad(45))
 	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.EmberCore, VisualStyle.Materials.Emissive, math.rad(45)) -- the one glowing element
 end

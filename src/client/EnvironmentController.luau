@@ -42,6 +42,15 @@ local function addPlayerLight(character: Model)
 	light.Brightness = Config.Environment.PlayerLightBrightness
 	light.Shadows = false
 	light.Parent = root
+
+	-- A thin teal rim (teal means "you"), so a dark outfit still has a silhouette against the dark stone.
+	local rim = Instance.new("Highlight")
+	rim.Name = "PlayerRim"
+	rim.FillTransparency = 1
+	rim.OutlineColor = VisualStyle.Palette.FrostTeal
+	rim.OutlineTransparency = Config.Environment.PlayerRimTransparency
+	rim.DepthMode = Enum.HighlightDepthMode.Occluded
+	rim.Parent = character
 end
 
 function EnvironmentController.Start()
