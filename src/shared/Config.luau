@@ -32,6 +32,25 @@ Config.Balance = {
 	StartGiftsPerTile = 3,
 }
 
+-- Tile types for the first launch set (Shrine/Cursed arrive with altars and curses).
+-- UnlockDepth, GiftMult and the effects come from the design doc's tile table.
+Config.TileTypes = {
+	{ Id = "Plain", UnlockDepth = 1, GiftMult = 1 },
+	{ Id = "Bounce", UnlockDepth = 3, GiftMult = 1 }, -- +1 gift on a high ledge
+	{ Id = "Rich", UnlockDepth = 5, GiftMult = 2 },
+	{ Id = "Brittle", UnlockDepth = 8, GiftMult = 3 }, -- drops 3 s after being stepped on
+	{ Id = "Ice", UnlockDepth = 12, GiftMult = 1, SpawnRateMult = 1.5 },
+	{ Id = "Gilded", UnlockDepth = 15, GiftMult = 1, GoldenChanceMult = 3 },
+}
+
+Config.TileGen = {
+	TileSize = 16, -- studs
+	EmptyChance = 0.15, -- chance a non-spawn, non-beacon tile is void
+	PlainShareAtDepth1 = 1,
+	PlainShareFloor = 0.4, -- plain tiles fall to ~40% of rolls...
+	PlainFloorDepth = 20, -- ...by this Depth
+}
+
 -- Gift upgrades (Gifts, infinite levels). cost(L) = Base * Scale^L, accelerating past Softcap
 -- (see UpgradeMath). Effect is applied in EconomyMath. MaxLevel is nil for infinite upgrades.
 -- Softcap is not specified in the doc; 200 is a placeholder for tuning.
