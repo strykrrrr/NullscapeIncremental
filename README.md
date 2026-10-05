@@ -15,3 +15,19 @@ rojo serve
 ```
 
 For more help, check out [the Rojo documentation](https://rojo.space/docs).
+
+## Tests and economy simulator
+
+Pure-Luau tests for the shared modules (BigNum, Formatter, UpgradeMath, Multipliers, EconomyMath) run on the
+standalone [Luau CLI](https://github.com/luau-lang/luau/releases):
+
+```bash
+LUAU=/path/to/luau tools/run-tests.sh          # tests only
+LUAU=/path/to/luau tools/run-tests.sh --sim    # tests + economy pacing simulator
+```
+
+## Status
+
+Phase 1 (Foundation, see `docs/` roadmap): BigNum + Formatter, string-stored currencies, session-locked
+saving with a data `version` and migrations, the multiplier pipeline, gift upgrades on the new system
+(server-validated purchases, closed-form bulk buy, softcap) and the economy simulator are in place.

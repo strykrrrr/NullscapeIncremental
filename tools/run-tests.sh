@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs the pure-Luau tests (shared modules only) with the standalone Luau CLI.
+# Roblox modules require siblings via `script.Parent.X`; this copies them to a temp dir with
+# those requires rewritten to relative paths. Set LUAU to the `luau` binary if it is not on PATH.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+LUAU="${LUAU:-luau}"
+ANALYZE="${LUAU_ANALYZE:-luau-analyze}"
+OUT="$(mktemp -d)"
+trap 'rm -rf "$OUT"' EXIT
+mkdir -p "$OUT/shared" "$OUT/tests" "$OUT/tools"
+for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/UpgradeMath src/shared/Multipliers src/shared/EconomyMath; do
+	sed -E 's/require\(script\.Parent\.([A-Za-z]+)\)/require(".\/\1")/' "$f.luau" > "$OUT/shared/$(basename "$f").luau"
+done
+cp tests/*.luau "$OUT/tests/"
+cp tools/Simulator.luau "$OUT/tools/"
+"$LUAU" "$OUT/tests/run.luau"
+if [ "${1:-}" = "--sim" ]; then
+	"$LUAU" "$OUT/tools/Simulator.luau"
+fi

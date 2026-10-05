@@ -152,15 +152,12 @@ function BigNum.compare(a, b): number
 		return if sa < sb then -1 else 1
 	end
 	if sa == 0 then return 0 end
-	local result
 	if a.e ~= b.e then
-		result = if a.e < b.e then -1 else 1
-	elseif a.m ~= b.m then
-		result = if a.m < b.m then -1 else 1
-	else
-		return 0
+		-- Larger exponent means larger magnitude, so reverse for negatives.
+		return (if a.e < b.e then -1 else 1) * sa
 	end
-	return result * sa -- negative numbers compare in reverse
+	-- Equal exponents: the signed mantissas order correctly as they are.
+	return if a.m < b.m then -1 elseif a.m > b.m then 1 else 0
 end
 
 function BigNum.max(a, b)
@@ -177,6 +174,36 @@ function BigNum.floor(a)
 		return a -- already beyond fractional precision
 	end
 	return normalize(floor(a.m * 10 ^ a.e), 0)
+end
+
+-- Rounds to the nearest whole number. Values beyond double precision are already whole.
+function BigNum.round(a)
+	a = new(a)
+	if a.e >= EXACT_EXPONENT then
+		return a
+	end
+	return normalize(floor(a.m * 10 ^ a.e + 0.5), 0)
+end
+
+local AFFORD_TOLERANCE = 1e-12 -- relative; absorbs float error such as 0.99999999999 vs 1
+
+-- True when a >= b, treating values within float noise of b as equal.
+-- Use this (not compare) for "can the player afford it" checks.
+function BigNum.atLeast(a, b): boolean
+	a, b = new(a), new(b)
+	if BigNum.compare(a, b) >= 0 then
+		return true
+	end
+	if a.m <= 0 or b.m <= 0 then
+		return false
+	end
+	-- Mantissa rounding can leave equal values with exponents one apart (9.9999999999e9 vs 1e10).
+	if a.e == b.e then
+		return a.m >= b.m * (1 - AFFORD_TOLERANCE)
+	elseif a.e == b.e - 1 then
+		return a.m >= b.m * 10 * (1 - AFFORD_TOLERANCE)
+	end
+	return false
 end
 
 BigNum.__add = function(a, b) return BigNum.add(a, b) end

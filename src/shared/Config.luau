@@ -10,7 +10,45 @@ Config.LoadRetries = 5
 Config.LoadRetryDelay = 2 -- seconds between lock attempts
 Config.ShutdownSaveTimeout = 25 -- seconds BindToClose waits for saves
 
+-- Save-format migrations. Migrations[n] upgrades data from version n to n + 1 in place.
+-- Bump DataVersion and add an entry whenever a saved field changes shape.
+Config.Migrations = {} :: { [number]: (data: { [string]: any }) -> () }
+
 Config.Currencies = { "Gifts", "Gold", "Embers", "Shards", "Tokens" }
+
+-- Balance numbers from the design doc ("Balance numbers and difficulty walls"). All are starting
+-- values to tune in playtests.
+Config.Balance = {
+	GiftValueBase = 1,
+	GiftValuePerDepth = 1.08, -- gift value x 1.08^Depth
+	QuotaBase = 10,
+	QuotaPerDepth = 1.15, -- round quota = 10 x 1.15^Depth
+	QuotaCap = 300,
+	SpawnIntervalStart = 1.5, -- seconds
+	SpawnIntervalMin = 0.1,
+	StartPlotWidth = 3,
+	MaxPlotWidth = 9,
+	-- The design doc does not give a starting cap per tile; placeholder until Phase 2 tuning.
+	StartGiftsPerTile = 3,
+}
+
+-- Gift upgrades (Gifts, infinite levels). cost(L) = Base * Scale^L, accelerating past Softcap
+-- (see UpgradeMath). Effect is applied in EconomyMath. MaxLevel is nil for infinite upgrades.
+-- Softcap is not specified in the doc; 200 is a placeholder for tuning.
+Config.GiftUpgrades = {
+	{ Id = "WrappingPaper", Name = "Wrapping Paper", Currency = "Gifts", BaseCost = 10, Scale = 1.15, Softcap = 200 },
+	{ Id = "RibbonPress", Name = "Ribbon Press", Currency = "Gifts", BaseCost = 250, Scale = 3, Softcap = 200 },
+	-- -5% per level reaches the 0.1 s floor at level 53.
+	{ Id = "QuickSpawn", Name = "Quick Spawn", Currency = "Gifts", BaseCost = 50, Scale = 1.4, Softcap = 200, MaxLevel = 53 },
+	{ Id = "BiggerPiles", Name = "Bigger Piles", Currency = "Gifts", BaseCost = 500, Scale = 4, Softcap = 200 },
+	{ Id = "BetterOdds", Name = "Better Odds", Currency = "Gifts", BaseCost = 5000, Scale = 6, Softcap = 200 },
+	{ Id = "PlotSize", Name = "Plot Size", Currency = "Gifts", BaseCost = 1e4, Scale = 100, Softcap = 200, MaxLevel = 6 },
+}
+
+Config.GiftUpgradesById = {} :: { [string]: any }
+for _, def in Config.GiftUpgrades do
+	Config.GiftUpgradesById[def.Id] = def
+end
 
 -- Fresh data for a new player. BigNum values are stored as "mantissa;exponent" strings.
 function Config.NewData()

@@ -2,3 +2,4 @@
 local Services = script.Parent:WaitForChild("Services")
 
 require(Services.DataService).Start()
+require(Services.EconomyService).Start()

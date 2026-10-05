@@ -114,6 +114,12 @@ local function loadProfile(player: Player): Profile?
 
 	local data = Config.NewData()
 	if type(saved) == "table" then
+		for version = saved.Version or 1, Config.DataVersion - 1 do
+			local migrate = Config.Migrations[version]
+			if migrate then
+				migrate(saved)
+			end
+		end
 		reconcile(saved, data)
 		data = saved
 	end
@@ -157,6 +163,7 @@ local function snapshot(profile: Profile)
 		Currencies = deepCopy(data.Currencies),
 		Stats = deepCopy(data.Stats),
 		Settings = deepCopy(data.Settings),
+		GiftUpgrades = deepCopy(data.GiftUpgrades),
 	}
 end
 
