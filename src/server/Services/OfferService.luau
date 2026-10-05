@@ -9,6 +9,8 @@ local CurseMath = require(Shared.CurseMath)
 local OfferLogic = require(Shared.OfferLogic)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local BadgeService = require(script.Parent.BadgeService)
+local AnalyticsLog = require(script.Parent.AnalyticsLog)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -79,6 +81,8 @@ local function resolve(player: Player, choice: any)
 		end
 	end
 	EconomyService.Refresh(player)
+	BadgeService.Check(player)
+	AnalyticsLog.Event(player, if choice then "OfferPicked" else "OfferSkipped", 1, { Kind = offer.Kind, Choice = choice or "skip" })
 	StateSync:FireClient(player, "Hazards", { Curses = data.Curses, Enemies = data.Enemies })
 	present(player)
 end

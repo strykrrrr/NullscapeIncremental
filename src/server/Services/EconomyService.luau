@@ -14,6 +14,7 @@ local EnemyLogic = require(Shared.EnemyLogic)
 local ItemMath = require(Shared.ItemMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local DataService = require(script.Parent.DataService)
+local AnalyticsLog = require(script.Parent.AnalyticsLog)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -149,6 +150,7 @@ local function purchase(player: Player, def, store: { [string]: number }, amount
 	DataService.SetCurrency(player, def.Currency, BigNum.max(BigNum.sub(balance, cost), BigNum.Zero))
 	store[def.Id] = level + bought
 	StateSync:FireClient(player, syncKind, def.Id, level + bought)
+	AnalyticsLog.Event(player, "Purchase", bought, { Id = def.Id })
 	rebuild(player)
 	return bought
 end

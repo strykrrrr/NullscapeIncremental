@@ -11,6 +11,8 @@ local OfflineMath = require(Shared.OfflineMath)
 local PrestigeMath = require(Shared.PrestigeMath)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local BadgeService = require(script.Parent.BadgeService)
+local AnalyticsLog = require(script.Parent.AnalyticsLog)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -61,6 +63,8 @@ function PrestigeService.DoIgnite(player: Player): boolean
 	data.Stats.HighestDepth = math.max(data.Stats.HighestDepth, data.Stats.Depth)
 	EconomyService.Refresh(player)
 	DataService.Resync(player)
+	BadgeService.Check(player)
+	AnalyticsLog.First(player, "Ignite")
 	if restartRound then
 		restartRound(player)
 	end

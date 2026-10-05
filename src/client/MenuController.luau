@@ -150,6 +150,32 @@ local function renderEmbers()
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
+local function renderDaily()
+	local d = ClientState.Daily
+	if not d then
+		text(content, "Loading...", 14, Palette.Subtext, UDim2.fromOffset(8, 4))
+		return
+	end
+	text(content, "Daily reward (streak " .. d.Streak .. ")", 16, Palette.Text, UDim2.fromOffset(8, 0))
+	if d.NextDay then
+		text(content, "Day " .. d.NextDay .. ": " .. Config.Daily.Rewards[d.NextDay] .. " Tokens", 13, Palette.Subtext, UDim2.fromOffset(8, 22))
+		button(content, "Claim", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), Palette.Gold, function()
+			Remotes.ClaimDaily:FireServer()
+		end)
+	else
+		text(content, "Come back tomorrow", 13, Palette.Subtext, UDim2.fromOffset(8, 22))
+	end
+	local y = 56
+	text(content, "Daily quests", 16, Palette.Text, UDim2.fromOffset(8, y))
+	y += 26
+	for _, q in d.Quests do
+		text(content, string.format("%s  (%d/%d)%s", q.Text, q.Progress, q.Target, if q.Done then "  done" else ""), 13, if q.Done then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y), 300)
+		text(content, string.format("Reward: %d %s", q.Reward.Amount, q.Reward.Currency), 12, Palette.Subtext, UDim2.fromOffset(8, y + 16))
+		y += 40
+	end
+	content.CanvasSize = UDim2.fromOffset(0, y)
+end
+
 local function renderSettings()
 	local s = ClientState.Settings
 	local y = 4
@@ -188,6 +214,8 @@ local function render()
 		renderClasses()
 	elseif tab == "Embers" then
 		renderEmbers()
+	elseif tab == "Daily" then
+		renderDaily()
 	else
 		renderSettings()
 	end
@@ -224,8 +252,8 @@ function MenuController.Start()
 	corner.Parent = frame
 	frame.Parent = gui
 
-	for i, name in { "Items", "Classes", "Embers", "Settings" } do
-		button(frame, name, UDim2.fromOffset(6 + (i - 1) * 80, 8), UDim2.fromOffset(76, 28), Palette.VoidHaze, function()
+	for i, name in { "Items", "Classes", "Embers", "Daily", "Settings" } do
+		button(frame, name, UDim2.fromOffset(6 + (i - 1) * 64, 8), UDim2.fromOffset(62, 28), Palette.VoidHaze, function()
 			tab = name
 			render()
 		end)

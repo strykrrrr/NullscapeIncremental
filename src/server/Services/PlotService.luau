@@ -21,6 +21,12 @@ local ClassService = require(script.Parent.ClassService)
 local EnemyService = require(script.Parent.EnemyService)
 local OfferService = require(script.Parent.OfferService)
 local PrestigeService = require(script.Parent.PrestigeService)
+local BadgeService = require(script.Parent.BadgeService)
+local DailyService = require(script.Parent.DailyService)
+local EventService = require(script.Parent.EventService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
+local AnalyticsLog = require(script.Parent.AnalyticsLog)
+local GiftMath = require(Shared.GiftMath)
 local SpriteService = require(script.Parent.SpriteService)
 local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
@@ -36,7 +42,7 @@ local TILE_HEIGHT = 2
 local VOID_Y = -60 -- relative to the plot; below this a player has fallen
 local GIFT_SIZE = Vector3.new(2, 2, 2)
 
-type Gift = { Part: Part, Golden: boolean, Mult: number }
+type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean? } -- Instant: rare/rush gold paid on pickup
 type PlotState = {
 	Player: Player,
 	Slot: number,
@@ -123,17 +129,28 @@ local function clearGifts(state: PlotState)
 	table.clear(state.Gifts)
 end
 
-local function spawnGift(state: PlotState, golden: boolean)
-	local solid = {}
+-- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
+-- being held at risk until banking like collapse golden gifts.
+local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
+	local solid, weights = {}, {}
 	for key, part in state.TileParts do
 		if part.Parent and part:GetAttribute("Solid") then
 			table.insert(solid, part)
+			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing"))
 		end
 	end
 	if #solid == 0 then
 		return
 	end
-	local tile = solid[math.random(#solid)]
+	local tile = solid[GiftMath.Pick(weights, math.random())]
+	-- Rare golden: a small share of normal spawns turn golden (Golden Touch and Ignites raise it).
+	if not golden then
+		local data = DataService.GetProfile(state.Player).Data
+		local chance = GiftMath.RareGoldenChance(PrestigeService.GetEffects(state.Player).GoldenChanceMult, data.Stats.Ignites)
+		if math.random() < chance then
+			golden, instant = true, true
+		end
+	end
 	local id = state.NextGiftId
 	state.NextGiftId += 1
 
@@ -155,7 +172,7 @@ local function spawnGift(state: PlotState, golden: boolean)
 	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * 10, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * 10)
 	part:SetAttribute("GiftId", id)
 	part.Parent = state.Model
-	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult }
+	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult, Instant = instant }
 
 	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
 	if not golden and CurseMath.Has(DataService.GetProfile(state.Player).Data.Curses.Active, "ShatteredWrapping") then
@@ -208,10 +225,24 @@ local function bank(state: PlotState)
 			return
 		end
 	end
+	local wasCollapse = state.Round.Phase == "Collapsing"
 	local nextDepth = RoundLogic.Bank(state.Round)
 	if not nextDepth then
 		return
 	end
+	local stats = profile.Data.Stats
+	stats.Banked += 1
+	DailyService.Progress(state.Player, "Bank", 1)
+	if wasCollapse then
+		stats.CollapseStreak += 1
+		stats.BestCollapseStreak = math.max(stats.BestCollapseStreak, stats.CollapseStreak)
+		if state.Round.GoldenSpawned > 0 and state.GoldenCollected >= state.Round.GoldenSpawned then
+			stats.PerfectCollapse = true
+		end
+		DailyService.Progress(state.Player, "Collapse", 1)
+		AnalyticsLog.First(state.Player, "Collapse")
+	end
+	AnalyticsLog.First(state.Player, "Bank")
 	local payout = state.PendingGold
 	-- Wage Slip: flat Gold every banked round (one golden gift's worth per stack).
 	local slips = ItemMath.WageSlipGoldens(profile.Data.Items)
@@ -227,6 +258,9 @@ local function bank(state: PlotState)
 	profile.Data.Stats.HighestDepth = math.max(profile.Data.Stats.HighestDepth, nextDepth)
 	EconomyService.Refresh(state.Player)
 	OfferService.CheckOffers(state.Player, nextDepth)
+	BadgeService.Check(state.Player)
+	LeaderboardService.Update(state.Player)
+	AnalyticsLog.Event(state.Player, "DepthReached", nextDepth)
 	task.delay(1.5, function()
 		if plots[state.Player] == state then
 			beginRound(state)
@@ -303,6 +337,8 @@ local function onFall(state: PlotState)
 	-- Falling loses this collapse's Gold only, never Gifts.
 	Momentum.Reset(state.Meters)
 	Momentum.BreakCombo(state.Meters)
+	DataService.GetProfile(state.Player).Data.Stats.CollapseStreak = 0
+	AnalyticsLog.Event(state.Player, "Fall", 1, { Phase = state.Round.Phase })
 	if state.Round.Phase == "Collapsing" then
 		state.PendingGold = BigNum.Zero
 		syncRound(state)
@@ -311,6 +347,33 @@ local function onFall(state: PlotState)
 		state.Falling = false
 		if plots[state.Player] == state then
 			teleportToSpawn(state)
+		end
+	end)
+end
+
+-- Bounce pads launch the player; brittle tiles drop shortly after being stepped on (and respawn next round).
+function PlotService.HookTileEffects(state: PlotState, part: Part, tileType: string)
+	if tileType ~= "Bounce" and tileType ~= "Brittle" then
+		return
+	end
+	local triggered = false
+	part.Touched:Connect(function(hit)
+		if Players:GetPlayerFromCharacter(hit.Parent) ~= state.Player then
+			return
+		end
+		if tileType == "Bounce" then
+			StateSync:FireClient(state.Player, "Launch", Config.Gifts.BounceVelocity)
+		elseif not triggered and not part:GetAttribute("Protected") then
+			triggered = true
+			task.delay(Config.Gifts.BrittleDropDelay, function()
+				if part.Parent then
+					part:SetAttribute("Solid", false)
+					part.Anchored = false
+					task.delay(4, function()
+						part:Destroy()
+					end)
+				end
+			end)
 		end
 	end)
 end
@@ -351,6 +414,7 @@ function buildPlot(state: PlotState)
 				part:SetAttribute("Protected", isBeacon or isSpawn)
 				part.Parent = model
 				state.TileParts[tileKey(x, z)] = part
+				PlotService.HookTileEffects(state, part, tile.Type)
 			end
 		end
 	end
@@ -435,14 +499,22 @@ local function collect(player: Player, giftId)
 		return
 	end
 
+	-- Golden gifts held at risk only count while collapsing; leave stray ones on the ground otherwise.
+	if gift.Golden and not gift.Instant and state.Round.Phase ~= "Collapsing" then
+		return
+	end
+
 	state.Gifts[giftId] = nil
 	gift.Part:Destroy()
 	if gift.Golden then
-		if state.Round.Phase ~= "Collapsing" then
-			return
+		if gift.Instant then
+			-- Rare spawns and Golden Rush pay straight away; nothing is at risk.
+			DataService.AddCurrency(player, "Gold", EconomyService.GoldenValue(player))
+		else
+			state.GoldenCollected += 1
+			state.PendingGold = BigNum.add(state.PendingGold, EconomyService.GoldenValue(player))
 		end
-		state.GoldenCollected += 1
-		state.PendingGold = BigNum.add(state.PendingGold, EconomyService.GoldenValue(player))
+		DailyService.Progress(player, "Golden", 1)
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
 		Momentum.Pickup(state.Meters, os.clock())
@@ -451,6 +523,22 @@ local function collect(player: Player, giftId)
 		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
 		ClassService.AddMasteryXp(player, 1)
 		RoundLogic.AddCollected(state.Round, 1)
+		EventService.AddGifts(1)
+		DailyService.Progress(player, "Collect", 1)
+
+		-- Chain Idol: a small chance to auto-collect the nearest neighbouring gift.
+		if math.random() < ItemMath.ChainChance(data.Items) then
+			local nearestId, nearestDist = nil, 20
+			for id, other in state.Gifts do
+				local d = (other.Part.Position - gift.Part.Position).Magnitude
+				if not other.Golden and d < nearestDist then
+					nearestId, nearestDist = id, d
+				end
+			end
+			if nearestId then
+				PlotService.SpriteCollect(state, nearestId)
+			end
+		end
 	end
 	refreshBeacon(state)
 	syncRound(state)
@@ -517,6 +605,13 @@ function PlotService.SpriteCollect(state: PlotState, giftId: number)
 	syncRound(state)
 end
 
+-- Golden Rush: a golden gift drops on a plot (paid instantly) while the rush is on.
+function PlotService.SpawnRushGift(state: PlotState)
+	if state.Plot and (state.Round.Phase == "Gathering" or state.Round.Phase == "BeaconLit") then
+		spawnGift(state, true, true)
+	end
+end
+
 -- Rebuilds a player's plot from their saved Depth (used after Ignite).
 function PlotService.Restart(player: Player)
 	local state = plots[player]
@@ -539,6 +634,10 @@ function PlotService.ApplyHit(state: PlotState, enemyId: string, away: Vector3)
 	end
 	local collapsing = state.Round.Phase == "Collapsing"
 	local outcome = EnemyLogic.Hit(enemyId, collapsing)
+	AnalyticsLog.Event(state.Player, "EnemyHit", 1, { Enemy = enemyId })
+	if outcome.Respawn then
+		DataService.GetProfile(state.Player).Data.Stats.CollapseStreak = 0
+	end
 	if outcome.Combo then
 		Momentum.BreakCombo(state.Meters)
 	end
@@ -648,6 +747,10 @@ function PlotService.Start()
 	started = true
 	EnemyService.SetHitHandler(PlotService.ApplyHit)
 	SpriteService.SetCollectHandler(PlotService.SpriteCollect)
+	EventService.SetRushHandler(PlotService.SpawnRushGift)
+	EventService.Start(function()
+		return plots
+	end)
 	PrestigeService.SetRestartHandler(PlotService.Restart)
 	EnemyService.Start(function()
 		return plots

@@ -19,6 +19,8 @@ local ClientState = {
 	Trees = { Embers = {}, Shards = {} } :: { [string]: any },
 	TotalGifts = BigNum.Zero,
 	Offline = nil :: { Amount: any, Seconds: number }?,
+	Event = nil :: { [string]: any }?, -- server-wide: { RushLeft, NextRush, GoalsDone, GoalProgress, GoalTarget, BoostLeft }
+	Daily = nil :: { [string]: any }?, -- { NextDay, Streak, Quests }
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -40,6 +42,10 @@ local knockbackEvent = Instance.new("BindableEvent")
 ClientState.Knockback = knockbackEvent.Event -- (Vector3 away)
 local stunEvent = Instance.new("BindableEvent")
 ClientState.Stunned = stunEvent.Event -- (seconds)
+local toastEvent = Instance.new("BindableEvent")
+ClientState.Toast = toastEvent.Event -- (text)
+local launchEvent = Instance.new("BindableEvent")
+ClientState.Launch = launchEvent.Event -- (upward speed)
 local offlineEvent = Instance.new("BindableEvent")
 ClientState.OfflineChanged = offlineEvent.Event
 local classEvent = Instance.new("BindableEvent")
@@ -178,6 +184,32 @@ function handlers.Offline(raw, seconds)
 		ClientState.Offline = nil
 	end
 	offlineEvent:Fire(ClientState.Offline)
+end
+
+function handlers.Event(info)
+	if type(info) == "table" then
+		ClientState.Event = info
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Daily(info)
+	if type(info) == "table" then
+		ClientState.Daily = info
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Badge(id, name, tokens)
+	if type(name) == "string" then
+		toastEvent:Fire(string.format("Badge: %s%s", name, if tokens and tokens > 0 then string.format("  (+%d Tokens)", tokens) else ""))
+	end
+end
+
+function handlers.Launch(speed)
+	if type(speed) == "number" then
+		launchEvent:Fire(math.min(speed, 120))
+	end
 end
 
 function handlers.Meters(meters)

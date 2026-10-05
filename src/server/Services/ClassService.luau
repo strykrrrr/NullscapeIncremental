@@ -11,6 +11,7 @@ local ClassMath = require(Shared.ClassMath)
 local Config = require(Shared.Config)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local BadgeService = require(script.Parent.BadgeService)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -79,6 +80,7 @@ function ClassService.AddMasteryXp(player: Player, amount: number)
 	if not before or after.Level ~= before.Level then
 		EconomyService.Refresh(player)
 		syncClasses(player)
+		BadgeService.Check(player)
 	end
 end
 

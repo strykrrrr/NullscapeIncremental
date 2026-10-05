@@ -102,6 +102,13 @@ local function hookEvents()
 	ClientState.Stunned:Connect(function(seconds)
 		stunnedUntil = os.clock() + seconds
 	end)
+	ClientState.Launch:Connect(function(speed)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, speed, root.AssemblyLinearVelocity.Z)
+		end
+	end)
 	ClientState.Knockback:Connect(function(away)
 		MovementController.Burst(away, 35)
 	end)

@@ -3,7 +3,6 @@
 
 local BigNum = require(script.Parent.BigNum)
 local Config = require(script.Parent.Config)
-local CurseMath = require(script.Parent.CurseMath)
 
 local BadgeLogic = {}
 
