@@ -9,18 +9,17 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local EconomyMath = require(Shared.EconomyMath)
-local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
 local TileGen = require(Shared.TileGen)
 local VisualStyle = require(Shared.VisualStyle)
 local ItemMath = require(Shared.ItemMath)
 local PlotState = require(script.Parent.PlotState)
+local GiftService = require(script.Parent.GiftService)
 local WardenService = require(script.Parent.WardenService)
 local PlayerHazardService = require(script.Parent.PlayerHazardService)
 local AltarService = require(script.Parent.AltarService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
-local ClassService = require(script.Parent.ClassService)
 local EnemyService = require(script.Parent.EnemyService)
 local OfferService = require(script.Parent.OfferService)
 local PrestigeService = require(script.Parent.PrestigeService)
@@ -29,7 +28,6 @@ local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local AnalyticsLog = require(script.Parent.AnalyticsLog)
-local GiftMath = require(Shared.GiftMath)
 local SpriteService = require(script.Parent.SpriteService)
 local CurseMath = require(Shared.CurseMath)
 local PartyMath = require(Shared.PartyMath)
@@ -51,17 +49,17 @@ local SlideState = Remotes:WaitForChild("SlideState") :: RemoteEvent
 local SLOTS = 8
 local RING_RADIUS = Config.TileGen.PlotRingRadius
 local VOID_Y = -60 -- relative to the plot; below this a player has fallen
-local GIFT_LIFT = 1.5 -- a gift hovers this far above the tile surface
-local GIFT_MARGIN = 4 -- gifts keep this far in from a tile edge
 
 type PlotState = PlotState.State
 
 local PlotService = {}
 
+local clearGifts, spawnGift, spawnNormal = GiftService.ClearGifts, GiftService.SpawnGift, GiftService.SpawnNormal
+
 local rt = PlotState.Runtime
 local plots, ownPlots, plotsFolder = PlotState.Plots, PlotState.OwnPlots, PlotState.Folder
 local runningStates, syncRound, memberCount = PlotState.RunningStates, PlotState.SyncRound, PlotState.MemberCount
-local teleportToSpawn, teleportAll, tileUnder = PlotState.TeleportToSpawn, PlotState.TeleportAll, PlotState.TileUnder
+local teleportToSpawn, teleportAll = PlotState.TeleportToSpawn, PlotState.TeleportAll
 
 local usedSlots: { [number]: boolean } = {}
 
@@ -79,140 +77,6 @@ local function slotOrigin(slot: number): CFrame
 	local angle = (slot - 1) / SLOTS * math.pi * 2
 	local position = Vector3.new(math.cos(angle) * RING_RADIUS, 50, math.sin(angle) * RING_RADIUS)
 	return CFrame.new(position)
-end
-
-local function clearGifts(state: PlotState)
-	for _, gift in state.Gifts do
-		gift.Part:Destroy()
-	end
-	table.clear(state.Gifts)
-end
-
--- Instant (rare / rush) golden gifts currently lying on the plot.
-local function countLooseGolden(state: PlotState): number
-	local n = 0
-	for _, gift in state.Gifts do
-		if gift.Golden and gift.Instant then
-			n += 1
-		end
-	end
-	return n
-end
-
--- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
--- being held at risk until banking like collapse golden gifts.
-local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
-	local solid, weights = {}, {}
-	for _, part in state.TileParts do
-		if part.Parent and part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
-			table.insert(solid, part)
-			-- Bigger tiles hold proportionally more gifts.
-			local area = part.Size.X * part.Size.Z / (Config.TileGen.PadNarrow * Config.TileGen.PadNarrow)
-			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing") * area)
-		end
-	end
-	if #solid == 0 then
-		return
-	end
-	local tile = solid[GiftMath.Pick(weights, math.random())]
-	-- Golden gifts do not appear among the normal gifts unless an Altar of Passage is open this round (otherwise they
-	-- only come once the beacon opens). With the passage open a share of spawns turn golden, up to a few waiting at once.
-	if not golden and state.Mods.Passage and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
-		local data = DataService.GetProfile(state.Player).Data
-		local chance = GiftMath.RareGoldenChance(PrestigeService.GetEffects(state.Player).GoldenChanceMult, data.Stats.Ignites)
-			* Config.AltarRules.PassageChanceMult
-		if math.random() < chance then
-			golden, instant = true, true
-		end
-	end
-	-- Variants: Prism and Void need their Shard nodes; Cracked comes from the Shattered Wrapping curse.
-	local variant: string? = nil
-	if not golden then
-		local shard = PrestigeService.GetShardEffects(state.Player)
-		variant = GiftMath.Variant(math.random(), shard.PrismGifts, shard.VoidGifts)
-		local curses = DataService.GetProfile(state.Player).Data.Curses.Active
-		if not variant and CurseMath.Has(curses, "ShatteredWrapping") and math.random() < Config.GiftVariants.Cracked.Chance then
-			variant = "Cracked"
-		end
-	end
-	local id = state.NextGiftId
-	state.NextGiftId += 1
-
-	local mult = 1
-	for _, def in Config.TileTypes do
-		if def.Id == tile:GetAttribute("TileType") then
-			mult = def.GiftMult
-		end
-	end
-
-	-- Gifts are 3-part models, which is more than the plot part budget allows when hundreds are waiting: beyond
-	-- Config.Props.Gift.DetailLimit they spawn as a plain cube, and only the first LightLimit golden gifts carry a light.
-	local waiting, lit = 0, 0
-	for _, other in state.Gifts do
-		waiting += 1
-		if other.Golden and other.Part:FindFirstChildOfClass("PointLight") then
-			lit += 1
-		end
-	end
-	local room = Vector3.new(math.max(0, tile.Size.X - GIFT_MARGIN), 0, math.max(0, tile.Size.Z - GIFT_MARGIN))
-	local position = Vector3.new(
-		tile.Position.X + (math.random() - 0.5) * room.X,
-		(tile:GetAttribute("SurfaceY") :: number) + GIFT_LIFT,
-		tile.Position.Z + (math.random() - 0.5) * room.Z
-	)
-	local kind = if golden then "Golden" else variant or "Normal"
-	local part = PropBuilder.Gift(kind, position, waiting < Config.Props.Gift.DetailLimit, golden and lit < Config.Props.Gift.LightLimit)
-	part.Name = "Gift" .. id
-	part:SetAttribute("GiftId", id)
-	part:SetAttribute("Golden", golden)
-	part:SetAttribute("Variant", variant)
-	part.Parent = state.Model
-	if variant == "Prism" then
-		mult *= Config.GiftVariants.Prism.ValueMult
-	elseif variant == "Cracked" then
-		mult *= Config.GiftVariants.Cracked.ValueMult
-	end
-	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult, Instant = instant, Variant = variant }
-
-	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
-	if not golden and CurseMath.Has(DataService.GetProfile(state.Player).Data.Curses.Active, "ShatteredWrapping") then
-		task.delay(4, function()
-			local gift = state.Gifts[id]
-			if gift then
-				state.Gifts[id] = nil
-				gift.Part:Destroy()
-			end
-		end)
-	end
-end
-
--- The plot never holds more normal gifts than the round still needs: quota minus what you have already collected. So
--- standing around does not stockpile gifts to sweep up later; waiting just means waiting.
-local function countNormal(state: PlotState): number
-	local n = 0
-	for _, gift in state.Gifts do
-		if not gift.Golden then
-			n += 1
-		end
-	end
-	return n
-end
-
-local function spawnNormal(state: PlotState): boolean
-	if countNormal(state) >= state.Round.Quota - state.Round.Collected then
-		-- Normal gifts are capped, but an open passage still lets gold turn up (it does not count against the cap).
-		if state.Mods.Passage and state.Round.Phase == "Gathering" and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
-			local data = DataService.GetProfile(state.Player).Data
-			local chance = GiftMath.RareGoldenChance(PrestigeService.GetEffects(state.Player).GoldenChanceMult, data.Stats.Ignites)
-				* Config.AltarRules.PassageChanceMult
-			if math.random() < chance then
-				spawnGift(state, true, true)
-			end
-		end
-		return false
-	end
-	spawnGift(state, false)
-	return true
 end
 
 local buildPlot -- forward declaration
@@ -524,109 +388,6 @@ function buildPlot(state: PlotState)
 	state.BeaconArmedAt = math.huge
 end
 
-local function collect(player: Player, giftId)
-	local state = plots[player] -- party guests collect on the host's plot
-	if not state or type(giftId) ~= "number" then
-		return
-	end
-	local gift = state.Gifts[giftId] -- plot membership: only gifts on the player's own plot exist here
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not gift or not gift.Part.Parent or not root then
-		return
-	end
-	local distance = (root.Position - gift.Part.Position).Magnitude
-	local data = DataService.GetProfile(player).Data
-	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
-	local _, _, surface = tileUnder(state, root.Position)
-	local floorTop = surface or state.Origin.Position.Y + state.Plot.Hub.TopA
-	local airborne = root.Position.Y > floorTop + 4
-	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
-	local runtime = rt(player)
-	local nowClock = os.clock()
-	if runtime.Falling or nowClock < runtime.DeadUntil then
-		return -- knocked out: no collecting until you respawn
-	end
-	if runtime.Sliding then
-		radius += Config.Slide.CollectBonus -- sliding scoops gifts from a wider reach
-	end
-	if nowClock < runtime.RadiusUntil then
-		radius += runtime.RadiusBonus -- Hookshot: gifts near the hook point are easier to grab
-	end
-	if nowClock < runtime.GhostUntil then
-		radius = math.max(radius, Config.Classes.Phantom.Ability.Tether) -- Phantom: the ghost reaches out to the tether
-	end
-	if not RoundLogic.CanCollect(true, distance, radius) then
-		return
-	end
-
-	-- Golden gifts held at risk only count while collapsing; leave stray ones on the ground otherwise.
-	if gift.Golden and not gift.Instant and state.Round.Phase ~= "Collapsing" then
-		return
-	end
-
-	local quotaReached = false
-	local giftPosition = gift.Part.Position
-	state.Gifts[giftId] = nil
-	gift.Part:Destroy()
-	if gift.Golden then
-		local goldValue = BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult)
-		if gift.Instant then
-			-- Rare spawns and Golden Rush pay straight away; nothing is at risk.
-			DataService.AddCurrency(player, "Gold", goldValue)
-		else
-			state.GoldenCollected += 1
-			local r = rt(player)
-			r.PendingGold = BigNum.add(r.PendingGold, goldValue)
-		end
-		DailyService.Progress(player, "Golden", 1)
-		StateSync:FireClient(
-			player,
-			"Pickup",
-			{ Pos = giftPosition, Value = BigNum.toString(goldValue), Golden = true, Gold = true, AtRisk = not gift.Instant, Combo = 0 }
-		)
-	else
-		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
-		local meters = rt(player).Meters
-		Momentum.Pickup(meters, os.clock())
-		local combo = Momentum.ComboMultiplier(meters, PrestigeService.GetEffects(player).ComboCap)
-		local skill = combo * Momentum.Multiplier(meters)
-		local earned = EconomyService.GrantGifts(player, 1, gift.Mult * skill)
-		SurgeMath.Add(runtime.Surge, os.clock())
-		runtime.RoundGifts = BigNum.add(runtime.RoundGifts, earned)
-		StateSync:FireClient(
-			player,
-			"Pickup",
-			{ Pos = giftPosition, Value = BigNum.toString(earned), Golden = false, Variant = gift.Variant, Combo = meters.Combo }
-		)
-		if gift.Variant == "Void" then
-			-- Void gift: raises gift gain to ^1.01 for 30 s.
-			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)
-		end
-		ClassService.AddMasteryXp(player, 1)
-		quotaReached = RoundLogic.AddCollected(state.Round, 1)
-		EventService.AddGifts(1)
-		DailyService.Progress(player, "Collect", 1)
-
-		-- Chain Idol: a small chance to auto-collect the nearest neighbouring gift.
-		if math.random() < ItemMath.ChainChance(data.Items) then
-			local nearestId, nearestDist = nil, 20
-			for id, other in state.Gifts do
-				local d = (other.Part.Position - gift.Part.Position).Magnitude
-				if not other.Golden and d < nearestDist then
-					nearestId, nearestDist = id, d
-				end
-			end
-			if nearestId then
-				PlotService.SpriteCollect(state, nearestId)
-			end
-		end
-	end
-	syncRound(state)
-	if quotaReached then
-		onQuotaReached(state)
-	end
-end
-
 local function onProfileLoaded(player: Player)
 	local slot = claimSlot()
 	if not slot then
@@ -685,44 +446,6 @@ local function onPlayerRemoving(player: Player)
 	ownPlots[player] = nil
 	usedSlots[state.Slot] = nil
 	state.Model:Destroy()
-end
-
--- Sprites collect at half value with no combo or Momentum, and never touch golden gifts.
-function PlotService.SpriteCollect(state: PlotState, giftId: number)
-	local gift = state.Gifts[giftId]
-	if not gift then
-		return
-	end
-	if gift.Golden then
-		-- Safe Collapse: sprites gather golden gifts at 25% of active Gold, with no risk.
-		if not PrestigeService.GetShardEffects(state.Player).SafeCollapse or state.Round.Phase ~= "Collapsing" then
-			return
-		end
-		state.Gifts[giftId] = nil
-		gift.Part:Destroy()
-		DataService.AddCurrency(state.Player, "Gold", BigNum.mul(EconomyService.GoldenValue(state.Player), 0.25))
-		return
-	end
-	state.Gifts[giftId] = nil
-	gift.Part:Destroy()
-	EconomyService.GrantGifts(state.Player, 1, gift.Mult * PrestigeService.GetShardEffects(state.Player).SpriteValue)
-	local quotaReached = RoundLogic.AddCollected(state.Round, 1)
-	syncRound(state)
-	if quotaReached then
-		onQuotaReached(state)
-	end
-end
-
--- Golden Rush: a golden gift drops on a plot (paid instantly) while the rush is on.
--- Like every golden gift, they only appear once the beacon is open (never while still gathering), and only a few at a time.
-function PlotService.SpawnRushGift(state: PlotState)
-	if
-		state.Plot
-		and (state.Round.Phase == "BeaconLit" or state.Round.Phase == "Collapsing")
-		and countLooseGolden(state) < Config.Gifts.MaxRushGolden
-	then
-		spawnGift(state, true, true)
-	end
 end
 
 -- Studio debug: flip a round modifier ("Passage" opens golden gifts while gathering).
@@ -792,14 +515,15 @@ function PlotService.Start()
 	started = true
 	EnemyService.SetHitHandler(PlayerHazardService.ApplyHit)
 	PlayerHazardService.SetBeaconHandler(bank)
+	GiftService.SetQuotaHandler(onQuotaReached)
 	WardenService.SetRoundHandlers({
 		Bank = bank,
 		RaiseBeacon = raiseBeacon,
 		BeginRound = beginRound,
 		AutoBankOn = autoBankOn,
 	})
-	SpriteService.SetCollectHandler(PlotService.SpriteCollect)
-	EventService.SetRushHandler(PlotService.SpawnRushGift)
+	SpriteService.SetCollectHandler(GiftService.SpriteCollect)
+	EventService.SetRushHandler(GiftService.SpawnRushGift)
 	EventService.Start(runningStates)
 	PrestigeService.SetRestartHandler(PlotService.Restart)
 	EnemyService.Start(runningStates)
@@ -812,7 +536,7 @@ function PlotService.Start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
-	CollectGift.OnServerEvent:Connect(collect)
+	CollectGift.OnServerEvent:Connect(GiftService.Collect)
 	SlideState.OnServerEvent:Connect(function(player, on)
 		-- Only a flag: it widens collect reach and speeds Momentum, both bounded; speed itself is still sampled.
 		local r = rt(player)
