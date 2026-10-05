@@ -33,6 +33,9 @@ local validators: { [string]: (any, any) -> boolean } = {
 	AutoBuy = function(v)
 		return type(v) == "boolean"
 	end,
+	AutoIgniteAt = function(v)
+		return type(v) == "number" and v >= 0 and v == math.floor(v) and v <= 1e9
+	end,
 	Stance = function(v, profile)
 		-- Stances unlock at Depth 8.
 		return Config.Stances[v] ~= nil and (v == "Balanced" or profile.Data.Stats.HighestDepth >= 8)

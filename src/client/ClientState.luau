@@ -24,6 +24,7 @@ local ClientState = {
 	Tutorial = {} :: { [string]: boolean },
 	Party = { Host = "", Members = {} } :: { [string]: any },
 	PartyInvite = nil :: { From: string }?,
+	AscendPeakLog = 0,
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -80,6 +81,7 @@ function handlers.Snapshot(state)
 	if state.OfflinePending and BigNum.sign(BigNum.fromString(state.OfflinePending)) > 0 then
 		ClientState.Offline = { Amount = BigNum.fromString(state.OfflinePending), Seconds = state.OfflineSeconds or 0 }
 	end
+	ClientState.AscendPeakLog = (state.Stats and state.Stats.AscendPeakLog) or 0
 	ClientState.Highest = (state.Stats and state.Stats.HighestDepth) or 1
 	ClientState.Loaded = true
 	loadedEvent:Fire()
@@ -170,6 +172,9 @@ end
 function handlers.TotalGifts(raw)
 	if type(raw) == "string" then
 		ClientState.TotalGifts = BigNum.fromString(raw)
+		if BigNum.sign(ClientState.TotalGifts) > 0 then
+			ClientState.AscendPeakLog = math.max(ClientState.AscendPeakLog, BigNum.log10(ClientState.TotalGifts))
+		end
 		currencyEvent:Fire("TotalGifts", ClientState.TotalGifts)
 	end
 end
@@ -228,6 +233,12 @@ function handlers.PartyInvite(info)
 		ClientState.PartyInvite = info
 		toastEvent:Fire(info.From .. " invited you to a party - press Q > Party")
 		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Toast(text)
+	if type(text) == "string" then
+		toastEvent:Fire(text)
 	end
 end
 

@@ -47,6 +47,23 @@ function EconomyService.ExtraMults(player: Player, data): { [string]: any }
 	return out
 end
 
+-- Exponent sources (Void Shard tree, Trials, Void gifts): late-game power that pushes numbers into e(e) territory.
+local powProviders: { (Player, any) -> { [string]: number } } = {}
+
+function EconomyService.RegisterPowProvider(provider: (Player, any) -> { [string]: number })
+	table.insert(powProviders, provider)
+end
+
+function EconomyService.ExtraPows(player: Player, data): { [string]: number }
+	local out = {}
+	for _, provider in powProviders do
+		for source, value in provider(player, data) do
+			out[source] = value
+		end
+	end
+	return out
+end
+
 -- Built-in provider: curse rewards, the permanent Curse Weight bonus and the Survivor multiplier.
 extraProviders[1] = function(_, data)
 	return {
@@ -72,7 +89,11 @@ local function rebuild(player: Player)
 	for source, value in EconomyService.ExtraMults(player, data) do
 		mults[source] = value
 	end
-	pipelines[player] = EconomyMath.BuildGiftPipeline(data.GiftUpgrades, data.Stats.Depth, { Mults = mults })
+	local pows = {}
+	for source, value in EconomyService.ExtraPows(player, data) do
+		pows[source] = value
+	end
+	pipelines[player] = EconomyMath.BuildGiftPipeline(data.GiftUpgrades, data.Stats.Depth, { Mults = mults, Pows = pows })
 end
 
 -- The player's pipeline, so other services can register their own mult/pow sources on it.

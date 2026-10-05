@@ -116,6 +116,22 @@ function EnemyService.OnRoundStart(state)
 	end
 end
 
+-- Adds one enemy of a random active type to the plot right now (Altar of Fortune's bane).
+function EnemyService.AddEnemy(state)
+	local runtime = active[state]
+	local profile = DataService.GetProfile(state.Player)
+	if not runtime or not profile then
+		return
+	end
+	local types = profile.Data.Enemies.Active
+	local tiles = solidTiles(state)
+	if #tiles == 0 then
+		return
+	end
+	local id = if #types > 0 then types[math.random(#types)] else "Mine"
+	spawnEnemy(state, runtime.Enemies, id, tiles[math.random(#tiles)])
+end
+
 function EnemyService.OnRoundEnd(state)
 	active[state] = nil
 end
@@ -142,7 +158,7 @@ local function step(state, runtime, dt: number)
 	if not anyRoot then
 		return
 	end
-	local speedMult = EnemyLogic.SpeedMult(state.Round.Depth)
+	local speedMult = EnemyLogic.SpeedMult(state.Round.Depth) * (state.Mods and state.Mods.EnemySpeed or 1)
 	local now = os.clock()
 
 	local function nearest(pos: Vector3): BasePart

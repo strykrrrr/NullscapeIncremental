@@ -29,6 +29,20 @@ function CurseMath.WeightBonus(highestWeight: number)
 	return BigNum.fromLog10(highestWeight * math.log10(Config.CurseBonusBase))
 end
 
+-- Greater Curse effects.
+function CurseMath.GatherTilesFall(active: { string }): boolean
+	return CurseMath.Has(active, "CrumblingGround")
+end
+
+function CurseMath.OneHitKills(active: { string }): boolean
+	return CurseMath.Has(active, "GlassSoul")
+end
+
+-- Spawn interval multiplier (Starved Void: gifts spawn 60% slower, i.e. interval x2.5).
+function CurseMath.SpawnIntervalMult(active: { string }): number
+	return if CurseMath.Has(active, "StarvedVoid") then 2.5 else 1
+end
+
 function CurseMath.Has(active: { string }, id: string): boolean
 	return table.find(active, id) ~= nil
 end

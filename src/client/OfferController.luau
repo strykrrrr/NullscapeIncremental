@@ -16,7 +16,7 @@ local gui: ScreenGui
 local root: Frame
 
 local function describe(kind: string, id: string): (string, string)
-	if kind == "Curse" then
+	if kind == "Curse" or kind == "Greater" then
 		local c = Config.Curses[id]
 		local reward = c.Reward
 		local text = if reward.Gifts then string.format("x%.2f gifts", reward.Gifts)
@@ -51,7 +51,9 @@ local function show(offer)
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 24
 	title.TextColor3 = Palette.Text
-	title.Text = if offer.Kind == "Curse" then "Choose a curse (or skip)" else "A new hazard joins your plot - pick one"
+	title.Text = if offer.Kind == "Curse" then "Choose a curse (or skip)"
+		elseif offer.Kind == "Greater" then "GREATER CURSE - brutal, x10 reward (skipping costs Gold)"
+		else "A new hazard joins your plot - pick one"
 	title.Size = UDim2.new(1, 0, 0, 40)
 	title.Parent = root
 

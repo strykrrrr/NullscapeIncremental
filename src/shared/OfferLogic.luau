@@ -42,6 +42,27 @@ function OfferLogic.CurseOffer(data, depth: number, seed: number): Offer?
 	return { Kind = "Curse", Options = take(shuffled(pool, Random.new(seed)), 3), Skippable = true, Depth = depth }
 end
 
+-- Greater Curse offer: every 25 Depth, all three options (minus any already active). Skipping costs Gold.
+function OfferLogic.GreaterOffer(data, depth: number): Offer?
+	if depth < (data.NextGreaterDepth or Config.GreaterOfferEvery) then
+		return nil
+	end
+	local options = {}
+	for _, id in Config.GreaterOrder do
+		if not table.find(data.Active, id) then
+			table.insert(options, id)
+		end
+	end
+	if #options == 0 then
+		return nil
+	end
+	return { Kind = "Greater", Options = options, Skippable = true, Depth = depth }
+end
+
+function OfferLogic.NextGreaterDepth(depth: number): number
+	return depth + Config.GreaterOfferEvery
+end
+
 function OfferLogic.EnemyOffer(data, depth: number, seed: number): Offer?
 	if depth < data.NextOfferDepth then
 		return nil

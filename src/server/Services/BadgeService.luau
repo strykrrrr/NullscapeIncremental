@@ -16,7 +16,9 @@ local BadgeService = {}
 local function trackPeak(data)
 	local total = BigNum.fromString(data.Stats.TotalGifts)
 	if BigNum.sign(total) > 0 then
-		data.Stats.PeakGiftsLog = math.max(data.Stats.PeakGiftsLog or 0, BigNum.log10(total))
+		local lg = BigNum.log10(total)
+		data.Stats.PeakGiftsLog = math.max(data.Stats.PeakGiftsLog or 0, lg)
+		data.Stats.AscendPeakLog = math.max(data.Stats.AscendPeakLog or 0, lg) -- feeds the Ascend Shard formula
 	end
 end
 

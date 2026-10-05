@@ -173,6 +173,20 @@ Config.Curses = {
 	HungryVoid = { Name = "Hungry Void", Weight = 3, Reward = { Gifts = 2.5 }, Desc = "Enemies spawn 50% more often" },
 }
 Config.CurseOrder = { "HeavyAir", "ShatteredWrapping", "QuickRot", "Encore", "Minefield", "LiarsCounter", "FalseBeacons", "HungryVoid" }
+-- Greater Curses: offered every 25 Depth, three brutal options, Weight 10 for x10 to a currency.
+-- The first two examples are from the design doc; the third is this game's own.
+Config.GreaterCurses = {
+	CrumblingGround = { Name = "Crumbling Ground", Weight = 10, Reward = { Gifts = 10 }, Desc = "Tiles fall during gathering too", Greater = true },
+	GlassSoul = { Name = "Glass Soul", Weight = 10, Reward = { Gold = 10 }, Desc = "One hit kills, shields disabled", Greater = true },
+	StarvedVoid = { Name = "Starved Void", Weight = 10, Reward = { Gifts = 10 }, Desc = "Gifts spawn 60% slower", Greater = true },
+}
+Config.GreaterOrder = { "CrumblingGround", "GlassSoul", "StarvedVoid" }
+for id, def in Config.GreaterCurses do
+	Config.Curses[id] = def -- shared lookup so Weight and rewards flow through CurseMath
+end
+Config.GreaterOfferEvery = 25
+Config.GreaterSkipGoldenGifts = 50 -- skipping a Greater Curse costs this many golden gifts' worth of Gold (placeholder)
+
 Config.CurseOfferEvery = 5 -- Depth between curse offers
 Config.CurseBonusBase = 1.1 -- permanent bonus = 1.1 ^ highest total Weight ever reached
 Config.CurseSkipsFree = true
@@ -200,7 +214,31 @@ for _, node in Config.EmberTree do
 	Config.EmberTreeById[node.Id] = node
 end
 
+-- Void Shard tree (Ascend layer; resets on Rupture). Costs/effects from the design doc.
+Config.ShardTree = {
+	{ Id = "Remembrance", Name = "Remembrance", Cost = 1, Effect = { KeepEmberTree = true } },
+	{ Id = "SafeCollapse", Name = "Safe Collapse", Cost = 2, Effect = { SafeCollapse = true } },
+	{ Id = "PrismSight", Name = "Prism Sight", Cost = 3, Effect = { PrismGifts = true } },
+	{ Id = "Trialbound", Name = "Trialbound", Cost = 5, Effect = { Trials = true } },
+	{ Id = "VoidGifts", Name = "Void Gifts", Cost = 10, Effect = { VoidGifts = true } },
+	{ Id = "Power1", Name = "Power I", Cost = 20, Effect = { Pow = 1.01 } },
+	{ Id = "Power2", Name = "Power II", Cost = 200, Requires = "Power1", Effect = { Pow = 1.02 } },
+	{ Id = "Power3", Name = "Power III", Cost = 2000, Requires = "Power2", Effect = { Pow = 1.03 } },
+	{ Id = "AutoIgnite", Name = "Auto-Ignite", Cost = 50, Effect = { AutoIgnite = true } },
+	{ Id = "SpriteLord", Name = "Sprite Lord", Cost = 100, Effect = { SpriteValue = 1.0 } },
+}
+Config.ShardTreeById = {} :: { [string]: any }
+for _, node in Config.ShardTree do
+	Config.ShardTreeById[node.Id] = node
+end
+-- Repeatable: Fracture costs 5 x 4^n and gives gift gain ^(1 + 0.005 n).
+Config.Fracture = { Id = "Fracture", Name = "Fracture", BaseCost = 5, Scale = 4, PowPerLevel = 0.005 }
+
 Config.Prestige = {
+	ShardLogDivisor = 300, -- Shards = floor((log10(total Gifts) / 300) ^ 3)
+	ShardExponent = 3,
+	ShardEffectPerLog = 0.02, -- gift gain ^ (1 + 0.02 * log10(1 + Shards))
+	AutoIgniteAt = 0, -- default Ember threshold for Auto-Ignite until the player picks one
 	EmberDivisor = 1e10, -- Embers = floor((total Gifts / 1e10) ^ 0.25)
 	EmberExponent = 0.25,
 	EmberEffectExponent = 0.75, -- Gifts x (1 + Embers) ^ 0.75
@@ -284,6 +322,25 @@ Config.Party = {
 	DepthWindow = 10, -- guests only gain Depth if the host is within this many of their own
 }
 
+-- Altars (shrine tiles): one per round at most, 25% chance from Depth 10. Costs are placeholders where the
+-- doc says "Gold (scales)" / "Gold (large)".
+Config.Altars = {
+	Fortune = { Name = "Altar of Fortune", Desc = "Free: a random boon or bane for this round" },
+	Greed = { Name = "Altar of Greed", Desc = "10% of your Gold: x3 golden gifts this collapse, enemies twice as fast" },
+	Ward = { Name = "Altar of Ward", Desc = "Gold: one shield that blocks a hit or a fall" },
+	Cleansing = { Name = "Altar of Cleansing", Desc = "Gold: remove one active curse" },
+	Mirror = { Name = "Mirror Shrine", Desc = "Free: repeat the last altar you used" },
+}
+Config.AltarOrder = { "Fortune", "Greed", "Ward", "Cleansing", "Mirror" }
+Config.AltarRules = {
+	MinDepth = 10,
+	Chance = 0.25,
+	GreedGoldFraction = 0.1,
+	WardGoldenGifts = 5, -- placeholder: Ward costs this many golden gifts' worth of Gold, scaling with Depth
+	CleansingGoldenGifts = 40, -- placeholder ("Gold (large)")
+	FortuneOutcomes = { "DoubleGold", "ExtraEnemy", "FreeShield" },
+}
+
 Config.GiftUpgradesById = {} :: { [string]: any }
 for _, def in Config.GiftUpgrades do
 	Config.GiftUpgradesById[def.Id] = def
@@ -310,6 +367,7 @@ function Config.NewData()
 			PerfectCollapse = false, -- banked a collapse with every golden gift collected
 			Revives = 0,
 			Ascensions = 0,
+			AscendPeakLog = 0, -- highest log10(total Gifts) reached since the last Ascend
 			IdleRate = "0;0", -- Gifts per second while away (sprites + auto-bank), saved on leave
 		},
 		GiftUpgrades = {}, -- [upgradeId] = level
@@ -317,11 +375,11 @@ function Config.NewData()
 		Trees = { Embers = {}, Shards = {} }, -- [nodeId] = level
 		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} }, -- Mastery[class] = { Level, Xp }
 		Enemies = { Active = {}, NextOfferDepth = 4 },
-		Curses = { Active = {}, NextOfferDepth = 5 },
+		Curses = { Active = {}, NextOfferDepth = 5, NextGreaterDepth = 25, LastAltar = "" },
 		Badges = {},
 		Tutorial = {}, -- [stepId] = true once shown/completed
 		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
-		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced" },
+		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced", AutoIgniteAt = 0 },
 		OfflinePending = "0;0", -- unclaimed offline Gifts
 		OfflineSeconds = 0,
 		LastOnline = 0,

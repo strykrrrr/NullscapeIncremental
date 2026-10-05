@@ -7,6 +7,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CurseMath = require(Shared.CurseMath)
 local OfferLogic = require(Shared.OfferLogic)
+local BigNum = require(Shared.BigNum)
+local Config = require(Shared.Config)
+local Formatter = require(Shared.Formatter)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local BadgeService = require(script.Parent.BadgeService)
@@ -49,6 +52,10 @@ function OfferService.CheckOffers(player: Player, depth: number)
 	if curse then
 		table.insert(queued[player], curse)
 	end
+	local greater = OfferLogic.GreaterOffer(data.Curses, depth)
+	if greater then
+		table.insert(queued[player], 1, greater) -- the big decision comes first
+	end
 	present(player)
 end
 
@@ -64,10 +71,27 @@ local function resolve(player: Player, choice: any)
 	if not OfferLogic.IsValidChoice(offer, choice) then
 		return
 	end
-	pending[player] = nil
 	local data = profile.Data
 
-	if offer.Kind == "Curse" then
+	if offer.Kind == "Greater" and choice == nil then
+		-- Skipping a Greater Curse costs Gold; if the player cannot pay, the offer stays open.
+		local cost = BigNum.mul(EconomyService.GoldenValue(player), Config.GreaterSkipGoldenGifts)
+		local gold = DataService.GetCurrency(player, "Gold")
+		if not BigNum.atLeast(gold, cost) then
+			StateSync:FireClient(player, "Toast", "Skipping costs " .. Formatter.format(cost) .. " Gold")
+			StateSync:FireClient(player, "Offer", offer) -- keep the cards on screen
+			return
+		end
+		DataService.SetCurrency(player, "Gold", BigNum.max(BigNum.sub(gold, cost), BigNum.Zero))
+	end
+	pending[player] = nil
+	if offer.Kind == "Greater" then
+		data.Curses.NextGreaterDepth = OfferLogic.NextGreaterDepth(offer.Depth)
+		if choice then
+			table.insert(data.Curses.Active, choice)
+			data.Stats.HighestCurseWeight = math.max(data.Stats.HighestCurseWeight, CurseMath.TotalWeight(data.Curses.Active))
+		end
+	elseif offer.Kind == "Curse" then
 		data.Curses.NextOfferDepth = OfferLogic.NextCurseDepth(offer.Depth)
 		if choice then
 			table.insert(data.Curses.Active, choice)

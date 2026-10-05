@@ -1,7 +1,10 @@
 local Config = require("../shared/Config")
 local CurseMath = require("../shared/CurseMath")
 local EnemyLogic = require("../shared/EnemyLogic")
+local AltarLogic = require("../shared/AltarLogic")
+local BigNum = require("../shared/BigNum")
 local OfferLogic = require("../shared/OfferLogic")
+local Random = require("./RandomShim")
 
 return function(test, expect)
 	test("enemies unlock by depth", function()
@@ -96,5 +99,44 @@ return function(test, expect)
 		expect(not OfferLogic.IsValidChoice(o, "Minefield"))
 		o.Skippable = false
 		expect(not OfferLogic.IsValidChoice(o, nil))
+	end)
+
+	test("greater curses offered every 25 depth, brutal, weight 10", function()
+		local data = { Active = {}, NextGreaterDepth = 25 }
+		expect(OfferLogic.GreaterOffer(data, 24) == nil)
+		local o = OfferLogic.GreaterOffer(data, 25)
+		expect(o and o.Kind == "Greater" and #o.Options == 3 and o.Skippable)
+		expect(Config.Curses.GlassSoul.Weight == 10 and CurseMath.OneHitKills({ "GlassSoul" }))
+		expect(CurseMath.TotalWeight({ "CrumblingGround", "Minefield" }) == 13)
+		expect(CurseMath.Multipliers({ "CrumblingGround" }).Gifts == 10)
+		expect(CurseMath.Multipliers({ "GlassSoul" }).Gold == 10)
+		expect(CurseMath.SpawnIntervalMult({ "StarvedVoid" }) == 2.5 and CurseMath.GatherTilesFall({ "CrumblingGround" }))
+		expect(OfferLogic.NextGreaterDepth(25) == 50)
+		data.Active = { "CrumblingGround", "GlassSoul", "StarvedVoid" }
+		expect(OfferLogic.GreaterOffer(data, 25) == nil)
+	end)
+	test("altar roll respects depth gate and chance", function()
+		local rng = Random.new(5)
+		expect(AltarLogic.Roll(rng, 9, "") == nil)
+		local hits = 0
+		for i = 1, 400 do
+			if AltarLogic.Roll(Random.new(i), 12, "Ward") then hits += 1 end
+		end
+		expect(hits > 60 and hits < 140, tostring(hits)) -- about 25% of 400
+		for i = 1, 200 do
+			expect(AltarLogic.Roll(Random.new(i), 30, "") ~= "Mirror") -- nothing to mirror yet
+		end
+	end)
+	test("altar costs and rules", function()
+		local gv = BigNum.new(100)
+		expect(AltarLogic.Cost("Fortune", BigNum.new(1000), gv, 10) == BigNum.Zero)
+		expect(AltarLogic.Cost("Greed", BigNum.new(1000), gv, 10) == BigNum.new(100))
+		expect(AltarLogic.Cost("Ward", BigNum.new(1000), gv, 10) == BigNum.new(500))
+		expect(AltarLogic.Cost("Ward", BigNum.new(1000), gv, 50) == BigNum.new(1500)) -- scales with Depth
+		expect(AltarLogic.Cost("Cleansing", BigNum.new(1000), gv, 10) == BigNum.new(4000))
+		expect(AltarLogic.CurseToCleanse({ "HeavyAir", "Minefield", "QuickRot" }) == "Minefield")
+		expect(AltarLogic.CurseToCleanse({}) == nil)
+		expect(AltarLogic.Resolve("Mirror", "Greed") == "Greed" and AltarLogic.Resolve("Mirror", "") == nil)
+		expect(AltarLogic.Resolve("Ward", "Greed") == "Ward")
 	end)
 end

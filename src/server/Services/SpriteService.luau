@@ -42,11 +42,17 @@ function SpriteService.OnRoundEnd(state)
 	sprites[state] = nil
 end
 
-function SpriteService.Tick(state, dt: number)
+function SpriteService.Tick(state, dt: number, safeCollapse: boolean)
 	local list = sprites[state]
-	if not list or state.Round.Phase ~= "Gathering" then
+	if not list then
 		return
 	end
+	local phase = state.Round.Phase
+	if phase ~= "Gathering" and phase ~= "Collapsing" then
+		return
+	end
+	-- Golden gifts are only fair game during a collapse, and only with the Safe Collapse node.
+	local goldenOk = safeCollapse and phase == "Collapsing"
 	local claimed = {} -- gift ids already targeted this tick, so sprites spread out
 	for _, sprite in list do
 		if not sprite.Parent then
@@ -54,7 +60,7 @@ function SpriteService.Tick(state, dt: number)
 		end
 		local bestId, bestGift, bestDist = nil, nil, math.huge
 		for id, gift in state.Gifts do
-			if not gift.Golden and not claimed[id] then
+			if (goldenOk or not gift.Golden) and not claimed[id] then
 				local d = (gift.Part.Position - sprite.Position).Magnitude
 				if d < bestDist then
 					bestId, bestGift, bestDist = id, gift, d

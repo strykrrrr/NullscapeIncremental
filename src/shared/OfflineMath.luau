@@ -10,11 +10,11 @@ local O = Config.Offline
 
 -- Idle gifts per second: sprites collecting at ValueMult of gift value. Zero without auto-bank,
 -- because without it nothing would bank the rounds while away.
-function OfflineMath.IdleRate(giftValue, sprites: number, autoBank: boolean)
+function OfflineMath.IdleRate(giftValue, sprites: number, autoBank: boolean, spriteValue: number?)
 	if sprites <= 0 or not autoBank then
 		return BigNum.Zero
 	end
-	return BigNum.mul(giftValue, sprites * Config.Sprites.RatePerSprite * Config.Sprites.ValueMult)
+	return BigNum.mul(giftValue, sprites * Config.Sprites.RatePerSprite * (spriteValue or Config.Sprites.ValueMult))
 end
 
 function OfflineMath.CapSeconds(offlineHours: number, hasGamepass: boolean): number

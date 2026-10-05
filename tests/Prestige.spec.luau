@@ -80,4 +80,46 @@ return function(test, expect)
 		expect(OfflineMath.CapSeconds(8, true) == 24 * 3600)
 		expect(OfflineMath.CapSeconds(12, false) == 12 * 3600)
 	end)
+
+	test("ascend shard formula", function()
+		expect(PrestigeMath.ShardsGain(0) == 0 and PrestigeMath.ShardsGain(299) == 0)
+		expect(PrestigeMath.ShardsGain(300) == 1)
+		expect(PrestigeMath.ShardsGain(600) == 8)
+		expect(PrestigeMath.ShardsGain(1500) == 125)
+	end)
+	test("shard effect and tree powers combine", function()
+		local fx = PrestigeMath.ShardTreeEffects({}, BigNum.Zero)
+		expect(fx.Pow == 1 and fx.SpriteValue == 0.5)
+		local shards = BigNum.new(99)
+		expect(math.abs(PrestigeMath.ShardPow(shards) - 1.04) < 1e-9) -- 1 + 0.02 * log10(100)
+		local owned = { Power1 = 1, Power2 = 1, Fracture = 2, SpriteLord = 1, SafeCollapse = 1 }
+		fx = PrestigeMath.ShardTreeEffects(owned, shards)
+		expect(math.abs(fx.Pow - 1.02 * 1.01 * 1.04) < 1e-9)
+		expect(fx.SpriteValue == 1 and fx.SafeCollapse)
+	end)
+	test("shard node rules", function()
+		expect(PrestigeMath.CanBuyShardNode("Remembrance", {}, 1))
+		expect(not PrestigeMath.CanBuyShardNode("Power2", {}, 1e6)) -- needs Power I
+		expect(PrestigeMath.CanBuyShardNode("Power2", { Power1 = 1 }, 200))
+		expect(PrestigeMath.FractureCost(0) == BigNum.new(5) and PrestigeMath.FractureCost(2) == BigNum.new(80))
+		expect(not PrestigeMath.CanBuyShardNode("Fracture", { Fracture = 2 }, 79))
+	end)
+	test("ascend resets embers unless Remembrance", function()
+		local function fresh()
+			local d = Config.NewData()
+			d.Currencies.Embers = "5;2"
+			d.Trees.Embers = { Kindling = 1 }
+			d.Stats.Ignites = 3
+			d.Stats.AscendPeakLog = 400
+			return d
+		end
+		local d = fresh()
+		PrestigeMath.ApplyAscend(d, 8, PrestigeMath.ShardTreeEffects({}, BigNum.Zero))
+		expect(d.Currencies.Embers == "0;0" and next(d.Trees.Embers) == nil)
+		expect(BigNum.fromString(d.Currencies.Shards) == BigNum.new(8))
+		expect(d.Stats.Ascensions == 1 and d.Stats.Ignites == 3 and d.Stats.AscendPeakLog == 0)
+		d = fresh()
+		PrestigeMath.ApplyAscend(d, 1, PrestigeMath.ShardTreeEffects({ Remembrance = 1 }, BigNum.Zero))
+		expect(d.Trees.Embers.Kindling == 1 and BigNum.fromString(d.Currencies.Embers) == BigNum.new(500))
+	end)
 end

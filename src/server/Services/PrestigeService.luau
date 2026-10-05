@@ -19,6 +19,8 @@ local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local Ignite = Remotes:WaitForChild("Ignite") :: RemoteEvent
 local BuyTreeNode = Remotes:WaitForChild("BuyTreeNode") :: RemoteEvent
 local ClaimOffline = Remotes:WaitForChild("ClaimOffline") :: RemoteEvent
+local Ascend = Remotes:WaitForChild("Ascend") :: RemoteEvent
+local BuyShardNode = Remotes:WaitForChild("BuyShardNode") :: RemoteEvent
 
 local PrestigeService = {}
 
@@ -41,6 +43,23 @@ end
 function PrestigeService.HasGamepassOfflineBoost(_player: Player): boolean
 	return false -- wired to MarketplaceService once a gamepass id exists
 end
+
+function PrestigeService.GetShardEffects(player: Player): PrestigeMath.ShardEffects
+	local profile = DataService.GetProfile(player)
+	if not profile then
+		return PrestigeMath.ShardTreeEffects({}, BigNum.Zero)
+	end
+	return PrestigeMath.ShardTreeEffects(profile.Data.Trees.Shards, BigNum.fromString(profile.Data.Currencies.Shards))
+end
+
+-- Exponent source: Power tier x Fracture x the Shard effect (see PrestigeMath.ShardTreeEffects).
+EconomyService.RegisterPowProvider(function(_, data)
+	local fx = PrestigeMath.ShardTreeEffects(data.Trees.Shards, BigNum.fromString(data.Currencies.Shards))
+	if fx.Pow ~= 1 then
+		return { Shards = fx.Pow }
+	end
+	return {}
+end)
 
 -- Pipeline source: Kindling / Ember Echo / Blaze and the Ember effect (1 + Embers)^0.75.
 EconomyService.RegisterMultProvider(function(_, data)
@@ -68,6 +87,47 @@ function PrestigeService.DoIgnite(player: Player): boolean
 	if restartRound then
 		restartRound(player)
 	end
+	return true
+end
+
+-- Ascend: reset for Void Shards. Needs at least one Shard from the best Gifts total since the last Ascend.
+function PrestigeService.DoAscend(player: Player): boolean
+	local profile = DataService.GetProfile(player)
+	if not profile then
+		return false
+	end
+	local data = profile.Data
+	local gain = PrestigeMath.ShardsGain(data.Stats.AscendPeakLog or 0)
+	if gain < 1 then
+		return false
+	end
+	PrestigeMath.ApplyAscend(data, gain, PrestigeService.GetShardEffects(player))
+	data.Stats.HighestDepth = math.max(data.Stats.HighestDepth, data.Stats.Depth)
+	EconomyService.Refresh(player)
+	DataService.Resync(player)
+	BadgeService.Check(player)
+	AnalyticsLog.First(player, "Ascend")
+	if restartRound then
+		restartRound(player)
+	end
+	return true
+end
+
+function PrestigeService.BuyShardNode(player: Player, nodeId: string): boolean
+	local profile = DataService.GetProfile(player)
+	if not profile then
+		return false
+	end
+	local owned = profile.Data.Trees.Shards
+	local shards = DataService.GetCurrency(player, "Shards")
+	if not PrestigeMath.CanBuyShardNode(nodeId, owned, shards) then
+		return false
+	end
+	local cost = PrestigeMath.ShardNodeCost(nodeId, owned)
+	DataService.SetCurrency(player, "Shards", BigNum.max(BigNum.sub(shards, cost), BigNum.Zero))
+	owned[nodeId] = (owned[nodeId] or 0) + 1
+	EconomyService.Refresh(player)
+	StateSync:FireClient(player, "Tree", "Shards", owned)
 	return true
 end
 
@@ -107,7 +167,12 @@ local function updateIdleRate(player: Player)
 		return
 	end
 	local fx = PrestigeService.GetEffects(player)
-	local rate = OfflineMath.IdleRate(EconomyService.GetGiftValue(player), fx.Sprites, fx.AutoBank and profile.Data.Settings.AutoBank)
+	local rate = OfflineMath.IdleRate(
+		EconomyService.GetGiftValue(player),
+		fx.Sprites,
+		fx.AutoBank and profile.Data.Settings.AutoBank,
+		PrestigeService.GetShardEffects(player).SpriteValue
+	)
 	profile.Data.Stats.IdleRate = BigNum.toString(rate)
 end
 
@@ -178,6 +243,14 @@ function PrestigeService.Start()
 			PrestigeService.BuyNode(player, nodeId)
 		end
 	end))
+	Ascend.OnServerEvent:Connect(guarded(function(player)
+		PrestigeService.DoAscend(player)
+	end))
+	BuyShardNode.OnServerEvent:Connect(guarded(function(player, nodeId)
+		if type(nodeId) == "string" then
+			PrestigeService.BuyShardNode(player, nodeId)
+		end
+	end))
 	ClaimOffline.OnServerEvent:Connect(function(player)
 		PrestigeService.ClaimOffline(player)
 	end)
@@ -187,6 +260,22 @@ function PrestigeService.Start()
 			task.wait(2)
 			for _, player in Players:GetPlayers() do
 				autoBuy(player)
+			end
+		end
+	end)
+	-- Auto-Ignite (Void Shard tree): ignite by itself once the gain reaches the player's chosen Ember amount.
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			for _, player in Players:GetPlayers() do
+				local profile = DataService.GetProfile(player)
+				local threshold = profile and profile.Data.Settings.AutoIgniteAt or 0
+				if profile and threshold >= 1 and PrestigeService.GetShardEffects(player).AutoIgnite then
+					local gain = PrestigeMath.EmbersGain(BigNum.fromString(profile.Data.Stats.TotalGifts))
+					if BigNum.atLeast(gain, threshold) then
+						PrestigeService.DoIgnite(player)
+					end
+				end
 			end
 		end
 	end)

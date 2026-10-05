@@ -221,6 +221,34 @@ local function renderDaily()
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
+local function renderShards()
+	local shards = ClientState.Currencies.Shards or BigNum.Zero
+	local owned = ClientState.Trees.Shards
+	local gain = PrestigeMath.ShardsGain(ClientState.AscendPeakLog or 0)
+	text(content, "Void Shards: " .. fmt(shards), 16, Palette.HexPlum, UDim2.fromOffset(8, 0))
+	text(content, if gain >= 1 then "Ascend now for +" .. gain .. " Shards" else "Ascend needs about e300 total Gifts", 13, Palette.Subtext, UDim2.fromOffset(8, 22), 230)
+	button(content, "Ascend", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), if gain >= 1 then Palette.HexPlum else Palette.VoidHaze, function()
+		Remotes.Ascend:FireServer()
+	end)
+	local y = 48
+	local nodes = table.clone(Config.ShardTree)
+	table.insert(nodes, { Id = "Fracture", Name = "Fracture (repeatable)" })
+	for _, node in nodes do
+		local level = owned[node.Id] or 0
+		local repeatable = node.Id == "Fracture"
+		text(content, node.Name .. (if repeatable then "  Lv " .. level elseif level > 0 then "  (owned)" else ""), 14, if level > 0 and not repeatable then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y))
+		if repeatable or level == 0 then
+			local okBuy = PrestigeMath.CanBuyShardNode(node.Id, owned, shards)
+			text(content, "Cost " .. fmt(PrestigeMath.ShardNodeCost(node.Id, owned)), 12, Palette.Subtext, UDim2.fromOffset(8, y + 18))
+			button(content, "Buy", UDim2.fromOffset(250, y + 2), UDim2.fromOffset(60, 28), if okBuy then Palette.HexPlum else Palette.VoidHaze, function()
+				Remotes.BuyShardNode:FireServer(node.Id)
+			end)
+		end
+		y += 38
+	end
+	content.CanvasSize = UDim2.fromOffset(0, y)
+end
+
 local function renderSettings()
 	local s = ClientState.Settings
 	local y = 4
@@ -246,6 +274,14 @@ local function renderSettings()
 		Remotes.SetSetting:FireServer("Stance", nextStance)
 	end)
 	y += 38
+	local presets = { 0, 10, 100, 1000, 10000 }
+	local current = s.AutoIgniteAt or 0
+	local nextPreset = presets[(table.find(presets, current) or 0) % #presets + 1]
+	text(content, "Auto-Ignite at: " .. (if current == 0 then "Off" else current .. " Embers") .. " (needs Auto-Ignite node)", 13, Palette.Text, UDim2.fromOffset(8, y), 220)
+	button(content, "Cycle", UDim2.fromOffset(230, y - 2), UDim2.fromOffset(80, 28), Palette.FrostTeal, function()
+		Remotes.SetSetting:FireServer("AutoIgniteAt", nextPreset)
+	end)
+	y += 38
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
@@ -263,6 +299,8 @@ function render()
 		renderDaily()
 	elseif tab == "Party" then
 		renderParty()
+	elseif tab == "Shards" then
+		renderShards()
 	else
 		renderSettings()
 	end
@@ -299,8 +337,8 @@ function MenuController.Start()
 	corner.Parent = frame
 	frame.Parent = gui
 
-	for i, name in { "Items", "Classes", "Embers", "Daily", "Party", "Settings" } do
-		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 54, 8), UDim2.fromOffset(52, 28), Palette.VoidHaze, function()
+	for i, name in { "Items", "Classes", "Embers", "Shards", "Daily", "Party", "Settings" } do
+		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 46, 8), UDim2.fromOffset(44, 28), Palette.VoidHaze, function()
 			tab = name
 			render()
 		end)
