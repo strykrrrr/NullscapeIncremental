@@ -5,7 +5,7 @@
 -- raycasts, and (4) write the result straight onto the character's root part. The Humanoid is only kept for health and
 -- for reading the thumbstick / keys (PlatformStand stops it from balancing, walking or fighting us).
 -- The server never trusts this: it samples positions to compute Momentum and checks speed against what the player
--- could legitimately reach (see PlotService.SampleMeters).
+-- could legitimately reach (see PlayerHazardService.SampleMeters).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

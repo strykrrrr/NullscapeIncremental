@@ -88,6 +88,7 @@ bank:     player touches the beacon (TickTriggers reads positions) -> bank -> pa
 | `SpriteService` | Gift Sprites (idle collectors) | Config, EnemyLogic | PlotService |
 | `PlotState` | Plot and per-player runtime types, the `Plots` / `OwnPlots` registries and the `Plots` folder, shared helpers (`SyncRound`, `MemberCount`, `TeleportToSpawn`, `TileUnder`, `RunningStates`). No rules, no loops; requires no plot service. | BigNum, Momentum, SurgeMath, TileGeometry | PlotService and the services split from it |
 | `AltarService` | Altar shrines (roll, place, use, pay) and the False Beacons decoys | Data, Economy, EnemyService, PropBuilder, PlotState, AltarLogic | PlotService (round start) |
+| `PlayerHazardService` | A player's body on a plot: knock-outs and falls, enemy hits and shields, revive markers, tile triggers underfoot (bounce, lift, brittle, False Beacons, beacon touch via an injected handler), ability speed allowance, server-side speed sampling for Momentum | Data, Badge, TileCrumble, PlotState, DeathLogic, Momentum | PlotService (tick, wiring), Main |
 | `PlotService` | **Everything about a plot at runtime** (see "Oversized modules") | ~30 modules | Main |
 | `DebugService` | Studio-only playtest commands (`RunService:IsStudio()` guard) | Data, Economy, Offer | Main |
 
@@ -146,7 +147,7 @@ module may only shrink. Modules over 400 lines:
 
 | Module | Lines | Problem | Proposed split |
 | --- | --- | --- | --- |
-| `server/Services/PlotService` | 1240 (split in progress; `PlotState`, `AltarService` done) | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
+| `server/Services/PlotService` | 963 (split in progress; `PlotState`, `AltarService`, `PlayerHazardService` done) | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
 | `shared/TileGen` | 561 | Split done: geometry and reachability moved to `TileGeometry`; what is left is one job (layout generation). | Watch only. |
 | `shared/Config` | 598 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
 | `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
@@ -154,8 +155,7 @@ module may only shrink. Modules over 400 lines:
 ## Known structure issues (for the next structure audit)
 
 - `PlotService` is the only module that knows the whole round; splitting it is the highest-value refactor.
-- `PlotService.TickTriggers` is called from the tick loop but exported on the module table, and `EnemyService` repeats the
-  "solid, GiftSpot tile" filter that `PlotService` and altars also use: a shared `PlotQueries` helper would remove it.
+- `EnemyService` repeats the "solid, GiftSpot tile" filter that gift spawning and altars also use: a shared `PlotQueries` helper would remove it.
 - Gifts are three parts (cube, ribbon, bow) up to `Config.Props` detail limits, then a plain cube beyond 60 waiting gifts;
   golden gifts add a light up to 12. Plot part count was 142 at Depth 1 (budget 600): re-measure at high Depth.
 - `EnemyService` (413) is on the watch list; the sprite hitbox and 3D enemy code could split into `SpriteEnemies` and `Enemies3D`.

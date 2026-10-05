@@ -58,7 +58,7 @@ server-validated gift collecting, quota, beacon, collapse, golden gifts, falling
 | Item | Where |
 | --- | --- |
 | 6 gift upgrades, 12 item upgrades | `Config.GiftUpgrades`, `Config.Items`, `ItemMath`, `EconomyService` |
-| Combo + penalty rules | `Momentum`, `EnemyLogic.Hit`, `PlotService.ApplyHit` |
+| Combo + penalty rules | `Momentum`, `EnemyLogic.Hit`, `PlayerHazardService.ApplyHit` |
 | Runner, Vaulter, Kite + Mastery | `Config.Classes`, `ClassMath`, `ClassService`, `AbilityController` |
 | 4 enemies (Wisp, Mine, Hopper, Echo) | `EnemyLogic`, `EnemyService` |
 | 8 curses + Curse Weight bonus | `Config.Curses`, `CurseMath`, `OfferService` |
