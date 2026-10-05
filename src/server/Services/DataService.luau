@@ -114,6 +114,12 @@ local function loadProfile(player: Player): Profile?
 
 	local data = Config.NewData()
 	if type(saved) == "table" then
+		for version = saved.Version or 1, Config.DataVersion - 1 do
+			local migrate = Config.Migrations[version]
+			if migrate then
+				migrate(saved)
+			end
+		end
 		reconcile(saved, data)
 		data = saved
 	end
@@ -157,6 +163,15 @@ local function snapshot(profile: Profile)
 		Currencies = deepCopy(data.Currencies),
 		Stats = deepCopy(data.Stats),
 		Settings = deepCopy(data.Settings),
+		GiftUpgrades = deepCopy(data.GiftUpgrades),
+		Items = deepCopy(data.Items),
+		Classes = deepCopy(data.Classes),
+		Curses = deepCopy(data.Curses),
+		Enemies = deepCopy(data.Enemies),
+		Trees = deepCopy(data.Trees),
+		Tutorial = deepCopy(data.Tutorial),
+		OfflinePending = data.OfflinePending,
+		OfflineSeconds = data.OfflineSeconds,
 	}
 end
 
@@ -184,6 +199,14 @@ local function onPlayerRemoving(player: Player)
 	end
 	profiles[player] = nil
 	saveProfile(profile, true)
+end
+
+-- Re-sends the full snapshot (after a prestige reset, for example).
+function DataService.Resync(player: Player)
+	local profile = profiles[player]
+	if profile then
+		StateSync:FireClient(player, "Snapshot", snapshot(profile))
+	end
 end
 
 function DataService.GetProfile(player: Player): Profile?

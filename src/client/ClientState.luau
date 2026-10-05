@@ -11,12 +11,53 @@ local ClientState = {
 	Currencies = {} :: { [string]: any },
 	Stats = {} :: { [string]: any },
 	Settings = {} :: { [string]: any },
+	GiftUpgrades = {} :: { [string]: number }, -- [upgradeId] = level
+	Curses = { Active = {}, NextOfferDepth = 5 } :: { [string]: any },
+	Enemies = { Active = {}, NextOfferDepth = 4 } :: { [string]: any },
+	Offer = nil :: { [string]: any }?, -- pending { Kind, Options, Skippable, Depth }
+	Shields = 0,
+	Trees = { Embers = {}, Shards = {} } :: { [string]: any },
+	TotalGifts = BigNum.Zero,
+	Offline = nil :: { Amount: any, Seconds: number }?,
+	Event = nil :: { [string]: any }?, -- server-wide: { RushLeft, NextRush, GoalsDone, GoalProgress, GoalTarget, BoostLeft }
+	Daily = nil :: { [string]: any }?, -- { NextDay, Streak, Quests }
+	Tutorial = {} :: { [string]: boolean },
+	Party = { Host = "", Members = {} } :: { [string]: any },
+	PartyInvite = nil :: { From: string }?,
+	AscendPeakLog = 0,
+	Highest = 1, -- highest Depth reached, gates item unlocks
+	Items = {} :: { [string]: number },
+	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
+	Meters = { Combo = 0, Momentum = 0 },
+	Round = nil :: { [string]: any }?, -- { Phase, Depth, Quota, Collected, PendingGold }
 }
 
 local loadedEvent = Instance.new("BindableEvent")
 local currencyEvent = Instance.new("BindableEvent")
 ClientState.LoadedSignal = loadedEvent.Event
 ClientState.CurrencyChanged = currencyEvent.Event -- (name, BigNum)
+local upgradeEvent = Instance.new("BindableEvent")
+ClientState.UpgradeChanged = upgradeEvent.Event -- (upgradeId, level)
+local offerEvent = Instance.new("BindableEvent")
+ClientState.OfferChanged = offerEvent.Event -- (offer or nil)
+local hazardEvent = Instance.new("BindableEvent")
+ClientState.HazardsChanged = hazardEvent.Event
+local knockbackEvent = Instance.new("BindableEvent")
+ClientState.Knockback = knockbackEvent.Event -- (Vector3 away)
+local stunEvent = Instance.new("BindableEvent")
+ClientState.Stunned = stunEvent.Event -- (seconds)
+local toastEvent = Instance.new("BindableEvent")
+ClientState.Toast = toastEvent.Event -- (text)
+local launchEvent = Instance.new("BindableEvent")
+ClientState.Launch = launchEvent.Event -- (upward speed)
+local offlineEvent = Instance.new("BindableEvent")
+ClientState.OfflineChanged = offlineEvent.Event
+local classEvent = Instance.new("BindableEvent")
+ClientState.ClassesChanged = classEvent.Event -- (classes table)
+local metersEvent = Instance.new("BindableEvent")
+ClientState.MetersChanged = metersEvent.Event -- ({ Combo, Momentum })
+local roundEvent = Instance.new("BindableEvent")
+ClientState.RoundChanged = roundEvent.Event -- (round table)
 
 local handlers = {}
 
@@ -29,6 +70,19 @@ function handlers.Snapshot(state)
 	end
 	ClientState.Stats = state.Stats or {}
 	ClientState.Settings = state.Settings or {}
+	ClientState.GiftUpgrades = state.GiftUpgrades or {}
+	ClientState.Items = state.Items or {}
+	ClientState.Classes = state.Classes or ClientState.Classes
+	ClientState.Curses = state.Curses or ClientState.Curses
+	ClientState.Enemies = state.Enemies or ClientState.Enemies
+	ClientState.Trees = state.Trees or ClientState.Trees
+	ClientState.Tutorial = state.Tutorial or {}
+	ClientState.TotalGifts = BigNum.fromString((state.Stats and state.Stats.TotalGifts) or "0;0")
+	if state.OfflinePending and BigNum.sign(BigNum.fromString(state.OfflinePending)) > 0 then
+		ClientState.Offline = { Amount = BigNum.fromString(state.OfflinePending), Seconds = state.OfflineSeconds or 0 }
+	end
+	ClientState.AscendPeakLog = (state.Stats and state.Stats.AscendPeakLog) or 0
+	ClientState.Highest = (state.Stats and state.Stats.HighestDepth) or 1
 	ClientState.Loaded = true
 	loadedEvent:Fire()
 end
@@ -40,6 +94,159 @@ function handlers.Currency(name, raw)
 	local value = BigNum.fromString(raw)
 	ClientState.Currencies[name] = value
 	currencyEvent:Fire(name, value)
+end
+
+function handlers.Upgrade(id, level)
+	if type(id) ~= "string" or type(level) ~= "number" then
+		return
+	end
+	ClientState.GiftUpgrades[id] = level
+	upgradeEvent:Fire(id, level)
+end
+
+function handlers.Round(round)
+	if type(round) ~= "table" then
+		return
+	end
+	if type(round.PendingGold) == "string" then
+		round.PendingGold = BigNum.fromString(round.PendingGold)
+	end
+	ClientState.Round = round
+	roundEvent:Fire(round)
+end
+
+function handlers.Item(id, level)
+	if type(id) == "string" and type(level) == "number" then
+		ClientState.Items[id] = level
+		upgradeEvent:Fire(id, level)
+	end
+end
+
+function handlers.Classes(classes)
+	if type(classes) == "table" then
+		ClientState.Classes = classes
+		classEvent:Fire(classes)
+	end
+end
+
+function handlers.Offer(offer)
+	if type(offer) == "table" then
+		ClientState.Offer = offer
+		offerEvent:Fire(offer)
+	end
+end
+
+function handlers.Hazards(h)
+	if type(h) == "table" then
+		ClientState.Curses = h.Curses or ClientState.Curses
+		ClientState.Enemies = h.Enemies or ClientState.Enemies
+		ClientState.Offer = nil
+		hazardEvent:Fire()
+		offerEvent:Fire(nil)
+	end
+end
+
+function handlers.Shield(count)
+	ClientState.Shields = count
+end
+
+function handlers.Knockback(away)
+	if typeof(away) == "Vector3" then
+		knockbackEvent:Fire(away)
+	end
+end
+
+function handlers.Stun(seconds)
+	if type(seconds) == "number" then
+		stunEvent:Fire(math.min(seconds, 3))
+	end
+end
+
+function handlers.Tree(kind, owned)
+	if type(kind) == "string" and type(owned) == "table" then
+		ClientState.Trees[kind] = owned
+		classEvent:Fire(ClientState.Classes) -- reuse the generic "something changed" signal for menus
+	end
+end
+
+function handlers.TotalGifts(raw)
+	if type(raw) == "string" then
+		ClientState.TotalGifts = BigNum.fromString(raw)
+		if BigNum.sign(ClientState.TotalGifts) > 0 then
+			ClientState.AscendPeakLog = math.max(ClientState.AscendPeakLog, BigNum.log10(ClientState.TotalGifts))
+		end
+		currencyEvent:Fire("TotalGifts", ClientState.TotalGifts)
+	end
+end
+
+function handlers.Setting(key, value)
+	if type(key) == "string" then
+		ClientState.Settings[key] = value
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Offline(raw, seconds)
+	if type(raw) == "string" and BigNum.sign(BigNum.fromString(raw)) > 0 then
+		ClientState.Offline = { Amount = BigNum.fromString(raw), Seconds = seconds }
+	else
+		ClientState.Offline = nil
+	end
+	offlineEvent:Fire(ClientState.Offline)
+end
+
+function handlers.Event(info)
+	if type(info) == "table" then
+		ClientState.Event = info
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Daily(info)
+	if type(info) == "table" then
+		ClientState.Daily = info
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Badge(id, name, tokens)
+	if type(name) == "string" then
+		toastEvent:Fire(string.format("Badge: %s%s", name, if tokens and tokens > 0 then string.format("  (+%d Tokens)", tokens) else ""))
+	end
+end
+
+function handlers.Launch(speed)
+	if type(speed) == "number" then
+		launchEvent:Fire(math.min(speed, 120))
+	end
+end
+
+function handlers.Party(info)
+	if type(info) == "table" then
+		ClientState.Party = info
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.PartyInvite(info)
+	if type(info) == "table" and type(info.From) == "string" then
+		ClientState.PartyInvite = info
+		toastEvent:Fire(info.From .. " invited you to a party - press Q > Party")
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Toast(text)
+	if type(text) == "string" then
+		toastEvent:Fire(text)
+	end
+end
+
+function handlers.Meters(meters)
+	if type(meters) == "table" then
+		ClientState.Meters = meters
+		metersEvent:Fire(meters)
+	end
 end
 
 local started = false

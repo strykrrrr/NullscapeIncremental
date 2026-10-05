@@ -10,7 +10,341 @@ Config.LoadRetries = 5
 Config.LoadRetryDelay = 2 -- seconds between lock attempts
 Config.ShutdownSaveTimeout = 25 -- seconds BindToClose waits for saves
 
+-- Save-format migrations. Migrations[n] upgrades data from version n to n + 1 in place.
+-- Bump DataVersion and add an entry whenever a saved field changes shape.
+Config.Migrations = {} :: { [number]: (data: { [string]: any }) -> () }
+
 Config.Currencies = { "Gifts", "Gold", "Embers", "Shards", "Tokens" }
+
+-- Balance numbers from the design doc ("Balance numbers and difficulty walls"). All are starting
+-- values to tune in playtests.
+Config.Balance = {
+	GiftValueBase = 1,
+	GiftValuePerDepth = 1.08, -- gift value x 1.08^Depth
+	QuotaBase = 10,
+	QuotaPerDepth = 1.15, -- round quota = 10 x 1.15^Depth
+	QuotaCap = 300,
+	SpawnIntervalStart = 1.5, -- seconds
+	SpawnIntervalMin = 0.1,
+	StartPlotWidth = 3,
+	MaxPlotWidth = 9,
+	-- The design doc does not give a starting cap per tile; placeholder until Phase 2 tuning.
+	StartGiftsPerTile = 3,
+	CollapseBase = 15, -- collapse length = 15 s + 0.1 s per Depth, max 25 s
+	CollapsePerDepth = 0.1,
+	CollapseMax = 25,
+	GoldenBase = 5, -- golden gifts per collapse = 5 + Depth / 5, max 40
+	GoldenPerDepthDivisor = 5,
+	GoldenMax = 40,
+	CollectRadius = 6, -- studs; server accepts a collect within radius + CollectSlack
+	CollectSlack = 4,
+	RespawnDelay = 2, -- seconds
+	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
+}
+
+-- Tile types for the first launch set (Shrine/Cursed arrive with altars and curses).
+-- UnlockDepth, GiftMult and the effects come from the design doc's tile table.
+Config.TileTypes = {
+	{ Id = "Plain", UnlockDepth = 1, GiftMult = 1 },
+	{ Id = "Bounce", UnlockDepth = 3, GiftMult = 1 }, -- +1 gift on a high ledge
+	{ Id = "Rich", UnlockDepth = 5, GiftMult = 2 },
+	{ Id = "Brittle", UnlockDepth = 8, GiftMult = 3 }, -- drops 3 s after being stepped on
+	{ Id = "Ice", UnlockDepth = 12, GiftMult = 1, SpawnRateMult = 1.5 },
+	{ Id = "Gilded", UnlockDepth = 15, GiftMult = 1, GoldenChanceMult = 3 },
+}
+
+-- Movement tuning (design doc "Movement"). All starting values; keep every feel number here.
+Config.Movement = {
+	MaxSpeed = 20, -- studs/s
+	Accel = 60, -- studs/s^2
+	Friction = 8, -- decel = Friction * FrictionScale studs/s^2 when there is no input
+	FrictionScale = 4, -- placeholder conversion; tune for feel
+	TurnPenalty = 0.3, -- fraction of speed lost on a 90 degree turn
+	AirControl = 0.3,
+	IceFriction = 0.15, -- friction multiplier on ice
+	IceSpeed = 1.25,
+	IceMomentum = 2,
+	MomentumThreshold = 0.7, -- fraction of max speed needed to fill
+	MomentumFill = 25, -- per second
+	MomentumDrain = 60, -- per second
+	MomentumMax = 2, -- gift value multiplier at 100 Momentum (Ember/Shard nodes raise it)
+	SpeedCheat = 1.5, -- server flags speeds above this x the possible max
+	ComboWindow = 2, -- seconds between pickups
+	ComboStep = 0.02,
+	ComboCap = 3, -- value multiplier cap (combo 100)
+}
+
+-- Stances unlock at Depth 8: friction / turn penalty / Momentum gain multipliers.
+Config.Stances = {
+	Grip = { Friction = 2, Turn = 0.1 / 0.3, Momentum = 0.5 },
+	Balanced = { Friction = 1, Turn = 1, Momentum = 1 },
+	Slide = { Friction = 0.5, Turn = 0.45 / 0.3, Momentum = 1.5 },
+}
+
+Config.TileGen = {
+	TileSize = 16, -- studs
+	EmptyChance = 0.15, -- chance a non-spawn, non-beacon tile is void
+	PlainShareAtDepth1 = 1,
+	PlainShareFloor = 0.4, -- plain tiles fall to ~40% of rolls...
+	PlainFloorDepth = 20, -- ...by this Depth
+}
+
+-- Gift upgrades (Gifts, infinite levels). cost(L) = Base * Scale^L, accelerating past Softcap
+-- (see UpgradeMath). Effect is applied in EconomyMath. MaxLevel is nil for infinite upgrades.
+-- Softcap is not specified in the doc; 200 is a placeholder for tuning.
+Config.GiftUpgrades = {
+	{ Id = "WrappingPaper", Name = "Wrapping Paper", Currency = "Gifts", BaseCost = 10, Scale = 1.15, Softcap = 200 },
+	{ Id = "RibbonPress", Name = "Ribbon Press", Currency = "Gifts", BaseCost = 250, Scale = 3, Softcap = 200 },
+	-- -5% per level reaches the 0.1 s floor at level 53.
+	{ Id = "QuickSpawn", Name = "Quick Spawn", Currency = "Gifts", BaseCost = 50, Scale = 1.4, Softcap = 200, MaxLevel = 53 },
+	{ Id = "BiggerPiles", Name = "Bigger Piles", Currency = "Gifts", BaseCost = 500, Scale = 4, Softcap = 200 },
+	{ Id = "BetterOdds", Name = "Better Odds", Currency = "Gifts", BaseCost = 5000, Scale = 6, Softcap = 200 },
+	{ Id = "PlotSize", Name = "Plot Size", Currency = "Gifts", BaseCost = 1e4, Scale = 100, Softcap = 200, MaxLevel = 6 },
+}
+
+-- Item upgrades (Gold, capped stacks). Effects/max stacks/unlock Depth come from the design doc;
+-- BaseCost and Scale are PLACEHOLDERS (the doc gives no Gold prices) - tune with the simulator.
+-- Effect keys are read by ItemMath.
+Config.Items = {
+	{ Id = "StrideBand", Name = "Stride Band", Currency = "Gold", BaseCost = 50, Scale = 2.5, MaxLevel = 3, UnlockDepth = 3 },
+	{ Id = "MerchantSeal", Name = "Merchant Seal", Currency = "Gold", BaseCost = 60, Scale = 3, MaxLevel = 4, UnlockDepth = 3 },
+	{ Id = "WageSlip", Name = "Wage Slip", Currency = "Gold", BaseCost = 80, Scale = 3, MaxLevel = 5, UnlockDepth = 3 },
+	{ Id = "GiftCompass", Name = "Gift Compass", Currency = "Gold", BaseCost = 150, Scale = 1, MaxLevel = 1, UnlockDepth = 5 },
+	{ Id = "SpringBoots", Name = "Spring Boots", Currency = "Gold", BaseCost = 200, Scale = 1, MaxLevel = 1, UnlockDepth = 5 },
+	{ Id = "Lodestone", Name = "Lodestone", Currency = "Gold", BaseCost = 300, Scale = 2.5, MaxLevel = 5, UnlockDepth = 8 },
+	{ Id = "FeatherCloak", Name = "Feather Cloak", Currency = "Gold", BaseCost = 400, Scale = 1, MaxLevel = 1, UnlockDepth = 8 },
+	{ Id = "HuntersLens", Name = "Hunter's Lens", Currency = "Gold", BaseCost = 400, Scale = 1, MaxLevel = 1, UnlockDepth = 8 },
+	{ Id = "WardCharm", Name = "Ward Charm", Currency = "Gold", BaseCost = 2000, Scale = 4, MaxLevel = 3, UnlockDepth = 15 },
+	{ Id = "MomentumGem", Name = "Momentum Gem", Currency = "Gold", BaseCost = 2500, Scale = 1, MaxLevel = 1, UnlockDepth = 15 },
+	{ Id = "ChainIdol", Name = "Chain Idol", Currency = "Gold", BaseCost = 8000, Scale = 1, MaxLevel = 1, UnlockDepth = 20 },
+	{ Id = "VoidAnchor", Name = "Void Anchor", Currency = "Gold", BaseCost = 20000, Scale = 1, MaxLevel = 1, UnlockDepth = 25 },
+}
+Config.ItemsById = {} :: { [string]: any }
+for _, def in Config.Items do
+	Config.ItemsById[def.Id] = def
+end
+
+-- Classes. Unlock: nil = free, { Embers = n }, { Ascend = n } or { Badge = id }.
+-- Passives/abilities follow the design doc; numeric ability tuning is in the Ability tables.
+Config.Classes = {
+	Runner = { Passive = { SpeedMult = 1.15 }, Ability = { Kind = "Sprint", Cooldown = 6, Duration = 2, SpeedMult = 2, Momentum = 20 } },
+	Vaulter = { Passive = { MineImmuneWhileDashing = true }, Ability = { Kind = "Dash", Cooldown = 4, Distance = 25 } },
+	Kite = { Unlock = { Embers = 50 }, Passive = { AirborneRadiusMult = 2 }, Ability = { Kind = "Glide", Stamina = 3, Cooldown = 0 } },
+	Hookshot = { Unlock = { Embers = 200 }, Passive = { HookPull = true }, Ability = { Kind = "Grapple", Cooldown = 3, Range = 60 } },
+	Phantom = { Unlock = { Embers = 1000 }, Passive = { GhostShield = true }, Ability = { Kind = "Ghost", Cooldown = 12, Duration = 6, Tether = 40 } },
+	Hoarder = { Unlock = { Ascend = 1 }, Passive = { GoldMult = 3, SpeedMult = 0.8 } },
+	Exile = { Unlock = { Badge = "Exile" }, Passive = { AllMult = 10, NoItemsExceptSpeed = true } },
+}
+Config.ClassOrder = { "Runner", "Vaulter", "Kite", "Hookshot", "Phantom", "Hoarder", "Exile" }
+
+-- Mastery: XP per level is a PLACEHOLDER (the doc only gives rewards). x1.05 per level on that class,
+-- +0.5% global gift value per level across all classes; milestones upgrade the ability.
+Config.Mastery = {
+	XpBase = 100,
+	XpScale = 1.35,
+	ClassMult = 1.05,
+	GlobalPerLevel = 0.005,
+	Milestones = { 10, 25, 50, 100 },
+	CooldownPerMilestone = 0.85, -- placeholder: each milestone cuts the ability cooldown by 15%
+}
+
+-- Enemies are hazards, not combat. Unlock depth/behaviour/on-hit from the design doc; the tuning
+-- numbers (radius, durations) are placeholders. Hit kinds: Combo, Knockback, Respawn (see EnemyLogic.Hit).
+Config.Enemies = {
+	Wisp = { UnlockDepth = 4, Hit = "Combo", Speed = 6, Radius = 3, Color = "SignalRed" },
+	Mine = { UnlockDepth = 5, Hit = "Knockback", Radius = 4, ArmTime = 1, Color = "Amber" },
+	Hopper = { UnlockDepth = 10, Hit = "Knockback", Radius = 6, Telegraph = 0.8, Act = 0.4, Cooldown = 1.2, Color = "EmberCore" },
+	Echo = { UnlockDepth = 20, Hit = "Respawn", Radius = 3, Delay = 4, Speed = 14, Color = "HexPlum" },
+}
+Config.EnemyOrder = { "Wisp", "Mine", "Hopper", "Echo" }
+Config.EnemyScaling = { SpeedPerDepth = 0.01, SpeedMax = 1, DepthPerExtra = 15, MaxCount = 6, SurvivorPerType = 1.1 }
+Config.EnemyOfferEvery = 10 -- Depth between enemy offers (first at the Wisp's unlock depth)
+
+-- Curses: opt-in modifiers. Names are this game's own. Reward: { Gifts = x } / { Gold = x } / { All = x }.
+-- Downside effects are implemented by the service named in Effect (see CurseService/PlotService).
+Config.Curses = {
+	HeavyAir = { Name = "Heavy Air", Weight = 1, Reward = { Gifts = 1.5 }, Desc = "Lower gravity, harder to land" },
+	ShatteredWrapping = { Name = "Shattered Wrapping", Weight = 2, Reward = { Gifts = 2 }, Desc = "Gifts break after 4 s" },
+	QuickRot = { Name = "Quick Rot", Weight = 2, Reward = { Gold = 1.75 }, Desc = "Collapse is 40% faster" },
+	Encore = { Name = "Encore", Weight = 2, Reward = { Gold = 1.25 }, Desc = "Beacon needs 40% of golden gifts; slower collapse" },
+	Minefield = { Name = "Minefield", Weight = 3, Reward = { Gifts = 2 }, Desc = "Mines on 20% of tiles" },
+	LiarsCounter = { Name = "Liar's Counter", Weight = 1, Reward = { All = 1.5 }, Desc = "Quota bar shows random numbers" },
+	FalseBeacons = { Name = "False Beacons", Weight = 3, Reward = { Gold = 2 }, Desc = "Two fake beacons stun you" },
+	HungryVoid = { Name = "Hungry Void", Weight = 3, Reward = { Gifts = 2.5 }, Desc = "Enemies spawn 50% more often" },
+}
+Config.CurseOrder = { "HeavyAir", "ShatteredWrapping", "QuickRot", "Encore", "Minefield", "LiarsCounter", "FalseBeacons", "HungryVoid" }
+-- Greater Curses: offered every 25 Depth, three brutal options, Weight 10 for x10 to a currency.
+-- The first two examples are from the design doc; the third is this game's own.
+Config.GreaterCurses = {
+	CrumblingGround = { Name = "Crumbling Ground", Weight = 10, Reward = { Gifts = 10 }, Desc = "Tiles fall during gathering too", Greater = true },
+	GlassSoul = { Name = "Glass Soul", Weight = 10, Reward = { Gold = 10 }, Desc = "One hit kills, shields disabled", Greater = true },
+	StarvedVoid = { Name = "Starved Void", Weight = 10, Reward = { Gifts = 10 }, Desc = "Gifts spawn 60% slower", Greater = true },
+}
+Config.GreaterOrder = { "CrumblingGround", "GlassSoul", "StarvedVoid" }
+for id, def in Config.GreaterCurses do
+	Config.Curses[id] = def -- shared lookup so Weight and rewards flow through CurseMath
+end
+Config.GreaterOfferEvery = 25
+Config.GreaterSkipGoldenGifts = 50 -- skipping a Greater Curse costs this many golden gifts' worth of Gold (placeholder)
+
+Config.CurseOfferEvery = 5 -- Depth between curse offers
+Config.CurseBonusBase = 1.1 -- permanent bonus = 1.1 ^ highest total Weight ever reached
+Config.CurseSkipsFree = true
+
+-- Ember tree (Ignite layer; resets on Ascend). Costs/effects/requirements from the design doc.
+-- Effect keys are read by PrestigeMath.TreeEffects.
+Config.EmberTree = {
+	{ Id = "WarmStart", Name = "Warm Start", Cost = 1, Effect = { StartDepth = 5 } },
+	{ Id = "Kindling", Name = "Kindling", Cost = 1, Effect = { GiftMult = 2 } },
+	{ Id = "SpriteSpark", Name = "Sprite Spark", Cost = 3, Requires = "Kindling", Effect = { Sprites = 1 } },
+	{ Id = "AutoBank", Name = "Auto-Bank", Cost = 5, Requires = "SpriteSpark", Effect = { AutoBank = true } },
+	{ Id = "AutoBuyI", Name = "Auto-Buy I", Cost = 10, Requires = "WarmStart", Effect = { AutoBuy = true } },
+	{ Id = "GoldenTouch", Name = "Golden Touch", Cost = 15, Requires = "Kindling", Effect = { GoldenChanceMult = 2 } },
+	{ Id = "Keepsake", Name = "Keepsake", Cost = 25, Requires = "AutoBuyI", Effect = { KeepItemStacks = 1 } },
+	{ Id = "ComboCap", Name = "Combo Cap", Cost = 40, Requires = "GoldenTouch", Effect = { ComboCap = 5 } },
+	{ Id = "DeepStart", Name = "Deep Start", Cost = 100, Requires = "WarmStart", Effect = { StartDepth = 15 } },
+	{ Id = "LongNap", Name = "Long Nap", Cost = 150, Requires = "AutoBank", Effect = { OfflineHours = 12 } },
+	{ Id = "Swarm", Name = "Swarm", Cost = 300, Requires = "SpriteSpark", Effect = { Sprites = 3 } },
+	{ Id = "EmberEcho", Name = "Ember Echo", Cost = 1000, Requires = "Kindling", Effect = { EmberEcho = 0.3 } },
+}
+-- Repeatable node: Blaze costs 10 x 3^n and gives Gifts x1.5 per level, requires Ember Echo.
+Config.Blaze = { Id = "Blaze", Name = "Blaze", BaseCost = 10, Scale = 3, GiftMultPerLevel = 1.5, Requires = "EmberEcho" }
+Config.EmberTreeById = {} :: { [string]: any }
+for _, node in Config.EmberTree do
+	Config.EmberTreeById[node.Id] = node
+end
+
+-- Void Shard tree (Ascend layer; resets on Rupture). Costs/effects from the design doc.
+Config.ShardTree = {
+	{ Id = "Remembrance", Name = "Remembrance", Cost = 1, Effect = { KeepEmberTree = true } },
+	{ Id = "SafeCollapse", Name = "Safe Collapse", Cost = 2, Effect = { SafeCollapse = true } },
+	{ Id = "PrismSight", Name = "Prism Sight", Cost = 3, Effect = { PrismGifts = true } },
+	{ Id = "Trialbound", Name = "Trialbound", Cost = 5, Effect = { Trials = true } },
+	{ Id = "VoidGifts", Name = "Void Gifts", Cost = 10, Effect = { VoidGifts = true } },
+	{ Id = "Power1", Name = "Power I", Cost = 20, Effect = { Pow = 1.01 } },
+	{ Id = "Power2", Name = "Power II", Cost = 200, Requires = "Power1", Effect = { Pow = 1.02 } },
+	{ Id = "Power3", Name = "Power III", Cost = 2000, Requires = "Power2", Effect = { Pow = 1.03 } },
+	{ Id = "AutoIgnite", Name = "Auto-Ignite", Cost = 50, Effect = { AutoIgnite = true } },
+	{ Id = "SpriteLord", Name = "Sprite Lord", Cost = 100, Effect = { SpriteValue = 1.0 } },
+}
+Config.ShardTreeById = {} :: { [string]: any }
+for _, node in Config.ShardTree do
+	Config.ShardTreeById[node.Id] = node
+end
+-- Repeatable: Fracture costs 5 x 4^n and gives gift gain ^(1 + 0.005 n).
+Config.Fracture = { Id = "Fracture", Name = "Fracture", BaseCost = 5, Scale = 4, PowPerLevel = 0.005 }
+
+Config.Prestige = {
+	ShardLogDivisor = 300, -- Shards = floor((log10(total Gifts) / 300) ^ 3)
+	ShardExponent = 3,
+	ShardEffectPerLog = 0.02, -- gift gain ^ (1 + 0.02 * log10(1 + Shards))
+	AutoIgniteAt = 0, -- default Ember threshold for Auto-Ignite until the player picks one
+	EmberDivisor = 1e10, -- Embers = floor((total Gifts / 1e10) ^ 0.25)
+	EmberExponent = 0.25,
+	EmberEffectExponent = 0.75, -- Gifts x (1 + Embers) ^ 0.75
+	StartDepth = 1,
+}
+
+Config.Sprites = {
+	ValueMult = 0.5, -- sprites collect at gift value x 0.5
+	Speed = 14, -- studs/s
+	CollectRange = 3,
+	RatePerSprite = 0.5, -- gifts per second one sprite averages (used for offline rate)
+}
+
+Config.Offline = {
+	Fraction = 0.25, -- pay 25% of the saved idle rate
+	BaseHours = 8,
+	MinSeconds = 60,
+	GamepassHours = 24,
+}
+
+-- Golden gift sources. Rare spawn base chance is from the doc (0.5%); the per-Ignite bonus is a placeholder.
+Config.Gifts = {
+	RareGoldenChance = 0.005,
+	IgniteGoldenBonus = 0.1, -- each Ignite raises golden chance by 10% of base (permanent)
+	GildedCollapseWeight = 3, -- gilded tiles are 3x as likely to hold golden gifts during a collapse
+	BrittleDropDelay = 3, -- seconds after a step before a brittle tile falls
+	BounceVelocity = 70, -- upward launch speed from a bounce pad
+}
+
+-- Launch badges (design doc "Badges and milestones"). Token rewards for tier badges are placeholders
+-- where the doc says only "Tokens". Check = predicate name evaluated by BadgeLogic.
+Config.Badges = {
+	{ Id = "FirstLight", Name = "First Light", Tokens = 10 },
+	{ Id = "Greedy", Name = "Greedy", Tokens = 25 },
+	{ Id = "Deep25", Name = "Into the Deep: 25", Tokens = 25 },
+	{ Id = "Deep50", Name = "Into the Deep: 50", Tokens = 50 },
+	{ Id = "Deep100", Name = "Into the Deep: 100", Tokens = 100 },
+	{ Id = "Deep250", Name = "Into the Deep: 250", Tokens = 250 },
+	{ Id = "Kindled", Name = "Kindled", Tokens = 25 },
+	{ Id = "Cursed10", Name = "Cursed Soul: 10", Tokens = 25 },
+	{ Id = "Cursed25", Name = "Cursed Soul: 25", Tokens = 50 },
+	{ Id = "Cursed50", Name = "Cursed Soul: 50", Tokens = 100 },
+	{ Id = "PerfectRun", Name = "Perfect Run", Tokens = 0 }, -- title
+	{ Id = "Lifesaver", Name = "Lifesaver", Tokens = 0 }, -- party trail
+	{ Id = "Collector100", Name = "Collector: 1e100", Tokens = 50 },
+	{ Id = "Collector1e3", Name = "Collector: e1e3", Tokens = 100 },
+	{ Id = "Collector1e6", Name = "Collector: e1e6", Tokens = 250 },
+	{ Id = "MasterOfOne", Name = "Master of One", Tokens = 0 }, -- class skin
+	{ Id = "Exile", Name = "Exile", Tokens = 0 }, -- unlocks the Exile class
+}
+
+Config.Events = {
+	RushPeriod = 900, -- Golden Rush every 15 min
+	RushLength = 60,
+	RushSpawnInterval = 0.5, -- seconds between golden gifts during a rush
+	GoalBase = 5000, -- community goal 1 target (placeholder), then x GoalScale per goal
+	GoalScale = 2.5,
+	GoalBoostSeconds = 600, -- everyone online gets x2 for 10 minutes
+	GoalBoostMult = 2,
+}
+
+-- 7-day daily reward calendar (placeholder amounts; doc says "Tokens, temporary boosts").
+Config.Daily = {
+	Rewards = { 10, 15, 20, 25, 30, 40, 75 }, -- Tokens
+	QuestsPerDay = 3,
+}
+
+-- Passes/products. Ids are 0 until the real ones exist; 0 means "not for sale".
+Config.Passes = {
+	DoubleGifts = { Id = 0, Mult = 2 },
+	AutoCollect = { Id = 0, Radius = 10 },
+	VIP = { Id = 0 },
+	ExtraOffline = { Id = 0 },
+}
+
+Config.Party = {
+	MaxMembers = 4,
+	BonusPerExtra = 0.25, -- x1.25 for 2, x1.75 for 4 (1 + 0.25 per extra member)
+	QuotaPerExtra = 1.6,
+	GoldenPerExtra = 0.5,
+	DepthWindow = 10, -- guests only gain Depth if the host is within this many of their own
+}
+
+-- Altars (shrine tiles): one per round at most, 25% chance from Depth 10. Costs are placeholders where the
+-- doc says "Gold (scales)" / "Gold (large)".
+Config.Altars = {
+	Fortune = { Name = "Altar of Fortune", Desc = "Free: a random boon or bane for this round" },
+	Greed = { Name = "Altar of Greed", Desc = "10% of your Gold: x3 golden gifts this collapse, enemies twice as fast" },
+	Ward = { Name = "Altar of Ward", Desc = "Gold: one shield that blocks a hit or a fall" },
+	Cleansing = { Name = "Altar of Cleansing", Desc = "Gold: remove one active curse" },
+	Mirror = { Name = "Mirror Shrine", Desc = "Free: repeat the last altar you used" },
+}
+Config.AltarOrder = { "Fortune", "Greed", "Ward", "Cleansing", "Mirror" }
+Config.AltarRules = {
+	MinDepth = 10,
+	Chance = 0.25,
+	GreedGoldFraction = 0.1,
+	WardGoldenGifts = 5, -- placeholder: Ward costs this many golden gifts' worth of Gold, scaling with Depth
+	CleansingGoldenGifts = 40, -- placeholder ("Gold (large)")
+	FortuneOutcomes = { "DoubleGold", "ExtraEnemy", "FreeShield" },
+}
+
+Config.GiftUpgradesById = {} :: { [string]: any }
+for _, def in Config.GiftUpgrades do
+	Config.GiftUpgradesById[def.Id] = def
+end
 
 -- Fresh data for a new player. BigNum values are stored as "mantissa;exponent" strings.
 function Config.NewData()
@@ -26,13 +360,28 @@ function Config.NewData()
 			HighestDepth = 1,
 			TotalGifts = "0;0",
 			HighestCurseWeight = 0,
+			Ignites = 0,
+			Banked = 0, -- rounds banked, ever
+			CollapseStreak = 0, -- consecutive collapses banked without falling
+			BestCollapseStreak = 0,
+			PerfectCollapse = false, -- banked a collapse with every golden gift collected
+			Revives = 0,
+			Ascensions = 0,
+			AscendPeakLog = 0, -- highest log10(total Gifts) reached since the last Ascend
+			IdleRate = "0;0", -- Gifts per second while away (sprites + auto-bank), saved on leave
 		},
 		GiftUpgrades = {}, -- [upgradeId] = level
 		Items = {}, -- [itemId] = stacks
 		Trees = { Embers = {}, Shards = {} }, -- [nodeId] = level
-		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} },
+		Classes = { Owned = { Runner = true, Vaulter = true }, Equipped = "Runner", Mastery = {} }, -- Mastery[class] = { Level, Xp }
+		Enemies = { Active = {}, NextOfferDepth = 4 },
+		Curses = { Active = {}, NextOfferDepth = 5, NextGreaterDepth = 25, LastAltar = "" },
 		Badges = {},
-		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false },
+		Tutorial = {}, -- [stepId] = true once shown/completed
+		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
+		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced", AutoIgniteAt = 0 },
+		OfflinePending = "0;0", -- unclaimed offline Gifts
+		OfflineSeconds = 0,
 		LastOnline = 0,
 	}
 end

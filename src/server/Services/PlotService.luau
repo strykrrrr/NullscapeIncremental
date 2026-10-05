@@ -1,0 +1,1151 @@
+-- PlotService: owns every player's plot. Builds tiles from TileGen, spawns gifts with ids,
+-- validates collect requests, runs the beacon / collapse / bank flow and advances Depth.
+-- Plots sit in a ring around the origin (lobby island comes later); one plot per player.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BigNum = require(Shared.BigNum)
+local Config = require(Shared.Config)
+local EconomyMath = require(Shared.EconomyMath)
+local Momentum = require(Shared.Momentum)
+local RoundLogic = require(Shared.RoundLogic)
+local TileGen = require(Shared.TileGen)
+local VisualStyle = require(Shared.VisualStyle)
+local ItemMath = require(Shared.ItemMath)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local ClassService = require(script.Parent.ClassService)
+local EnemyService = require(script.Parent.EnemyService)
+local OfferService = require(script.Parent.OfferService)
+local PrestigeService = require(script.Parent.PrestigeService)
+local BadgeService = require(script.Parent.BadgeService)
+local DailyService = require(script.Parent.DailyService)
+local EventService = require(script.Parent.EventService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
+local AnalyticsLog = require(script.Parent.AnalyticsLog)
+local GiftMath = require(Shared.GiftMath)
+local SpriteService = require(script.Parent.SpriteService)
+local CurseMath = require(Shared.CurseMath)
+local EnemyLogic = require(Shared.EnemyLogic)
+local PartyMath = require(Shared.PartyMath)
+local AltarLogic = require(Shared.AltarLogic)
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
+local CollectGift = Remotes:WaitForChild("CollectGift") :: RemoteEvent
+local RoundAction = Remotes:WaitForChild("RoundAction") :: RemoteEvent
+
+local SLOTS = 8
+local RING_RADIUS = 240
+local TILE_HEIGHT = 2
+local VOID_Y = -60 -- relative to the plot; below this a player has fallen
+local GIFT_SIZE = Vector3.new(2, 2, 2)
+
+type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean? } -- Instant: rare/rush gold paid on pickup
+type PlotState = {
+	Player: Player,
+	Slot: number,
+	Origin: CFrame,
+	Model: Model,
+	Plot: any,
+	TileParts: { [string]: Part },
+	Gifts: { [number]: Gift },
+	Round: RoundLogic.Round,
+	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
+	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers
+	Mods: { GoldMult: number, EnemySpeed: number }, -- round modifiers from altars
+	AltarUsed: boolean,
+	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
+	NextGiftId: number,
+	GoldenCollected: number,
+	Beacon: Part?,
+	CollapsePrompt: ProximityPrompt?,
+	BankPrompt: ProximityPrompt?,
+}
+
+-- Per-player combat/skill state. Kept apart from the plot so party guests have their own meters,
+-- shields and Gold at risk while sharing the host's plot.
+type Runtime = {
+	Meters: Momentum.State,
+	LastPos: Vector3?,
+	MetersSentAt: number,
+	Falling: boolean,
+	InvulnUntil: number,
+	Shields: number,
+	AnchorUsed: boolean,
+	PendingGold: any, -- BigNum at risk during a collapse
+	SpeedAllowance: number?, -- raised briefly by movement abilities (dash, sprint)
+}
+
+local PlotService = {}
+
+local runtimes: { [Player]: Runtime } = {}
+
+local function rt(player: Player): Runtime
+	local r = runtimes[player]
+	if not r then
+		r = {
+			Meters = Momentum.new(),
+			LastPos = nil,
+			MetersSentAt = 0,
+			Falling = false,
+			InvulnUntil = 0,
+			Shields = 0,
+			AnchorUsed = false,
+			PendingGold = BigNum.Zero,
+			SpeedAllowance = nil,
+		}
+		runtimes[player] = r
+	end
+	return r
+end
+
+-- plots[player] is the state the player is currently playing on: their own plot, or the host's while in a party.
+local plots: { [Player]: PlotState } = {}
+local ownPlots: { [Player]: PlotState } = {} -- every player's own plot, kept while they guest elsewhere
+local usedSlots: { [number]: boolean } = {}
+local plotsFolder = Instance.new("Folder")
+plotsFolder.Name = "Plots"
+plotsFolder.Parent = Workspace
+
+-- Plots that are actually being played: a guest's own plot pauses (no enemies, rush gifts or sprites)
+-- while they are on someone else's.
+local function runningStates(): { [Player]: PlotState }
+	local out = {}
+	for player, state in ownPlots do
+		if plots[player] == state then
+			out[player] = state
+		end
+	end
+	return out
+end
+
+local function claimSlot(): number?
+	for slot = 1, SLOTS do
+		if not usedSlots[slot] then
+			usedSlots[slot] = true
+			return slot
+		end
+	end
+	return nil
+end
+
+local function slotOrigin(slot: number): CFrame
+	local angle = (slot - 1) / SLOTS * math.pi * 2
+	local position = Vector3.new(math.cos(angle) * RING_RADIUS, 50, math.sin(angle) * RING_RADIUS)
+	return CFrame.new(position)
+end
+
+local function tileKey(x: number, z: number): string
+	return x .. "," .. z
+end
+
+local function tileWorldCFrame(state: PlotState, x: number, z: number): CFrame
+	local ox, oz = TileGen.TileOffset(state.Plot, x, z)
+	return state.Origin * CFrame.new(ox, 0, oz)
+end
+
+local function syncRound(state: PlotState)
+	local round = state.Round
+	for member in state.Members do
+		StateSync:FireClient(member, "Round", {
+			Phase = round.Phase,
+			Depth = round.Depth,
+			Quota = round.Quota,
+			Collected = round.Collected,
+			PendingGold = BigNum.toString(rt(member).PendingGold),
+		})
+	end
+end
+
+local function memberCount(state: PlotState): number
+	local n = 0
+	for _ in state.Members do
+		n += 1
+	end
+	return n
+end
+
+-- Puts one player (default: the host) on the spawn tile.
+local function teleportToSpawn(state: PlotState, player: Player?)
+	local who = player or state.Player
+	local character = who.Character
+	if not character then
+		return
+	end
+	local ox, oz = TileGen.TileOffset(state.Plot, state.Plot.Spawn.X, state.Plot.Spawn.Z)
+	character:PivotTo(state.Origin * CFrame.new(ox, TILE_HEIGHT + 4, oz))
+end
+
+local function teleportAll(state: PlotState)
+	for member in state.Members do
+		teleportToSpawn(state, member)
+	end
+end
+
+local function clearGifts(state: PlotState)
+	for _, gift in state.Gifts do
+		gift.Part:Destroy()
+	end
+	table.clear(state.Gifts)
+end
+
+-- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
+-- being held at risk until banking like collapse golden gifts.
+local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
+	local solid, weights = {}, {}
+	for key, part in state.TileParts do
+		if part.Parent and part:GetAttribute("Solid") then
+			table.insert(solid, part)
+			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing"))
+		end
+	end
+	if #solid == 0 then
+		return
+	end
+	local tile = solid[GiftMath.Pick(weights, math.random())]
+	-- Rare golden: a small share of normal spawns turn golden (Golden Touch and Ignites raise it).
+	if not golden then
+		local data = DataService.GetProfile(state.Player).Data
+		local chance = GiftMath.RareGoldenChance(PrestigeService.GetEffects(state.Player).GoldenChanceMult, data.Stats.Ignites)
+		if math.random() < chance then
+			golden, instant = true, true
+		end
+	end
+	local id = state.NextGiftId
+	state.NextGiftId += 1
+
+	local mult = 1
+	for _, def in Config.TileTypes do
+		if def.Id == tile:GetAttribute("TileType") then
+			mult = def.GiftMult
+		end
+	end
+
+	local part = Instance.new("Part")
+	part.Name = "Gift" .. id
+	part.Size = GIFT_SIZE
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.Color = if golden then VisualStyle.Palette.Gold else VisualStyle.Palette.GiftCream
+	part.Material = VisualStyle.Materials.Painted
+	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * 10, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * 10)
+	part:SetAttribute("GiftId", id)
+	part.Parent = state.Model
+	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult, Instant = instant }
+
+	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
+	if not golden and CurseMath.Has(DataService.GetProfile(state.Player).Data.Curses.Active, "ShatteredWrapping") then
+		task.delay(4, function()
+			local gift = state.Gifts[id]
+			if gift then
+				state.Gifts[id] = nil
+				gift.Part:Destroy()
+			end
+		end)
+	end
+end
+
+local function giftCap(state: PlotState): number
+	local levels = DataService.GetProfile(state.Player).Data.GiftUpgrades
+	local solid = 0
+	for _, part in state.TileParts do
+		if part:GetAttribute("Solid") then
+			solid += 1
+		end
+	end
+	return EconomyMath.MaxGiftsPerTile(levels) * solid
+end
+
+local buildPlot -- forward declaration
+
+local function beginRound(state: PlotState)
+	local profile = DataService.GetProfile(state.Player)
+	state.GenerationId += 1
+	clearGifts(state)
+	state.GoldenCollected = 0
+	state.Mods = { GoldMult = 1, EnemySpeed = 1 }
+	state.AltarUsed = false
+	for _, marker in state.Markers do
+		marker.Part:Destroy()
+	end
+	table.clear(state.Markers)
+	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
+	-- Party plots: quota scales x1.6 per extra member.
+	state.Round.Quota = math.ceil(state.Round.Quota * PartyMath.QuotaMult(memberCount(state)))
+	for member in state.Members do
+		local r = rt(member)
+		r.PendingGold = BigNum.Zero
+		r.AnchorUsed = false
+		r.Falling = false
+		r.Shields = ItemMath.StartShields(DataService.GetProfile(member).Data.Items)
+	end
+	buildPlot(state)
+	teleportAll(state)
+	EnemyService.OnRoundStart(state)
+	SpriteService.OnRoundStart(state, PrestigeService.GetEffects(state.Player).Sprites)
+	PlotService.SpawnFalseBeacons(state)
+	PlotService.StartGatherFall(state)
+	PlotService.SpawnAltar(state)
+	syncRound(state)
+end
+
+local function bank(state: PlotState)
+	local profile = DataService.GetProfile(state.Player)
+	-- Encore: while collapsing, the beacon needs a share of the golden gifts collected first.
+	if state.Round.Phase == "Collapsing" then
+		local needed = math.ceil(CurseMath.GoldenRequirement(profile.Data.Curses.Active) * state.Round.GoldenSpawned)
+		if state.GoldenCollected < needed then
+			return
+		end
+	end
+	local wasCollapse = state.Round.Phase == "Collapsing"
+	local nextDepth = RoundLogic.Bank(state.Round)
+	if not nextDepth then
+		return
+	end
+	local hostDepth = state.Round.Depth
+
+	-- Everyone on the plot banks together: each member keeps their own Gold, stats and Depth progress.
+	for member in state.Members do
+		local data = DataService.GetProfile(member).Data
+		local r = rt(member)
+		local stats = data.Stats
+		stats.Banked += 1
+		DailyService.Progress(member, "Bank", 1)
+		if wasCollapse then
+			stats.CollapseStreak += 1
+			stats.BestCollapseStreak = math.max(stats.BestCollapseStreak, stats.CollapseStreak)
+			if state.Round.GoldenSpawned > 0 and state.GoldenCollected >= state.Round.GoldenSpawned then
+				stats.PerfectCollapse = true
+			end
+			DailyService.Progress(member, "Collapse", 1)
+			AnalyticsLog.First(member, "Collapse")
+		end
+		AnalyticsLog.First(member, "Bank")
+
+		local payout = r.PendingGold
+		-- Wage Slip: flat Gold every banked round (one golden gift's worth per stack).
+		local slips = ItemMath.WageSlipGoldens(data.Items)
+		if slips > 0 then
+			payout = BigNum.add(payout, BigNum.mul(EconomyService.GoldenValue(member), slips))
+		end
+		if BigNum.sign(payout) > 0 then
+			DataService.AddCurrency(member, "Gold", payout)
+		end
+		r.PendingGold = BigNum.Zero
+
+		-- The host always advances; a guest only gains Depth on their own save if the host is within 10 of them.
+		if member == state.Player or PartyMath.GuestGainsDepth(hostDepth, stats.Depth) then
+			stats.Depth = if member == state.Player then nextDepth else stats.Depth + 1
+			stats.HighestDepth = math.max(stats.HighestDepth, stats.Depth)
+		end
+		EconomyService.Refresh(member)
+		BadgeService.Check(member)
+		LeaderboardService.Update(member)
+		AnalyticsLog.Event(member, "DepthReached", stats.Depth)
+	end
+	EnemyService.OnRoundEnd(state)
+	SpriteService.OnRoundEnd(state)
+	OfferService.CheckOffers(state.Player, nextDepth) -- the host picks offers for the party
+	task.delay(1.5, function()
+		if ownPlots[state.Player] == state then
+			beginRound(state)
+		end
+	end)
+end
+
+local function startCollapse(state: PlotState)
+	if not RoundLogic.StartCollapse(state.Round) then
+		return
+	end
+	local generation = state.GenerationId
+	-- Team collapses are the best Gold: +50% golden gifts per extra member.
+	state.Round.GoldenSpawned = math.ceil(state.Round.GoldenSpawned * PartyMath.GoldenMult(memberCount(state)))
+	syncRound(state)
+
+	for _ = 1, state.Round.GoldenSpawned do
+		spawnGift(state, true)
+	end
+
+	-- Every solid tile except the spawn and beacon tiles falls, edges first.
+	local solid = {}
+	local rng = Random.new(state.Plot.Seed)
+	for key, part in state.TileParts do
+		if part:GetAttribute("Solid") and not part:GetAttribute("Protected") then
+			solid[key] = true
+		end
+	end
+	local order = RoundLogic.CollapseOrder(state.Plot.Width, solid, function()
+		return rng:NextNumber()
+	end)
+	local interval = RoundLogic.DropInterval(state.Round.Depth, #order)
+		* CurseMath.CollapseTimeMult(DataService.GetProfile(state.Player).Data.Curses.Active)
+	task.spawn(function()
+		for _, cell in order do
+			task.wait(interval)
+			if state.GenerationId ~= generation or ownPlots[state.Player] ~= state then
+				return
+			end
+			local part = state.TileParts[tileKey(cell.X, cell.Z)]
+			if part and part.Parent then
+				part:SetAttribute("Solid", false)
+				part.Anchored = false
+				task.delay(4, function()
+					part:Destroy()
+				end)
+			end
+		end
+	end)
+end
+
+-- A fallen party member leaves a marker; a teammate touching it within 8 s restores their collapse Gold.
+local function dropMarker(state: PlotState, player: Player, gold)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or memberCount(state) < 2 or BigNum.sign(gold) <= 0 then
+		return
+	end
+	local part = Instance.new("Part")
+	part.Name = "ReviveMarker"
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.new(3, 3, 3)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.Color = VisualStyle.Palette.FrostTeal
+	part.Material = VisualStyle.Materials.Emissive
+	-- The player fell off the plot, so mark where they left it: the edge of the last tile they stood on.
+	local height = state.Origin.Position.Y + TILE_HEIGHT + 3
+	part.Position = Vector3.new(root.Position.X, height, root.Position.Z)
+	part.Parent = state.Model
+	table.insert(state.Markers, { Part = part, Owner = player, Gold = gold, At = os.clock() })
+end
+
+local function onFall(state: PlotState, player: Player)
+	local r = rt(player)
+	if r.Falling then
+		return
+	end
+	r.Falling = true
+	local function respawn()
+		task.delay(Config.Balance.RespawnDelay, function()
+			r.Falling = false
+			if plots[player] == state then
+				teleportToSpawn(state, player)
+			end
+		end)
+	end
+	local glass = CurseMath.OneHitKills(DataService.GetProfile(player).Data.Curses.Active)
+	-- A shield absorbs one fall: no lost Gold, no lost combo, just a respawn (Glass Soul disables shields).
+	if r.Shields > 0 and not glass then
+		r.Shields -= 1
+		respawn()
+		return
+	end
+	-- Void Anchor: once per round a fall teleports you back instead of costing anything.
+	local data = DataService.GetProfile(player).Data
+	if ItemMath.HasVoidAnchor(data.Items) and not r.AnchorUsed and not glass then
+		r.AnchorUsed = true
+		r.Falling = false
+		teleportToSpawn(state, player)
+		return
+	end
+	-- Falling loses this collapse's Gold only, never Gifts.
+	Momentum.Reset(r.Meters)
+	Momentum.BreakCombo(r.Meters)
+	data.Stats.CollapseStreak = 0
+	AnalyticsLog.Event(player, "Fall", 1, { Phase = state.Round.Phase })
+	if state.Round.Phase == "Collapsing" then
+		dropMarker(state, player, r.PendingGold)
+		r.PendingGold = BigNum.Zero
+		syncRound(state)
+	end
+	respawn()
+end
+
+-- Crumbling Ground (Greater Curse): tiles also fall while gathering, one every few seconds.
+function PlotService.StartGatherFall(state: PlotState)
+	if not CurseMath.GatherTilesFall(DataService.GetProfile(state.Player).Data.Curses.Active) then
+		return
+	end
+	local generation = state.GenerationId
+	task.spawn(function()
+		while state.GenerationId == generation and ownPlots[state.Player] == state and state.Round.Phase == "Gathering" do
+			task.wait(7)
+			local candidates = {}
+			for _, part in state.TileParts do
+				if part.Parent and part:GetAttribute("Solid") and not part:GetAttribute("Protected") then
+					table.insert(candidates, part)
+				end
+			end
+			if state.GenerationId ~= generation or #candidates == 0 then
+				return
+			end
+			local part = candidates[math.random(#candidates)]
+			part:SetAttribute("Solid", false)
+			part.Anchored = false
+			task.delay(4, function()
+				part:Destroy()
+			end)
+		end
+	end)
+end
+
+-- Shrine: from Depth 10 a round may hold one altar (25%). It is a choice; ignoring it costs nothing.
+function PlotService.SpawnAltar(state: PlotState)
+	local host = DataService.GetProfile(state.Player).Data
+	local rng = Random.new(state.Plot.Seed + 31)
+	local altar = AltarLogic.Roll(rng, state.Round.Depth, host.Curses.LastAltar or "")
+	if not altar then
+		return
+	end
+	local candidates = {}
+	for _, part in state.TileParts do
+		if part:GetAttribute("Solid") and not part:GetAttribute("Protected") then
+			table.insert(candidates, part)
+		end
+	end
+	if #candidates == 0 then
+		return
+	end
+	local tile = candidates[rng:NextInteger(1, #candidates)]
+	local shrine = Instance.new("Part")
+	shrine.Name = "Altar"
+	shrine.Size = Vector3.new(3, 6, 3)
+	shrine.Anchored = true
+	shrine.CanCollide = false
+	shrine.Color = VisualStyle.Palette.HexPlum
+	shrine.Material = VisualStyle.Materials.Emissive
+	shrine.Position = tile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 3, 0)
+	shrine.Parent = state.Model
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = Config.Altars[altar].Name
+	prompt.ObjectText = Config.Altars[altar].Desc
+	prompt.KeyboardKeyCode = Enum.KeyCode.G
+	prompt.HoldDuration = 0.5
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 12
+	prompt.Parent = shrine
+	prompt.Triggered:Connect(function(who)
+		if state.Members[who] and not state.AltarUsed then
+			PlotService.UseAltar(state, who, altar, shrine)
+		end
+	end)
+end
+
+function PlotService.UseAltar(state: PlotState, player: Player, altar: string, shrine: Part)
+	local data = DataService.GetProfile(player).Data
+	local resolved = AltarLogic.Resolve(altar, data.Curses.LastAltar or "")
+	if not resolved then
+		return
+	end
+	local gold = DataService.GetCurrency(player, "Gold")
+	local cost = AltarLogic.Cost(resolved, gold, EconomyService.GoldenValue(player), state.Round.Depth)
+	if not BigNum.atLeast(gold, cost) then
+		StateSync:FireClient(player, "Toast", "Not enough Gold for the " .. Config.Altars[resolved].Name)
+		return
+	end
+	local r = rt(player)
+	if resolved == "Cleansing" then
+		local target = AltarLogic.CurseToCleanse(data.Curses.Active)
+		if not target then
+			StateSync:FireClient(player, "Toast", "No curse to cleanse")
+			return
+		end
+		table.remove(data.Curses.Active, table.find(data.Curses.Active, target) :: number)
+		StateSync:FireClient(player, "Hazards", { Curses = data.Curses, Enemies = data.Enemies })
+		EconomyService.Refresh(player)
+	elseif resolved == "Ward" then
+		r.Shields += 1
+		StateSync:FireClient(player, "Shield", r.Shields)
+	elseif resolved == "Greed" then
+		state.Mods.GoldMult *= 3
+		state.Mods.EnemySpeed *= 2
+	elseif resolved == "Fortune" then
+		local outcome = AltarLogic.FortuneOutcome(Random.new(os.clock() * 1000))
+		if outcome == "DoubleGold" then
+			state.Mods.GoldMult *= 2
+		elseif outcome == "FreeShield" then
+			r.Shields += 1
+			StateSync:FireClient(player, "Shield", r.Shields)
+		else
+			EnemyService.AddEnemy(state)
+		end
+		StateSync:FireClient(player, "Toast", "Fortune: " .. outcome)
+	end
+	if BigNum.sign(cost) > 0 then
+		DataService.SetCurrency(player, "Gold", BigNum.max(BigNum.sub(gold, cost), BigNum.Zero))
+	end
+	state.AltarUsed = true
+	data.Curses.LastAltar = resolved
+	shrine:Destroy()
+end
+
+-- Bounce pads launch the player; brittle tiles drop shortly after being stepped on (and respawn next round).
+function PlotService.HookTileEffects(state: PlotState, part: Part, tileType: string)
+	if tileType ~= "Bounce" and tileType ~= "Brittle" then
+		return
+	end
+	local triggered = false
+	part.Touched:Connect(function(hit)
+		local toucher = Players:GetPlayerFromCharacter(hit.Parent)
+		if not toucher or not state.Members[toucher] then
+			return
+		end
+		if tileType == "Bounce" then
+			StateSync:FireClient(toucher, "Launch", Config.Gifts.BounceVelocity)
+		elseif not triggered and not part:GetAttribute("Protected") then
+			triggered = true
+			task.delay(Config.Gifts.BrittleDropDelay, function()
+				if part.Parent then
+					part:SetAttribute("Solid", false)
+					part.Anchored = false
+					task.delay(4, function()
+						part:Destroy()
+					end)
+				end
+			end)
+		end
+	end)
+end
+
+function buildPlot(state: PlotState)
+	if state.Model then
+		state.Model:Destroy()
+	end
+	local profile = DataService.GetProfile(state.Player)
+	local levels = profile.Data.GiftUpgrades
+	-- Party plots grow by one tile of width per extra member (still capped at the 9x9 maximum).
+	local width = math.min(Config.Balance.MaxPlotWidth, EconomyMath.PlotWidth(levels) + PartyMath.ExtraWidth(memberCount(state)))
+	local seed = os.time() + state.Slot * 7919 + state.GenerationId
+	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels))
+
+	local model = Instance.new("Model")
+	model.Name = state.Player.Name .. "_Plot"
+	model.Parent = plotsFolder
+	state.Model = model
+	state.TileParts = {}
+	state.Gifts = {}
+
+	local size = Config.TileGen.TileSize
+	for x = 1, width do
+		for z = 1, width do
+			local tile = state.Plot.Tiles[x][z]
+			if not tile.Void then
+				local part = Instance.new("Part")
+				part.Name = "Tile_" .. tileKey(x, z)
+				part.Size = Vector3.new(size - 0.5, TILE_HEIGHT, size - 0.5)
+				part.Anchored = true
+				part.Color = VisualStyle.TileColors[tile.Type] or VisualStyle.Palette.StoneBase
+				part.Material = VisualStyle.Materials.Stone
+				part.CFrame = tileWorldCFrame(state, x, z)
+				part:SetAttribute("Solid", true)
+				part:SetAttribute("TileType", tile.Type)
+				local isBeacon = x == state.Plot.Beacon.X and z == state.Plot.Beacon.Z
+				local isSpawn = x == state.Plot.Spawn.X and z == state.Plot.Spawn.Z
+				part:SetAttribute("Protected", isBeacon or isSpawn)
+				part.Parent = model
+				state.TileParts[tileKey(x, z)] = part
+				PlotService.HookTileEffects(state, part, tile.Type)
+			end
+		end
+	end
+
+	-- Beacon: an emissive pillar on the farthest tile. Prompts only work once the quota fills.
+	local beaconTile = state.TileParts[tileKey(state.Plot.Beacon.X, state.Plot.Beacon.Z)]
+	local beacon = Instance.new("Part")
+	beacon.Name = "Beacon"
+	beacon.Size = Vector3.new(4, 10, 4)
+	beacon.Anchored = true
+	beacon.CanCollide = false
+	beacon.Color = VisualStyle.Palette.StoneLight
+	beacon.Material = VisualStyle.Materials.Emissive
+	beacon.Position = beaconTile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 5, 0)
+	beacon.Parent = model
+
+	local collapsePrompt = Instance.new("ProximityPrompt")
+	collapsePrompt.ActionText = "Collapse for gold"
+	collapsePrompt.KeyboardKeyCode = Enum.KeyCode.F
+	collapsePrompt.HoldDuration = 0.4
+	collapsePrompt.RequiresLineOfSight = false
+	collapsePrompt.Enabled = false
+	collapsePrompt.Parent = beacon
+	collapsePrompt.Triggered:Connect(function(who)
+		if state.Members[who] then
+			startCollapse(state)
+		end
+	end)
+
+	local bankPrompt = Instance.new("ProximityPrompt")
+	bankPrompt.ActionText = "Bank"
+	bankPrompt.KeyboardKeyCode = Enum.KeyCode.R
+	bankPrompt.UIOffset = Vector2.new(0, 70)
+	bankPrompt.RequiresLineOfSight = false
+	bankPrompt.Enabled = false
+	bankPrompt.Parent = beacon
+	bankPrompt.Triggered:Connect(function(who)
+		if state.Members[who] then
+			bank(state)
+		end
+	end)
+
+	-- Touching the beacon during a collapse banks (the greedy path from the design doc).
+	beacon.CanTouch = true
+	beacon.Touched:Connect(function(hit)
+		local touching = Players:GetPlayerFromCharacter(hit.Parent)
+		if touching and state.Members[touching] and state.Round.Phase == "Collapsing" then
+			bank(state)
+		end
+	end)
+
+	state.Beacon = beacon
+	state.CollapsePrompt = collapsePrompt
+	state.BankPrompt = bankPrompt
+end
+
+local function refreshBeacon(state: PlotState)
+	local phase = state.Round.Phase
+	if state.Beacon and state.CollapsePrompt and state.BankPrompt then
+		state.Beacon.Color = if phase == "Gathering" then VisualStyle.Palette.StoneLight else VisualStyle.Palette.FrostTeal
+		state.CollapsePrompt.Enabled = phase == "BeaconLit"
+		state.BankPrompt.Enabled = phase == "BeaconLit" or phase == "Collapsing"
+	end
+end
+
+local function collect(player: Player, giftId)
+	local state = plots[player] -- party guests collect on the host's plot
+	if not state or type(giftId) ~= "number" then
+		return
+	end
+	local gift = state.Gifts[giftId] -- plot membership: only gifts on the player's own plot exist here
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not gift or not gift.Part.Parent or not root then
+		return
+	end
+	local distance = (root.Position - gift.Part.Position).Magnitude
+	local data = DataService.GetProfile(player).Data
+	local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+	local airborne = humanoid ~= nil and humanoid.FloorMaterial == Enum.Material.Air
+	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
+	if not RoundLogic.CanCollect(true, distance, radius) then
+		return
+	end
+
+	-- Golden gifts held at risk only count while collapsing; leave stray ones on the ground otherwise.
+	if gift.Golden and not gift.Instant and state.Round.Phase ~= "Collapsing" then
+		return
+	end
+
+	state.Gifts[giftId] = nil
+	gift.Part:Destroy()
+	if gift.Golden then
+		if gift.Instant then
+			-- Rare spawns and Golden Rush pay straight away; nothing is at risk.
+			DataService.AddCurrency(player, "Gold", BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult))
+		else
+			state.GoldenCollected += 1
+			local r = rt(player)
+			r.PendingGold = BigNum.add(r.PendingGold, BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult))
+		end
+		DailyService.Progress(player, "Golden", 1)
+	else
+		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
+		local meters = rt(player).Meters
+		Momentum.Pickup(meters, os.clock())
+		local combo = Momentum.ComboMultiplier(meters, PrestigeService.GetEffects(player).ComboCap)
+		local skill = combo * Momentum.Multiplier(meters)
+		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
+		ClassService.AddMasteryXp(player, 1)
+		RoundLogic.AddCollected(state.Round, 1)
+		EventService.AddGifts(1)
+		DailyService.Progress(player, "Collect", 1)
+
+		-- Chain Idol: a small chance to auto-collect the nearest neighbouring gift.
+		if math.random() < ItemMath.ChainChance(data.Items) then
+			local nearestId, nearestDist = nil, 20
+			for id, other in state.Gifts do
+				local d = (other.Part.Position - gift.Part.Position).Magnitude
+				if not other.Golden and d < nearestDist then
+					nearestId, nearestDist = id, d
+				end
+			end
+			if nearestId then
+				PlotService.SpriteCollect(state, nearestId)
+			end
+		end
+	end
+	refreshBeacon(state)
+	syncRound(state)
+end
+
+local function onProfileLoaded(player: Player)
+	local slot = claimSlot()
+	if not slot then
+		warn("[PlotService] No free plot for", player.Name)
+		return
+	end
+	local profile = DataService.GetProfile(player)
+	local state: PlotState = {
+		Player = player,
+		Slot = slot,
+		Origin = slotOrigin(slot),
+		Model = nil :: any,
+		Plot = nil,
+		TileParts = {},
+		Gifts = {},
+		Round = RoundLogic.NewRound(profile.Data.Stats.Depth),
+		Members = { [player] = true },
+		Markers = {},
+		Mods = { GoldMult = 1, EnemySpeed = 1 },
+		AltarUsed = false,
+		GenerationId = 0,
+		NextGiftId = 1,
+		GoldenCollected = 0,
+	}
+	plots[player] = state
+	ownPlots[player] = state
+	beginRound(state)
+	player.CharacterAdded:Connect(function()
+		task.wait(0.2)
+		local current = plots[player]
+		if current then
+			teleportToSpawn(current, player)
+		end
+	end)
+end
+
+local function onPlayerRemoving(player: Player)
+	local state = ownPlots[player]
+	runtimes[player] = nil
+	if not state then
+		return
+	end
+	-- Guests of this plot are sent home first (PartyService normally disbands before this runs).
+	for member in state.Members do
+		if member ~= player then
+			PlotService.RemoveGuest(member)
+		end
+	end
+	plots[player] = nil
+	ownPlots[player] = nil
+	usedSlots[state.Slot] = nil
+	state.Model:Destroy()
+end
+
+-- Sprites collect at half value with no combo or Momentum, and never touch golden gifts.
+function PlotService.SpriteCollect(state: PlotState, giftId: number)
+	local gift = state.Gifts[giftId]
+	if not gift then
+		return
+	end
+	if gift.Golden then
+		-- Safe Collapse: sprites gather golden gifts at 25% of active Gold, with no risk.
+		if not PrestigeService.GetShardEffects(state.Player).SafeCollapse or state.Round.Phase ~= "Collapsing" then
+			return
+		end
+		state.Gifts[giftId] = nil
+		gift.Part:Destroy()
+		DataService.AddCurrency(state.Player, "Gold", BigNum.mul(EconomyService.GoldenValue(state.Player), 0.25))
+		return
+	end
+	state.Gifts[giftId] = nil
+	gift.Part:Destroy()
+	EconomyService.GrantGifts(state.Player, 1, gift.Mult * PrestigeService.GetShardEffects(state.Player).SpriteValue)
+	RoundLogic.AddCollected(state.Round, 1)
+	refreshBeacon(state)
+	syncRound(state)
+end
+
+-- Golden Rush: a golden gift drops on a plot (paid instantly) while the rush is on.
+function PlotService.SpawnRushGift(state: PlotState)
+	if state.Plot and (state.Round.Phase == "Gathering" or state.Round.Phase == "BeaconLit") then
+		spawnGift(state, true, true)
+	end
+end
+
+-- Rebuilds a player's plot from their saved Depth (used after Ignite).
+function PlotService.Restart(player: Player)
+	local state = ownPlots[player]
+	if state then
+		beginRound(state)
+	end
+end
+
+-- Party: `guest` plays on `host`'s plot (their own plot pauses). The round restarts so the plot,
+-- quota and golden count fit the new party size.
+function PlotService.AddGuest(host: Player, guest: Player): boolean
+	local state = ownPlots[host]
+	if not state or host == guest or plots[guest] ~= ownPlots[guest] then
+		return false
+	end
+	if not PartyMath.CanJoin(memberCount(state)) then
+		return false
+	end
+	state.Members[guest] = true
+	plots[guest] = state
+	EconomyService.Refresh(guest)
+	beginRound(state)
+	return true
+end
+
+-- Sends a guest back to their own plot (also used when a party is disbanded).
+function PlotService.RemoveGuest(guest: Player)
+	local own = ownPlots[guest]
+	local state = plots[guest]
+	if not own or not state or state == own then
+		return
+	end
+	state.Members[guest] = nil
+	plots[guest] = own
+	EconomyService.Refresh(guest)
+	if own.Plot then
+		teleportToSpawn(own, guest)
+	end
+	beginRound(state) -- the party plot shrinks back
+	local ownProfile = DataService.GetProfile(guest)
+	if ownProfile then
+		syncRound(own)
+	end
+end
+
+function PlotService.MemberCount(player: Player): number
+	local state = plots[player]
+	return if state then memberCount(state) else 1
+end
+
+-- Applies an enemy hit to one member: invulnerability and shields first, then the penalty table.
+function PlotService.ApplyHit(state: PlotState, enemyId: string, away: Vector3, player: Player?)
+	local victim = player or state.Player
+	local r = rt(victim)
+	local now = os.clock()
+	if now < r.InvulnUntil or r.Falling then
+		return
+	end
+	local glass = CurseMath.OneHitKills(DataService.GetProfile(victim).Data.Curses.Active)
+	if r.Shields > 0 and not glass then
+		r.Shields -= 1
+		r.InvulnUntil = now + 1
+		StateSync:FireClient(victim, "Shield", r.Shields)
+		return
+	end
+	local collapsing = state.Round.Phase == "Collapsing"
+	local outcome = EnemyLogic.Hit(enemyId, collapsing)
+	if glass then
+		-- Glass Soul: every hit is lethal (respawn, and the collapse's Gold is lost).
+		outcome = { Combo = true, Knockback = false, Respawn = true, LoseCollapseGold = collapsing }
+	end
+	AnalyticsLog.Event(victim, "EnemyHit", 1, { Enemy = enemyId })
+	if outcome.Respawn then
+		DataService.GetProfile(victim).Data.Stats.CollapseStreak = 0
+	end
+	if outcome.Combo then
+		Momentum.BreakCombo(r.Meters)
+	end
+	if outcome.Knockback then
+		StateSync:FireClient(victim, "Knockback", away)
+	end
+	if outcome.LoseCollapseGold then
+		dropMarker(state, victim, r.PendingGold)
+		r.PendingGold = BigNum.Zero
+		syncRound(state)
+	end
+	if outcome.Respawn then
+		r.InvulnUntil = now + Config.Balance.RespawnDelay + 1
+		Momentum.Reset(r.Meters)
+		r.Falling = true
+		task.delay(Config.Balance.RespawnDelay, function()
+			r.Falling = false
+			if plots[victim] == state then
+				teleportToSpawn(state, victim)
+			end
+		end)
+	end
+end
+
+-- False Beacons curse: two decoys that stun on touch.
+function PlotService.SpawnFalseBeacons(state: PlotState)
+	local data = DataService.GetProfile(state.Player).Data
+	if not CurseMath.Has(data.Curses.Active, "FalseBeacons") then
+		return
+	end
+	local candidates = {}
+	for _, tile in state.TileParts do
+		if tile:GetAttribute("Solid") and not tile:GetAttribute("Protected") then
+			table.insert(candidates, tile)
+		end
+	end
+	for _ = 1, math.min(2, #candidates) do
+		local tile = table.remove(candidates, math.random(#candidates))
+		local decoy = Instance.new("Part")
+		decoy.Name = "FalseBeacon"
+		decoy.Size = Vector3.new(4, 10, 4)
+		decoy.Anchored = true
+		decoy.CanCollide = false
+		decoy.Color = VisualStyle.Palette.FrostTeal
+		decoy.Material = VisualStyle.Materials.Emissive
+		decoy.Position = tile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 5, 0)
+		decoy.Parent = state.Model
+		decoy.Touched:Connect(function(hit)
+			local who = Players:GetPlayerFromCharacter(hit.Parent)
+			if who and state.Members[who] and os.clock() > rt(who).InvulnUntil then
+				rt(who).InvulnUntil = os.clock() + 2
+				StateSync:FireClient(who, "Stun", 1.5)
+			end
+		end)
+	end
+end
+
+-- Called by ClassService after a validated ability use: widens the speed allowance for a moment.
+function PlotService.OnAbility(player: Player, ability)
+	local r = rt(player)
+	local boost = (ability.SpeedMult or 1) * (if ability.Kind == "Dash" then 4 else 1) + 1
+	r.SpeedAllowance = boost
+	if ability.Momentum then
+		r.Meters.Value = math.min(100, r.Meters.Value + ability.Momentum) -- Runner: sprint fills Momentum
+	end
+	task.delay((ability.Duration or 0.5) + 1, function()
+		if r.SpeedAllowance == boost then
+			r.SpeedAllowance = nil
+		end
+	end)
+end
+
+-- Samples the player's horizontal speed from server-side positions (never client-reported).
+function PlotService.SampleMeters(player: Player, dt: number)
+	local r = rt(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local m = Config.Movement
+	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
+	if r.LastPos and not r.Falling then
+		local speed = (pos - r.LastPos).Magnitude / dt
+		local possibleMax = m.MaxSpeed * m.IceSpeed
+		if not Momentum.CheckSpeed(r.Meters, speed, possibleMax * (r.SpeedAllowance or 1)) then
+			Momentum.Update(r.Meters, dt, speed, m.MaxSpeed)
+		end
+	end
+	r.LastPos = pos
+	local now = os.clock()
+	Momentum.Tick(r.Meters, now)
+	if now - r.MetersSentAt >= 0.2 then
+		r.MetersSentAt = now
+		StateSync:FireClient(player, "Meters", {
+			Combo = r.Meters.Combo,
+			Momentum = math.floor(r.Meters.Value),
+		})
+	end
+end
+
+-- Revive markers: a teammate reaching one within 8 s restores the fallen player's collapse Gold.
+local function tickMarkers(state: PlotState)
+	for i = #state.Markers, 1, -1 do
+		local marker = state.Markers[i]
+		local expired = not PartyMath.CanRevive(os.clock() - marker.At)
+		local revivedBy: Player? = nil
+		if not expired then
+			for member in state.Members do
+				local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if member ~= marker.Owner and root and (root.Position - marker.Part.Position).Magnitude < 8 then
+					revivedBy = member
+					break
+				end
+			end
+		end
+		if expired or revivedBy then
+			if revivedBy then
+				local r = rt(marker.Owner)
+				r.PendingGold = BigNum.add(r.PendingGold, marker.Gold)
+				local stats = DataService.GetProfile(revivedBy).Data.Stats
+				stats.Revives += 1
+				BadgeService.Check(revivedBy)
+				syncRound(state)
+			end
+			marker.Part:Destroy()
+			table.remove(state.Markers, i)
+		end
+	end
+end
+
+local started = false
+
+function PlotService.Start()
+	if started then
+		return
+	end
+	started = true
+	EnemyService.SetHitHandler(PlotService.ApplyHit)
+	SpriteService.SetCollectHandler(PlotService.SpriteCollect)
+	EventService.SetRushHandler(PlotService.SpawnRushGift)
+	EventService.Start(runningStates)
+	PrestigeService.SetRestartHandler(PlotService.Restart)
+	EnemyService.Start(runningStates)
+
+	DataService.ProfileLoaded:Connect(onProfileLoaded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	CollectGift.OnServerEvent:Connect(collect)
+	-- Reserved for UI buttons; prompts already drive these actions in world.
+	RoundAction.OnServerEvent:Connect(function(player, action)
+		local state = plots[player]
+		if not state then
+			return
+		end
+		if action == "Collapse" then
+			startCollapse(state)
+		elseif action == "Bank" then
+			bank(state)
+		end
+	end)
+
+	-- Gift spawning, beacon visuals and fall detection run on one 0.1 s server tick.
+	local accumulators: { [Player]: number } = {}
+	task.spawn(function()
+		while true do
+			local dt = task.wait(0.1)
+			for player, state in plots do
+				-- Party guests are aliases of the host's state; only tick each plot once, from its owner.
+				local profile = DataService.GetProfile(player)
+				if state.Player == player and profile and state.Plot then
+					if state.Round.Phase == "Gathering" then
+						accumulators[player] = (accumulators[player] or 0) + dt
+						local interval = EconomyMath.SpawnInterval(profile.Data.GiftUpgrades) * CurseMath.SpawnIntervalMult(profile.Data.Curses.Active)
+						while accumulators[player] >= interval do
+							accumulators[player] -= interval
+							local normal = 0
+							for _, gift in state.Gifts do
+								if not gift.Golden then
+									normal += 1
+								end
+							end
+							if normal < giftCap(state) then
+								spawnGift(state, false)
+							end
+						end
+					end
+					refreshBeacon(state)
+					SpriteService.Tick(state, dt, PrestigeService.GetShardEffects(player).SafeCollapse)
+					-- Auto-Bank: with the node and the toggle on, the beacon banks itself (skips collapse Gold).
+					if state.Round.Phase == "BeaconLit" and profile.Data.Settings.AutoBank and PrestigeService.GetEffects(player).AutoBank then
+						bank(state)
+					end
+					tickMarkers(state)
+					for member in state.Members do
+						PlotService.SampleMeters(member, dt)
+						local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+						if root and root.Position.Y < state.Origin.Position.Y + VOID_Y then
+							root.AssemblyLinearVelocity = Vector3.zero
+							onFall(state, member)
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+return PlotService

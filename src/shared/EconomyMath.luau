@@ -1,0 +1,74 @@
+-- EconomyMath: pure gift-economy formulas shared by the server, the client UI and the simulator.
+-- Never reads player state itself; callers pass in upgrade levels and Depth.
+
+local BigNum = require(script.Parent.BigNum)
+local Config = require(script.Parent.Config)
+local Multipliers = require(script.Parent.Multipliers)
+
+local Balance = Config.Balance
+
+local EconomyMath = {}
+
+local function level(levels: { [string]: number }, id: string): number
+	return levels[id] or 0
+end
+
+-- Registers every upgrade and Depth source on a fresh pipeline. Later systems (tiles, classes,
+-- curses, prestige) call SetMult/SetPow on the same pipeline instead of touching this file.
+-- extras: optional { Mults = { [source] = number | BigNum }, Pows = { [source] = number } } for systems
+-- that feed the pipeline from saved data (class, mastery, curses, prestige, passes).
+function EconomyMath.BuildGiftPipeline(levels: { [string]: number }, depth: number, extras: { Mults: any?, Pows: any? }?)
+	local pipeline = Multipliers.new()
+	if extras then
+		for source, value in extras.Mults or {} do
+			pipeline:SetMult(source, value)
+		end
+		for source, value in extras.Pows or {} do
+			pipeline:SetPow(source, value)
+		end
+	end
+	pipeline:SetMult("Depth", BigNum.fromLog10(math.max(0, depth) * math.log10(Balance.GiftValuePerDepth)))
+	pipeline:SetMult("RibbonPress", BigNum.fromLog10(level(levels, "RibbonPress") * math.log10(1.5)))
+	return pipeline
+end
+
+-- Wrapping Paper: +1 base gift value per level.
+function EconomyMath.BaseGiftValue(levels: { [string]: number })
+	return BigNum.new(Balance.GiftValueBase + level(levels, "WrappingPaper"))
+end
+
+function EconomyMath.GiftValue(levels: { [string]: number }, pipeline)
+	return BigNum.round(pipeline:Apply(EconomyMath.BaseGiftValue(levels)))
+end
+
+-- Quick Spawn: -5% spawn interval per level, floored at SpawnIntervalMin.
+function EconomyMath.SpawnInterval(levels: { [string]: number }): number
+	return math.max(Balance.SpawnIntervalMin, Balance.SpawnIntervalStart * 0.95 ^ level(levels, "QuickSpawn"))
+end
+
+-- Bigger Piles: +1 max gifts per tile per level.
+function EconomyMath.MaxGiftsPerTile(levels: { [string]: number }): number
+	return Balance.StartGiftsPerTile + level(levels, "BiggerPiles")
+end
+
+-- Better Odds: +2% rare tile chance per level.
+function EconomyMath.RareTileBonus(levels: { [string]: number }): number
+	return 0.02 * level(levels, "BetterOdds")
+end
+
+-- Plot Size: +1 grid width per level, capped at MaxPlotWidth.
+function EconomyMath.PlotWidth(levels: { [string]: number }): number
+	return math.min(Balance.MaxPlotWidth, Balance.StartPlotWidth + level(levels, "PlotSize"))
+end
+
+-- Gifts needed to finish a round (a count, not a value).
+function EconomyMath.RoundQuota(depth: number): number
+	return math.min(Balance.QuotaCap, math.ceil(Balance.QuotaBase * Balance.QuotaPerDepth ^ depth))
+end
+
+-- Expected gifts per second from spawning alone (single spawner, no collecting delay).
+function EconomyMath.GiftsPerSecond(levels: { [string]: number }): number
+	return 1 / EconomyMath.SpawnInterval(levels)
+end
+
+return EconomyMath

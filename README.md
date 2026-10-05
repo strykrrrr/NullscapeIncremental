@@ -15,3 +15,26 @@ rojo serve
 ```
 
 For more help, check out [the Rojo documentation](https://rojo.space/docs).
+
+## Tests and economy simulator
+
+Pure-Luau tests for the shared modules (BigNum, Formatter, UpgradeMath, Multipliers, EconomyMath) run on the
+standalone [Luau CLI](https://github.com/luau-lang/luau/releases):
+
+```bash
+LUAU=/path/to/luau tools/run-tests.sh          # tests only
+LUAU=/path/to/luau tools/run-tests.sh --sim    # tests + economy pacing simulator
+```
+
+## Status
+
+Phases 1–3 of the roadmap and most of Phase 4 are implemented; see `docs/Implementation Status.md` for the full
+map, what is not built, and what still needs Studio playtesting (nothing Roblox-side has been run yet).
+
+## Layout
+
+- `src/shared/` pure game logic and data (`Config`, `BigNum`, `EconomyMath`, `TileGen`, `RoundLogic`, ...), unit tested
+- `src/server/Services/` server-authoritative services started from `Main.server.luau`
+- `src/client/` controllers started from `ClientMain.client.luau` (HUD, movement, menus; never trusted by the server)
+- `src/remotes/` every RemoteEvent as a `.model.json`
+- `tests/`, `tools/` Luau tests and the economy simulator

@@ -24,6 +24,16 @@ VisualStyle.Palette = {
 	Subtext = Color3.fromHex("A9B1C6"),
 }
 
+-- Tile edge/body colour per tile type (placeholder mapping until the style guide assigns them).
+VisualStyle.TileColors = {
+	Plain = VisualStyle.Palette.StoneBase,
+	Bounce = VisualStyle.Palette.FrostTeal,
+	Rich = VisualStyle.Palette.Amber,
+	Brittle = VisualStyle.Palette.StoneShadow,
+	Ice = VisualStyle.Palette.Ice,
+	Gilded = VisualStyle.Palette.Gold,
+}
+
 VisualStyle.Materials = {
 	Stone = Enum.Material.Slate, -- swap for the VoidStone MaterialVariant once it exists
 	Painted = Enum.Material.SmoothPlastic,
