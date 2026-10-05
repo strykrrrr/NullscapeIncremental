@@ -1,6 +1,6 @@
 # Handoff
 
-**Updated:** 2026-10-05. Branch `main`. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
+**Updated:** 2026-10-05. Branch `refactor/split-oversized` (not yet merged to `main`). Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
 
 ## Current state
 
@@ -29,16 +29,20 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
 
 ## What is next
 
-1. **Split the oversized modules** (the size check allows them only while they do not grow; plans are in `docs/ARCHITECTURE.md`):
-   - `PlotService` 1510 lines -> `PlotState`, `RoundService`, `GiftService`, `PlayerHazardService`, `AltarService`, `WardenService`, thin `PlotService`. Highest value; do it first, in small commits with the integration run after each.
-   - `TileGen` 704 -> `TileGeometry` (rects, `SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) + `TileGen`.
-   - `MenuController` 677 -> one module per tab plus a shell.
-   - Watch list: `Config` 598, `FeedbackController` 509, `EnemyService` 413. Lower `tools/size-baseline.txt` as files shrink.
+1. **Merge `refactor/split-oversized`** once reviewed. It splits the three oversized modules by responsibility with
+   no behaviour change (one commit each, full gate green after every commit):
+   - `TileGen` 704 -> 561 + `TileGeometry` (types, rects, `SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`).
+   - `MenuController` 677 -> 121-line shell + `MenuTabs/` (one module per tab, `MenuWidgets`).
+   - `PlotService` 1510 -> 252 (lifecycle, party guests, the plot tick) + `PlotState`, `AltarService`,
+     `PlayerHazardService`, `WardenService`, `GiftService`, `RoundService`. Lower services call up only through handlers
+     that `RoundService.Start` registers. `tools/size-baseline.txt` is now empty: nothing is over 600 lines.
+   - Watch list: `Config` 598, `TileGen` 561, `FeedbackController` 509, `EnemyService` 413, `RoundService` 389.
 2. **Tile layout polish.** Review generated plots at several seeds and Depths against `docs/reference/gameplay` frames and the
    style guide: island proportions, arm lengths and gap variety, more readable launcher placement, ramp and spire pacing, where gift
    spots fall, how the plot reads from the hub at gameplay distance. Use the `roblox-map` skill and the TileGen property tests; keep the
    reachability proof green.
-3. **Finish the UI restyle:** `MenuController`, `OfflineController` and `DebugPanel` still use their old layout (fonts only).
+3. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
+   layout (fonts only).
 4. **Art and effects polish:** beacon orbiting shards, collapse and bank VFX per the style guide (rewards brightest, short pooled bursts),
    final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder tones.
 

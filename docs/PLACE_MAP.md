@@ -15,28 +15,28 @@ losing the place file loses very little (see "Studio-only assets" at the end).
 | Instance | Notes |
 | --- | --- |
 | `Camera`, `Terrain` | Defaults, empty terrain. **[Studio-only]** (nothing to preserve) |
-| *(at runtime)* `Plots/<name>_Plot` | One Model per player plot, built by `PlotService` / `PlotBuilder` (about 140 parts at Depth 1). |
+| *(at runtime)* `Plots/<name>_Plot` | One Model per player plot, built by `RoundService` / `PlotBuilder` (about 140 parts at Depth 1). |
 | *(at runtime)* `VoidFloor`, `VoidDebris` | Created by `EnvironmentService`. |
 
 ## ReplicatedStorage
 
 | Instance | Class | Source |
 | --- | --- | --- |
-| `Shared` | Folder, 32 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
+| `Shared` | Folder, 33 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
 | `Remotes` | Folder, 27 RemoteEvents (`StateSync`, `CollectGift`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
 
 ## ServerScriptService / ServerStorage
 
 | Instance | Notes |
 | --- | --- |
-| `ServerScriptService/Server` | Folder: `Main` (Script) and `Services` (24 ModuleScripts) **[Rojo]** `src/server` |
+| `ServerScriptService/Server` | Folder: `Main` (Script) and `Services` (30 ModuleScripts) **[Rojo]** `src/server` |
 | `ServerStorage` | Empty |
 
 ## StarterPlayer / StarterGui / StarterPack
 
 | Instance | Notes |
 | --- | --- |
-| `StarterPlayer/StarterPlayerScripts/Client` | Folder: `ClientMain` (LocalScript) and 21 controller ModuleScripts **[Rojo]** `src/client` |
+| `StarterPlayer/StarterPlayerScripts/Client` | Folder: `ClientMain` (LocalScript), 21 controller ModuleScripts and `MenuTabs` (Folder, 10 ModuleScripts) **[Rojo]** `src/client` |
 | `StarterPlayer/StarterCharacterScripts` | Empty |
 | `StarterGui`, `StarterPack` | Empty. All UI is built in code by the controllers. |
 
