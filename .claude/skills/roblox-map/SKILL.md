@@ -1,0 +1,40 @@
+---
+name: roblox-map
+description: Generate, change and verify the procedural plot/tile layout for this game (TileGen, PlotBuilder, PlotService geometry) — plus-shaped islands on pillars, heights, gaps, bounce pads, ramps, rails, spires, collapse order. Use this whenever touching tile generation, plot layout, map pieces, reachability, spawn hub or beacon placement, or when the user says the map/tiles look wrong, too small, too flat, or unlike Nullscape.
+---
+
+# Map and tile generation
+
+Read `docs/style-guide.md` (shape language, scale chart) and `docs/reference/README.md` (gameplay notes) first. Layout follows the references' *structure and scale*; visuals follow the style guide.
+
+## Design rules
+- Base unit: plus-shaped island — centre pad 14–20 studs, 2–4 arms 20–48 long, wide (10–14) and narrow (6) variants, each on its own tapered pillar into the void.
+- Islands at mixed heights with gaps, crossed by jumping, bounce pads, beams and later rails. Moving around the plot is light platforming, not walking on a floor.
+- Spawn hub: distinct raised square with an emblem; the beacon rises there during the collapse.
+- Pieces unlock by Depth (see `Config`): ramps/steps, bounce pads, mines, ice lanes, rails, spires.
+- A guaranteed starter island next to the hub, reachable with a normal jump, before random placement.
+
+## Generation pipeline: GENERATE → SPEC → BUILD → VERIFY
+1. **Generate** a pure-data layout in `TileGen` (shared, no Instances): pieces with position, size, height, type, connections. Seeded and deterministic.
+2. **Spec check** the data with the movement numbers read from `Config` (jump height, double jump, run/slide speed, gravity). Label every number with its source; list any guessed values in the report.
+3. **Build** geometry from the data in `PlotBuilder` using `roblox-models` rules.
+4. **Verify** with the checks below and `roblox-visual-verify` (`plot_topdown`, `plot_34`, `player_height`).
+
+## Measurable checks (all must pass; run as tests over ≥1,000 seeds)
+1. Every piece reachable from the hub, and the hub reachable back from every piece.
+2. No floating decoration or unsupported pieces (every island has a pillar).
+3. Every walkable top is actually standable (flat enough, wide enough for the character).
+4. No high ground nobody can reach; no places reachable that shouldn't be.
+5. No pockets the player can fall into and never climb out of (other than the void).
+6. No parts intersecting each other.
+7. Gaps within the jump envelope with a safety margin; no gap that needs a pixel-perfect jump at base stats.
+8. At least one gift-capable tile on every plot.
+9. Piece and part counts within budget; generation time within budget.
+Never clamp around invalid maths (NaN, negative sqrt in arc solves): treat "no valid solution" as "this placement is invalid" and try another.
+
+## Collapse
+Tiles glow → crack → drop, edges inward, with a short warning before each drop. The beacon tile and the route back to it collapse last.
+
+## Lessons (append here when something goes wrong, with the reason)
+- makeLauncher crashed 3% of plots with `math.clamp max < min`: a NaN from an unreachable arc solve. Rule: reject the placement instead of clamping.
+- Some plots had no gift tiles: no island fit beside the hub. Rule: always place the guaranteed starter island first.
