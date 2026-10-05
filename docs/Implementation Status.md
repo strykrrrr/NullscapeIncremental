@@ -1,0 +1,55 @@
+# Implementation Status
+
+What is built in `src/`, mapped to the roadmap in the Game Design Plan. Last updated with the Phase 1–4 build.
+
+**Verification level.** Pure logic (`src/shared/*`) is covered by 95 Luau tests (`tools/run-tests.sh`).
+Everything that touches Roblox instances (`src/server/Services/*`, `src/client/*`) compiles and is lint-checked with
+`luau-analyze`, but **has not been run in Studio**. Expect tuning and bug-fixing on the first Rojo playtest.
+
+## Phase 1 — Foundation: done
+BigNum + Formatter, string-stored currencies, session-locked saving with `Version` + migrations, multiplier pipeline
+(`Multipliers`, mult and pow sources), gift upgrades on the new system, economy simulator (`tools/Simulator.luau`).
+
+## Phase 2 — Core loop: built, untested in Studio
+Custom movement (`MovementMath`, `MovementController`), Momentum + stance, seeded tile grid 3×3→9×9 (`TileGen`),
+server-validated gift collecting, quota, beacon, collapse, golden gifts, falling, banking, Depth. Six tile types
+(Plain, Bounce, Rich, Brittle, Ice, Gilded). Tutorial arrow + steps (`TutorialSteps`, `ArrowGuide`).
+
+## Phase 3 — Launch content: built, untested in Studio
+| Item | Where |
+| --- | --- |
+| 6 gift upgrades, 12 item upgrades | `Config.GiftUpgrades`, `Config.Items`, `ItemMath`, `EconomyService` |
+| Combo + penalty rules | `Momentum`, `EnemyLogic.Hit`, `PlotService.ApplyHit` |
+| Runner, Vaulter, Kite + Mastery | `Config.Classes`, `ClassMath`, `ClassService`, `AbilityController` |
+| 4 enemies (Wisp, Mine, Hopper, Echo) | `EnemyLogic`, `EnemyService` |
+| 8 curses + Curse Weight bonus | `Config.Curses`, `CurseMath`, `OfferService` |
+| Ignite + Ember tree, Gift Sprites, Auto-Bank, auto-buy | `PrestigeMath`, `PrestigeService`, `SpriteService` |
+| Offline earnings popup | `OfflineMath`, `PrestigeService`, `OfflineController` |
+| Party plots (invites, shared plot, revive markers, party bonus) | `PartyMath`, `PartyService`, `PlotService` |
+| Golden Rush, community goal, daily reward + quests, badges | `EventMath`, `EventService`, `DailyService`, `BadgeLogic`, `BadgeService` |
+| HUD, menus, settings, mobile/console bindings (ContextActionService) | `UIController`, `MenuController`, `OfferController` |
+| Analytics events | `AnalyticsLog` |
+| Gamepass hooks (ids are 0 until real passes exist) | `PassService`, `Config.Passes` |
+
+## Phase 4 — Partly built
+Built: Ascend layer + Void Shard tree (Safe Collapse, Auto-Ignite, Power I–III, Fracture, Sprite Lord), altars on
+shrine spots, Greater Curses, Hoarder/Exile class data. **Not built:** Hookshot and Phantom abilities, Blinker/Sentry
+enemies, Trials, weekly Trial leaderboard, private party servers (`TeleportService`).
+
+## Phase 5 — Not built
+Rupture layer, vertical plots, Warden boss rounds, Hollow enemy, Prism/Void/Cracked gift variants (the Shard nodes
+that unlock them exist but nothing spawns those gifts yet).
+
+## Not buildable from code (needs you)
+- Original art, models, music, sounds, thumbnail and icon (design doc originality rules). All parts are placeholder
+  shapes coloured from `VisualStyle`; no sounds play.
+- Lobby island, global OrderedDataStore leaderboards (only `leaderstats` exist), real gamepass/dev-product ids.
+- Contacting the Nullscape devs, the description credit, Roblox maturity questionnaire.
+
+## Known design/tuning findings
+- Simulator: first upgrade at 15 s (doc target < 10 s) and 1e10 total Gifts at ~45 min (doc target 10–15 min). The
+  simulator models gifts only; combo, Momentum, tile bonuses and golden gifts should close part of the gap.
+- A bot that Ignites the moment it gets 1 Ember speeds up only ~1.0–1.4× per run (doc wants ≥ 2×). Likely needs
+  a later optimal Ignite point or stronger early Ember nodes — tune `Config.Prestige` / `Config.EmberTree`.
+- Placeholder numbers (marked in `Config.luau`): Gold item prices, softcap level (200), mastery XP curve, altar
+  costs, per-Ignite golden bonus, sprite rates, Greater Curse skip cost, tile gift cap.

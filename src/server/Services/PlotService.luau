@@ -111,6 +111,18 @@ local plotsFolder = Instance.new("Folder")
 plotsFolder.Name = "Plots"
 plotsFolder.Parent = Workspace
 
+-- Plots that are actually being played: a guest's own plot pauses (no enemies, rush gifts or sprites)
+-- while they are on someone else's.
+local function runningStates(): { [Player]: PlotState }
+	local out = {}
+	for player, state in ownPlots do
+		if plots[player] == state then
+			out[player] = state
+		end
+	end
+	return out
+end
+
 local function claimSlot(): number?
 	for slot = 1, SLOTS do
 		if not usedSlots[slot] then
@@ -1070,13 +1082,9 @@ function PlotService.Start()
 	EnemyService.SetHitHandler(PlotService.ApplyHit)
 	SpriteService.SetCollectHandler(PlotService.SpriteCollect)
 	EventService.SetRushHandler(PlotService.SpawnRushGift)
-	EventService.Start(function()
-		return ownPlots
-	end)
+	EventService.Start(runningStates)
 	PrestigeService.SetRestartHandler(PlotService.Restart)
-	EnemyService.Start(function()
-		return ownPlots
-	end)
+	EnemyService.Start(runningStates)
 
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)

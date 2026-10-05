@@ -28,6 +28,13 @@ LUAU=/path/to/luau tools/run-tests.sh --sim    # tests + economy pacing simulato
 
 ## Status
 
-Phase 1 (Foundation, see `docs/` roadmap): BigNum + Formatter, string-stored currencies, session-locked
-saving with a data `version` and migrations, the multiplier pipeline, gift upgrades on the new system
-(server-validated purchases, closed-form bulk buy, softcap) and the economy simulator are in place.
+Phases 1–3 of the roadmap and most of Phase 4 are implemented; see `docs/Implementation Status.md` for the full
+map, what is not built, and what still needs Studio playtesting (nothing Roblox-side has been run yet).
+
+## Layout
+
+- `src/shared/` pure game logic and data (`Config`, `BigNum`, `EconomyMath`, `TileGen`, `RoundLogic`, ...), unit tested
+- `src/server/Services/` server-authoritative services started from `Main.server.luau`
+- `src/client/` controllers started from `ClientMain.client.luau` (HUD, movement, menus; never trusted by the server)
+- `src/remotes/` every RemoteEvent as a `.model.json`
+- `tests/`, `tools/` Luau tests and the economy simulator
