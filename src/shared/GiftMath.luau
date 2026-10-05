@@ -24,6 +24,26 @@ function GiftMath.TileWeight(tileType: string, golden: boolean): number
 	return 1
 end
 
+-- Rarer variants of a normal gift. `roll` is in [0, 1). A variant only appears once its Shard node is owned.
+-- Returns "Prism", "Void" or nil.
+function GiftMath.Variant(roll: number, prismUnlocked: boolean, voidUnlocked: boolean): string?
+	local v = Config.GiftVariants
+	local acc = 0
+	if prismUnlocked then
+		acc += v.Prism.Chance
+		if roll < acc then
+			return "Prism"
+		end
+	end
+	if voidUnlocked then
+		acc += v.Void.Chance
+		if roll < acc then
+			return "Void"
+		end
+	end
+	return nil
+end
+
 -- Picks an index from `weights` given roll in [0, 1).
 function GiftMath.Pick(weights: { number }, roll: number): number
 	local total = 0

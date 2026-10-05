@@ -14,7 +14,7 @@ Config.ShutdownSaveTimeout = 25 -- seconds BindToClose waits for saves
 -- Bump DataVersion and add an entry whenever a saved field changes shape.
 Config.Migrations = {} :: { [number]: (data: { [string]: any }) -> () }
 
-Config.Currencies = { "Gifts", "Gold", "Embers", "Shards", "Tokens" }
+Config.Currencies = { "Gifts", "Gold", "Embers", "Shards", "Tokens", "Null" }
 
 -- Balance numbers from the design doc ("Balance numbers and difficulty walls"). All are starting
 -- values to tune in playtests.
@@ -155,8 +155,34 @@ Config.Enemies = {
 	Mine = { UnlockDepth = 5, Hit = "Knockback", Radius = 4, ArmTime = 1, Color = "Amber" },
 	Hopper = { UnlockDepth = 10, Hit = "Knockback", Radius = 6, Telegraph = 0.8, Act = 0.4, Cooldown = 1.2, Color = "EmberCore" },
 	Echo = { UnlockDepth = 20, Hit = "Respawn", Radius = 3, Delay = 4, Speed = 14, Color = "HexPlum" },
+	-- Teleports in front of you after a warning cue; stop or turn on the cue. Placeholder timings.
+	Blinker = { UnlockDepth = 30, Hit = "Respawn", Radius = 4, Telegraph = 1, Act = 0.3, Cooldown = 3, Lead = 12, Color = "FrostTeal" },
+	-- Stands on a tile edge and fires slow bolts; break line of sight.
+	Sentry = { UnlockDepth = 40, Hit = "Combo", Radius = 2, Telegraph = 1, Act = 0.2, Cooldown = 2.5, Range = 70, BoltSpeed = 28, Color = "SignalRed" },
+	-- Tiles it touches rot and fall; clear its area first.
+	Warden = { UnlockDepth = math.huge, Hit = "Respawn", Radius = 9, Color = "SignalRed" }, -- boss attacks; never offered
+	Hollow = { UnlockDepth = 50, Hit = "Tiles", Radius = 8, Speed = 3, RotDelay = 1.5, Color = "EnemyInk" },
 }
-Config.EnemyOrder = { "Wisp", "Mine", "Hopper", "Echo" }
+Config.EnemyOrder = { "Wisp", "Mine", "Hopper", "Echo", "Blinker", "Sentry", "Hollow" }
+
+-- Warden boss round every 100 Depth: survive 60 s while it attacks in patterns. Failing gives no Depth;
+-- each failed attempt lowers its attack speed 10% (up to -50%) until beaten. Timings are placeholders.
+Config.Warden = {
+	EveryDepth = 100,
+	SurviveSeconds = 60,
+	PityPerFail = 0.1,
+	PityMax = 0.5,
+	AttackInterval = 2.5, -- seconds between attacks at full speed
+	Telegraph = 1.2,
+	Radius = 9,
+}
+
+-- Rarer gift variants (design doc "Gift variants"). Odds beyond Prism's 1-in-5,000 are placeholders.
+Config.GiftVariants = {
+	Prism = { ValueMult = 100, Chance = 1 / 5000 }, -- unlocked by the Prism Sight Shard node
+	Void = { PowSeconds = 30, Pow = 1.01, Chance = 1 / 2000 }, -- unlocked by the Void Gifts Shard node
+	Cracked = { ValueMult = 5, BreakSeconds = 4, Chance = 0.15 }, -- under the Shattered Wrapping curse (chance is a placeholder)
+}
 Config.EnemyScaling = { SpeedPerDepth = 0.01, SpeedMax = 1, DepthPerExtra = 15, MaxCount = 6, SurvivorPerType = 1.1 }
 Config.EnemyOfferEvery = 10 -- Depth between enemy offers (first at the Wisp's unlock depth)
 
@@ -362,6 +388,7 @@ function Config.NewData()
 			HighestCurseWeight = 0,
 			Ignites = 0,
 			Banked = 0, -- rounds banked, ever
+			WardenFails = 0, -- failed attempts at the current Warden (pity lowers its attack speed)
 			CollapseStreak = 0, -- consecutive collapses banked without falling
 			BestCollapseStreak = 0,
 			PerfectCollapse = false, -- banked a collapse with every golden gift collected

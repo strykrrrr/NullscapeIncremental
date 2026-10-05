@@ -99,6 +99,8 @@ local function refreshRound()
 		hint = "Beacon lit!  [R] Bank safely   [F] Collapse for gold"
 	elseif round.Phase == "Collapsing" then
 		hint = "COLLAPSE - grab golden gifts, then touch the beacon!  At risk: " .. fmt(round.PendingGold)
+	elseif round.Phase == "Warden" then
+		hint = string.format("SURVIVE THE WARDEN  %ds - step out of the red rings!", round.Timer or 0)
 	elseif round.Phase == "Banked" then
 		hint = "Banked. Next plot is one Depth deeper..."
 	end

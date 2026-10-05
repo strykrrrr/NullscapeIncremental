@@ -33,7 +33,7 @@ function EnemyLogic.SurvivorMult(activeTypes: number): number
 	return S.SurvivorPerType ^ activeTypes
 end
 
-export type Outcome = { Combo: boolean, Knockback: boolean, Respawn: boolean, LoseCollapseGold: boolean }
+export type Outcome = { Combo: boolean, Knockback: boolean, Respawn: boolean, LoseCollapseGold: boolean, TileRot: boolean }
 
 -- What a hit does. Falling and heavy hits cost the current collapse's Gold; light hits only break combo.
 function EnemyLogic.Hit(enemyId: string, collapsing: boolean): Outcome
@@ -43,6 +43,7 @@ function EnemyLogic.Hit(enemyId: string, collapsing: boolean): Outcome
 		Knockback = kind == "Knockback",
 		Respawn = kind == "Respawn",
 		LoseCollapseGold = kind == "Respawn" and collapsing,
+		TileRot = kind == "Tiles", -- Hollow hurts tiles, never the player
 	}
 end
 

@@ -29,6 +29,9 @@ local function describe(kind: string, id: string): (string, string)
 		Mine = "Arms after 1 s. Knocks you back.",
 		Hopper = "Jumps between tiles; watch the glow. Knocks you back.",
 		Echo = "Follows your path 4 s behind. Hit respawns you.",
+		Blinker = "Teleports in front of you after a warning cue. Hit respawns you.",
+		Sentry = "Fires slow bolts from a tile edge. Break line of sight. Hit breaks combo.",
+		Hollow = "Tiles it touches rot and fall. Clear its area first.",
 	}
 	return id, (blurbs[id] or "") .. "\n\nAdds a x1.1 Survivor bonus."
 end

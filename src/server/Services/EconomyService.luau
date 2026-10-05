@@ -64,6 +64,33 @@ function EconomyService.ExtraPows(player: Player, data): { [string]: number }
 	return out
 end
 
+-- Temporary exponent boosts (Void gifts). Expiry triggers a pipeline refresh.
+local timedPows: { [Player]: { [string]: { Value: number, Until: number } } } = {}
+
+function EconomyService.AddTimedPow(player: Player, source: string, value: number, seconds: number)
+	timedPows[player] = timedPows[player] or {}
+	local untilAt = os.clock() + seconds
+	timedPows[player][source] = { Value = value, Until = untilAt }
+	EconomyService.Refresh(player)
+	task.delay(seconds + 0.1, function()
+		local entry = timedPows[player] and timedPows[player][source]
+		if entry and entry.Until <= os.clock() then
+			timedPows[player][source] = nil
+			EconomyService.Refresh(player)
+		end
+	end)
+end
+
+EconomyService.RegisterPowProvider(function(player)
+	local out = {}
+	for source, entry in timedPows[player] or {} do
+		if entry.Until > os.clock() then
+			out[source] = entry.Value
+		end
+	end
+	return out
+end)
+
 -- Built-in provider: curse rewards, the permanent Curse Weight bonus and the Survivor multiplier.
 extraProviders[1] = function(_, data)
 	return {
@@ -226,6 +253,7 @@ function EconomyService.Start()
 	DataService.ProfileLoaded:Connect(rebuild)
 	Players.PlayerRemoving:Connect(function(player)
 		pipelines[player] = nil
+		timedPows[player] = nil
 		lastRequest[player] = nil
 		lastTotalSync[player] = nil
 	end)

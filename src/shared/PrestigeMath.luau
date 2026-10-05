@@ -153,6 +153,8 @@ function PrestigeMath.ShardNodeCost(nodeId: string, owned)
 end
 
 export type ShardEffects = {
+	PrismGifts: boolean,
+	VoidGifts: boolean,
 	KeepEmberTree: boolean,
 	SafeCollapse: boolean,
 	AutoIgnite: boolean,
@@ -165,6 +167,8 @@ function PrestigeMath.ShardTreeEffects(owned, shards): ShardEffects
 		KeepEmberTree = false,
 		SafeCollapse = false,
 		AutoIgnite = false,
+		PrismGifts = false,
+		VoidGifts = false,
 		SpriteValue = Config.Sprites.ValueMult,
 		Pow = 1,
 	}
@@ -175,6 +179,8 @@ function PrestigeMath.ShardTreeEffects(owned, shards): ShardEffects
 			fx.KeepEmberTree = fx.KeepEmberTree or e.KeepEmberTree == true
 			fx.SafeCollapse = fx.SafeCollapse or e.SafeCollapse == true
 			fx.AutoIgnite = fx.AutoIgnite or e.AutoIgnite == true
+			fx.PrismGifts = fx.PrismGifts or e.PrismGifts == true
+			fx.VoidGifts = fx.VoidGifts or e.VoidGifts == true
 			fx.SpriteValue = math.max(fx.SpriteValue, e.SpriteValue or 0)
 			tier = math.max(tier, e.Pow or 1) -- Power I/II/III replace each other
 		end

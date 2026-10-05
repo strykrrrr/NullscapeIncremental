@@ -21,7 +21,9 @@ type Enemy = {
 	Born: number,
 	Machine: EnemyLogic.Machine?,
 	Recorder: EnemyLogic.Recorder?,
-	Target: Vector3?, -- Hopper landing spot
+	Target: Vector3?, -- Hopper landing spot / Blinker arrival point
+	Bolts: { { Part: Part, Dir: Vector3, Left: number } }?, -- Sentry shots in flight
+	Rot: { [Part]: number }?, -- Hollow: seconds each tile has been touched
 	Cooling: number, -- seconds before this enemy may hit again
 }
 
@@ -63,8 +65,11 @@ local function spawnEnemy(state, list: { Enemy }, id: string, tile: Part)
 	local pos = tile.Position + Vector3.new(0, TILE_TOP + 2, 0)
 	local enemy: Enemy = { Id = id, Part = newPart(state, id, pos), Born = os.clock(), Cooling = 0 }
 	local def = Config.Enemies[id]
-	if id == "Hopper" then
+	if id == "Hopper" or id == "Blinker" or id == "Sentry" then
 		enemy.Machine = EnemyLogic.NewMachine(def)
+		enemy.Bolts = {}
+	elseif id == "Hollow" then
+		enemy.Rot = {}
 	elseif id == "Echo" then
 		enemy.Recorder = EnemyLogic.NewRecorder(def.Delay)
 	end
@@ -74,8 +79,8 @@ end
 -- Called by PlotService right after a plot is (re)built for a new round.
 function EnemyService.OnRoundStart(state)
 	local profile = DataService.GetProfile(state.Player)
-	if not profile then
-		return
+	if not profile or state.Round.Phase == "Warden" then
+		return -- the Warden is the only hazard in a boss round
 	end
 	local data = profile.Data
 	local list: { Enemy } = {}
@@ -236,6 +241,98 @@ local function step(state, runtime, dt: number)
 				strikes = function(root)
 					local sx, sz = horizontal(part.Position, root.Position)
 					return EnemyLogic.InRange(sx, sz, def.Radius)
+				end
+			end
+		elseif enemy.Id == "Blinker" then
+			local machine = enemy.Machine :: EnemyLogic.Machine
+			local target = nearest(pos)
+			local dx, dz = horizontal(pos, target.Position)
+			local changed = EnemyLogic.Update(machine, dt, EnemyLogic.InRange(dx, dz, 45))
+			if changed == "Telegraph" then
+				-- Warning cue: glow where it will arrive, a little in front of where the player is heading.
+				local ahead = target.CFrame.LookVector * def.Lead
+				enemy.Target = Vector3.new(target.Position.X + ahead.X, pos.Y, target.Position.Z + ahead.Z)
+				part.Transparency = 0.5
+				part.Position = enemy.Target
+			elseif changed == "Act" then
+				part.Transparency = 0
+				strikes = function(root)
+					local sx, sz = horizontal(part.Position, root.Position)
+					return EnemyLogic.InRange(sx, sz, def.Radius)
+				end
+			end
+		elseif enemy.Id == "Sentry" then
+			local machine = enemy.Machine :: EnemyLogic.Machine
+			local target = nearest(pos)
+			local dx, dz = horizontal(pos, target.Position)
+			local inRange = EnemyLogic.InRange(dx, dz, def.Range)
+			-- Plots have no walls yet, so "line of sight" is just range; real cover comes with vertical plots.
+			local changed = EnemyLogic.Update(machine, dt, inRange)
+			if changed == "Telegraph" then
+				part.Transparency = 0.4
+			elseif changed == "Act" then
+				part.Transparency = 0
+				local aim = (target.Position - pos)
+				if aim.Magnitude > 0.1 then
+					local bolt = Instance.new("Part")
+					bolt.Name = "SentryBolt"
+					bolt.Shape = Enum.PartType.Ball
+					bolt.Size = Vector3.new(1.5, 1.5, 1.5)
+					bolt.Anchored = true
+					bolt.CanCollide = false
+					bolt.CanTouch = false
+					bolt.Color = VisualStyle.Palette.SignalRed
+					bolt.Material = VisualStyle.Materials.Emissive
+					bolt.Position = pos
+					bolt.Parent = state.Model
+					table.insert(enemy.Bolts :: any, { Part = bolt, Dir = aim.Unit, Left = def.Range / def.BoltSpeed })
+				end
+			end
+			-- Bolts fly straight and slowly; a bolt that reaches a player counts as this enemy's hit.
+			local bolts = enemy.Bolts :: any
+			for i = #bolts, 1, -1 do
+				local bolt = bolts[i]
+				bolt.Left -= dt
+				bolt.Part.Position += bolt.Dir * def.BoltSpeed * speedMult * dt
+				local struck: BasePart? = nil
+				for _, root in roots do
+					if (root.Position - bolt.Part.Position).Magnitude < 3.5 then
+						struck = root
+					end
+				end
+				if struck and enemy.Cooling <= 0 and hitHandler then
+					enemy.Cooling = 1.5
+					local away = Vector3.new(bolt.Dir.X, 0, bolt.Dir.Z)
+					for member, root in roots do
+						if root == struck then
+							hitHandler(state, enemy.Id, away, member)
+						end
+					end
+				end
+				if bolt.Left <= 0 or struck then
+					bolt.Part:Destroy()
+					table.remove(bolts, i)
+				end
+			end
+		elseif enemy.Id == "Hollow" then
+			-- Drifts toward the nearest player; tiles under its reach rot and fall after a short delay.
+			local target = nearest(pos)
+			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed, dt)
+			part.Position = Vector3.new(x, pos.Y, z)
+			local rot = enemy.Rot :: { [Part]: number }
+			for _, tile in solidTiles(state) do
+				local tx, tz = horizontal(part.Position, tile.Position)
+				if EnemyLogic.InRange(tx, tz, def.Radius) and not tile:GetAttribute("Protected") then
+					rot[tile] = (rot[tile] or 0) + dt
+					tile.Color = VisualStyle.Palette.EnemyInk
+					if rot[tile] >= def.RotDelay then
+						rot[tile] = nil
+						tile:SetAttribute("Solid", false)
+						tile.Anchored = false
+						task.delay(4, function()
+							tile:Destroy()
+						end)
+					end
 				end
 			end
 		end

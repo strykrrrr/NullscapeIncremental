@@ -34,6 +34,13 @@ VisualStyle.TileColors = {
 	Gilded = VisualStyle.Palette.Gold,
 }
 
+-- Gift variants: the silhouette stays a gift, only colour changes.
+VisualStyle.VariantColors = {
+	Prism = VisualStyle.Palette.Ice,
+	Void = VisualStyle.Palette.HexPlum,
+	Cracked = VisualStyle.Palette.EmberCore,
+}
+
 VisualStyle.Materials = {
 	Stone = Enum.Material.Slate, -- swap for the VoidStone MaterialVariant once it exists
 	Painted = Enum.Material.SmoothPlastic,

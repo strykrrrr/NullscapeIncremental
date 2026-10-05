@@ -32,6 +32,7 @@ local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 local PartyMath = require(Shared.PartyMath)
 local AltarLogic = require(Shared.AltarLogic)
+local WardenLogic = require(Shared.WardenLogic)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -44,7 +45,7 @@ local TILE_HEIGHT = 2
 local VOID_Y = -60 -- relative to the plot; below this a player has fallen
 local GIFT_SIZE = Vector3.new(2, 2, 2)
 
-type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean? } -- Instant: rare/rush gold paid on pickup
+type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? } -- Instant: rare/rush gold paid on pickup
 type PlotState = {
 	Player: Player,
 	Slot: number,
@@ -57,6 +58,8 @@ type PlotState = {
 	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
 	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers
 	Mods: { GoldMult: number, EnemySpeed: number }, -- round modifiers from altars
+	WardenLeft: number, -- seconds left to survive in a Warden round
+	WardenFailed: boolean,
 	AltarUsed: boolean,
 	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
 	NextGiftId: number,
@@ -157,6 +160,7 @@ local function syncRound(state: PlotState)
 			Quota = round.Quota,
 			Collected = round.Collected,
 			PendingGold = BigNum.toString(rt(member).PendingGold),
+			Timer = math.ceil(state.WardenLeft),
 		})
 	end
 end
@@ -215,6 +219,16 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 			golden, instant = true, true
 		end
 	end
+	-- Variants: Prism and Void need their Shard nodes; Cracked comes from the Shattered Wrapping curse.
+	local variant: string? = nil
+	if not golden then
+		local shard = PrestigeService.GetShardEffects(state.Player)
+		variant = GiftMath.Variant(math.random(), shard.PrismGifts, shard.VoidGifts)
+		local curses = DataService.GetProfile(state.Player).Data.Curses.Active
+		if not variant and CurseMath.Has(curses, "ShatteredWrapping") and math.random() < Config.GiftVariants.Cracked.Chance then
+			variant = "Cracked"
+		end
+	end
 	local id = state.NextGiftId
 	state.NextGiftId += 1
 
@@ -231,12 +245,17 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
-	part.Color = if golden then VisualStyle.Palette.Gold else VisualStyle.Palette.GiftCream
+	part.Color = if golden then VisualStyle.Palette.Gold elseif variant then VisualStyle.VariantColors[variant] else VisualStyle.Palette.GiftCream
 	part.Material = VisualStyle.Materials.Painted
 	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * 10, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * 10)
 	part:SetAttribute("GiftId", id)
 	part.Parent = state.Model
-	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult, Instant = instant }
+	if variant == "Prism" then
+		mult *= Config.GiftVariants.Prism.ValueMult
+	elseif variant == "Cracked" then
+		mult *= Config.GiftVariants.Cracked.ValueMult
+	end
+	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult, Instant = instant, Variant = variant }
 
 	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
 	if not golden and CurseMath.Has(DataService.GetProfile(state.Player).Data.Curses.Active, "ShatteredWrapping") then
@@ -277,6 +296,14 @@ local function beginRound(state: PlotState)
 	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
 	-- Party plots: quota scales x1.6 per extra member.
 	state.Round.Quota = math.ceil(state.Round.Quota * PartyMath.QuotaMult(memberCount(state)))
+	state.WardenFailed = false
+	state.WardenLeft = 0
+	if WardenLogic.IsWardenDepth(state.Round.Depth) then
+		-- Boss round: no gifts, survive the Warden's attacks to light the beacon.
+		state.Round.Phase = "Warden"
+		state.Round.Quota = 1
+		state.WardenLeft = Config.Warden.SurviveSeconds
+	end
 	for member in state.Members do
 		local r = rt(member)
 		r.PendingGold = BigNum.Zero
@@ -291,6 +318,7 @@ local function beginRound(state: PlotState)
 	PlotService.SpawnFalseBeacons(state)
 	PlotService.StartGatherFall(state)
 	PlotService.SpawnAltar(state)
+	PlotService.StartWarden(state)
 	syncRound(state)
 end
 
@@ -454,6 +482,9 @@ local function onFall(state: PlotState, player: Player)
 		teleportToSpawn(state, player)
 		return
 	end
+	if state.Round.Phase == "Warden" then
+		state.WardenFailed = true
+	end
 	-- Falling loses this collapse's Gold only, never Gifts.
 	Momentum.Reset(r.Meters)
 	Momentum.BreakCombo(r.Meters)
@@ -465,6 +496,116 @@ local function onFall(state: PlotState, player: Player)
 		syncRound(state)
 	end
 	respawn()
+end
+
+-- Warden boss round: telegraphed slams for 60 s. Surviving lights the beacon; a respawn fails the round with
+-- no Depth gained, and each failure slows the Warden's attacks (pity) until it is beaten.
+function PlotService.StartWarden(state: PlotState)
+	if state.Round.Phase ~= "Warden" then
+		return
+	end
+	local generation = state.GenerationId
+	local host = DataService.GetProfile(state.Player).Data
+	local interval = WardenLogic.AttackInterval(host.Stats.WardenFails)
+	local cfg = Config.Warden
+
+	local boss = Instance.new("Part")
+	boss.Name = "Warden"
+	boss.Shape = Enum.PartType.Ball
+	boss.Size = Vector3.new(10, 10, 10)
+	boss.Anchored = true
+	boss.CanCollide = false
+	boss.Color = VisualStyle.Palette.EnemyInk
+	boss.Material = VisualStyle.Materials.Emissive
+	boss.Position = state.Origin.Position + Vector3.new(0, 24, 0)
+	boss.Parent = state.Model
+
+	local function alive(): boolean
+		return state.GenerationId == generation and ownPlots[state.Player] == state and state.Round.Phase == "Warden"
+	end
+
+	local function slam()
+		local roots = {}
+		for member in state.Members do
+			local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				table.insert(roots, root)
+			end
+		end
+		if #roots == 0 then
+			return
+		end
+		local at = roots[math.random(#roots)].Position
+		local disc = Instance.new("Part")
+		disc.Name = "WardenSlam"
+		disc.Shape = Enum.PartType.Cylinder
+		disc.Size = Vector3.new(0.5, cfg.Radius * 2, cfg.Radius * 2)
+		disc.Orientation = Vector3.new(0, 0, 90)
+		disc.Anchored = true
+		disc.CanCollide = false
+		disc.CanTouch = false
+		disc.Transparency = 0.5
+		disc.Color = VisualStyle.Palette.SignalRed
+		disc.Material = VisualStyle.Materials.Emissive
+		disc.Position = Vector3.new(at.X, state.Origin.Position.Y + TILE_HEIGHT / 2 + 0.3, at.Z)
+		disc.Parent = state.Model
+		task.delay(cfg.Telegraph, function()
+			if alive() then
+				for member in state.Members do
+					local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if root then
+						local dx, dz = root.Position.X - at.X, root.Position.Z - at.Z
+						if EnemyLogic.InRange(dx, dz, cfg.Radius) and math.abs(root.Position.Y - disc.Position.Y) < 8 then
+							PlotService.ApplyHit(state, "Warden", Vector3.new(dx, 0, dz), member)
+						end
+					end
+				end
+			end
+			disc.Transparency = 0
+			task.delay(0.2, function()
+				disc:Destroy()
+			end)
+		end)
+	end
+
+	task.spawn(function()
+		local elapsed, sinceAttack, sinceSync = 0, 0, 0
+		while alive() do
+			local dt = task.wait(0.25)
+			elapsed += dt
+			sinceAttack += dt
+			sinceSync += dt
+			state.WardenLeft = math.max(0, cfg.SurviveSeconds - elapsed)
+			if sinceSync >= 1 then
+				sinceSync = 0
+				syncRound(state)
+			end
+			if sinceAttack >= interval then
+				sinceAttack = 0
+				slam()
+			end
+			local outcome = WardenLogic.Outcome(elapsed, state.WardenFailed)
+			if outcome == "Won" and alive() then
+				host.Stats.WardenFails = 0
+				state.Round.Phase = "BeaconLit"
+				boss:Destroy()
+				syncRound(state)
+				return
+			elseif outcome == "Lost" and alive() then
+				host.Stats.WardenFails += 1
+				boss:Destroy()
+				StateSync:FireClient(state.Player, "Toast", "The Warden holds. Its attacks slow a little - try again.")
+				state.Round.Phase = "Banked" -- freezes the round while the plot rebuilds; no Depth is gained
+				task.delay(2, function()
+					if ownPlots[state.Player] == state and state.GenerationId == generation then
+						beginRound(state)
+					end
+				end)
+				return
+			end
+		end
+		boss:Destroy()
+	end)
 end
 
 -- Crumbling Ground (Greater Curse): tiles also fall while gathering, one every few seconds.
@@ -710,7 +851,7 @@ end
 local function refreshBeacon(state: PlotState)
 	local phase = state.Round.Phase
 	if state.Beacon and state.CollapsePrompt and state.BankPrompt then
-		state.Beacon.Color = if phase == "Gathering" then VisualStyle.Palette.StoneLight else VisualStyle.Palette.FrostTeal
+		state.Beacon.Color = if phase == "Gathering" or phase == "Warden" then VisualStyle.Palette.StoneLight else VisualStyle.Palette.FrostTeal
 		state.CollapsePrompt.Enabled = phase == "BeaconLit"
 		state.BankPrompt.Enabled = phase == "BeaconLit" or phase == "Collapsing"
 	end
@@ -759,6 +900,10 @@ local function collect(player: Player, giftId)
 		local combo = Momentum.ComboMultiplier(meters, PrestigeService.GetEffects(player).ComboCap)
 		local skill = combo * Momentum.Multiplier(meters)
 		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
+		if gift.Variant == "Void" then
+			-- Void gift: raises gift gain to ^1.01 for 30 s.
+			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)
+		end
 		ClassService.AddMasteryXp(player, 1)
 		RoundLogic.AddCollected(state.Round, 1)
 		EventService.AddGifts(1)
@@ -802,6 +947,8 @@ local function onProfileLoaded(player: Player)
 		Markers = {},
 		Mods = { GoldMult = 1, EnemySpeed = 1 },
 		AltarUsed = false,
+		WardenLeft = 0,
+		WardenFailed = false,
 		GenerationId = 0,
 		NextGiftId = 1,
 		GoldenCollected = 0,
@@ -936,7 +1083,7 @@ function PlotService.ApplyHit(state: PlotState, enemyId: string, away: Vector3, 
 	local outcome = EnemyLogic.Hit(enemyId, collapsing)
 	if glass then
 		-- Glass Soul: every hit is lethal (respawn, and the collapse's Gold is lost).
-		outcome = { Combo = true, Knockback = false, Respawn = true, LoseCollapseGold = collapsing }
+		outcome = { Combo = true, Knockback = false, Respawn = true, LoseCollapseGold = collapsing, TileRot = false }
 	end
 	AnalyticsLog.Event(victim, "EnemyHit", 1, { Enemy = enemyId })
 	if outcome.Respawn then
@@ -952,6 +1099,9 @@ function PlotService.ApplyHit(state: PlotState, enemyId: string, away: Vector3, 
 		dropMarker(state, victim, r.PendingGold)
 		r.PendingGold = BigNum.Zero
 		syncRound(state)
+	end
+	if outcome.Respawn and state.Round.Phase == "Warden" then
+		state.WardenFailed = true
 	end
 	if outcome.Respawn then
 		r.InvulnUntil = now + Config.Balance.RespawnDelay + 1
