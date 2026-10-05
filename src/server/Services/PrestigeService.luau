@@ -21,6 +21,7 @@ local BuyTreeNode = Remotes:WaitForChild("BuyTreeNode") :: RemoteEvent
 local ClaimOffline = Remotes:WaitForChild("ClaimOffline") :: RemoteEvent
 local Ascend = Remotes:WaitForChild("Ascend") :: RemoteEvent
 local BuyShardNode = Remotes:WaitForChild("BuyShardNode") :: RemoteEvent
+local Rupture = Remotes:WaitForChild("Rupture") :: RemoteEvent
 
 local PrestigeService = {}
 
@@ -97,7 +98,8 @@ function PrestigeService.DoAscend(player: Player): boolean
 		return false
 	end
 	local data = profile.Data
-	local gain = PrestigeMath.ShardsGain(data.Stats.AscendPeakLog or 0)
+	local null = BigNum.toNumber(BigNum.fromString(data.Currencies.Null))
+	local gain = PrestigeMath.ShardsGainWithNull(data.Stats.AscendPeakLog or 0, null)
 	if gain < 1 then
 		return false
 	end
@@ -107,6 +109,28 @@ function PrestigeService.DoAscend(player: Player): boolean
 	DataService.Resync(player)
 	BadgeService.Check(player)
 	AnalyticsLog.First(player, "Ascend")
+	if restartRound then
+		restartRound(player)
+	end
+	return true
+end
+
+-- Rupture: reset the whole Ascend layer for Null, which raises Shard gain to a power forever.
+function PrestigeService.DoRupture(player: Player): boolean
+	local profile = DataService.GetProfile(player)
+	if not profile then
+		return false
+	end
+	local data = profile.Data
+	local gain = PrestigeMath.NullGain(data.Stats.RupturePeakLog or 0)
+	if gain < 1 then
+		return false
+	end
+	PrestigeMath.ApplyRupture(data, gain)
+	data.Stats.HighestDepth = math.max(data.Stats.HighestDepth, data.Stats.Depth)
+	EconomyService.Refresh(player)
+	DataService.Resync(player)
+	AnalyticsLog.First(player, "Rupture")
 	if restartRound then
 		restartRound(player)
 	end
@@ -245,6 +269,9 @@ function PrestigeService.Start()
 	end))
 	Ascend.OnServerEvent:Connect(guarded(function(player)
 		PrestigeService.DoAscend(player)
+	end))
+	Rupture.OnServerEvent:Connect(guarded(function(player)
+		PrestigeService.DoRupture(player)
 	end))
 	BuyShardNode.OnServerEvent:Connect(guarded(function(player, nodeId)
 		if type(nodeId) == "string" then

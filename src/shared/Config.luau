@@ -261,6 +261,8 @@ end
 Config.Fracture = { Id = "Fracture", Name = "Fracture", BaseCost = 5, Scale = 4, PowPerLevel = 0.005 }
 
 Config.Prestige = {
+	NullLogOffset = 4, -- Null = floor(log10(log10(total Gifts)) - 4)
+	NullShardPow = 0.1, -- Shard gain ^ (1 + 0.1 * Null)
 	ShardLogDivisor = 300, -- Shards = floor((log10(total Gifts) / 300) ^ 3)
 	ShardExponent = 3,
 	ShardEffectPerLog = 0.02, -- gift gain ^ (1 + 0.02 * log10(1 + Shards))
@@ -394,6 +396,8 @@ function Config.NewData()
 			PerfectCollapse = false, -- banked a collapse with every golden gift collected
 			Revives = 0,
 			Ascensions = 0,
+			RupturePeakLog = 0, -- highest log10(total Gifts) since the last Rupture
+			Ruptures = 0,
 			AscendPeakLog = 0, -- highest log10(total Gifts) reached since the last Ascend
 			IdleRate = "0;0", -- Gifts per second while away (sprites + auto-bank), saved on leave
 		},

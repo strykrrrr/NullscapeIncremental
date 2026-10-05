@@ -122,4 +122,28 @@ return function(test, expect)
 		PrestigeMath.ApplyAscend(d, 1, PrestigeMath.ShardTreeEffects({ Remembrance = 1 }, BigNum.Zero))
 		expect(d.Trees.Embers.Kindling == 1 and BigNum.fromString(d.Currencies.Embers) == BigNum.new(500))
 	end)
+
+	test("rupture null formula and shard power", function()
+		expect(PrestigeMath.NullGain(0) == 0 and PrestigeMath.NullGain(1e4) == 0) -- log10(1e4)=4, minus 4 = 0
+		expect(PrestigeMath.NullGain(1e5) == 1)
+		expect(PrestigeMath.NullGain(1e7) == 3)
+		expect(PrestigeMath.ShardsGainWithNull(600, 0) == 8)
+		expect(PrestigeMath.ShardsGainWithNull(600, 10) == 64) -- 8 ^ 2
+		expect(PrestigeMath.ShardsGainWithNull(100, 10) == 0) -- below one Shard stays zero
+	end)
+	test("rupture wipes shards and both trees but keeps null", function()
+		local d = Config.NewData()
+		d.Currencies.Shards = "7;1"
+		d.Currencies.Embers = "3;2"
+		d.Currencies.Null = "2;0"
+		d.Trees.Shards = { Remembrance = 1 }
+		d.Trees.Embers = { Kindling = 1 }
+		d.Stats.Ascensions = 4
+		d.Stats.RupturePeakLog = 2e5
+		PrestigeMath.ApplyRupture(d, 3)
+		expect(d.Currencies.Shards == "0;0" and d.Currencies.Embers == "0;0")
+		expect(next(d.Trees.Shards) == nil and next(d.Trees.Embers) == nil)
+		expect(BigNum.fromString(d.Currencies.Null) == BigNum.new(5))
+		expect(d.Stats.Ascensions == 4 and d.Stats.Ruptures == 1 and d.Stats.RupturePeakLog == 0)
+	end)
 end

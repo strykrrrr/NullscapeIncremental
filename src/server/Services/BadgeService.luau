@@ -19,6 +19,7 @@ local function trackPeak(data)
 		local lg = BigNum.log10(total)
 		data.Stats.PeakGiftsLog = math.max(data.Stats.PeakGiftsLog or 0, lg)
 		data.Stats.AscendPeakLog = math.max(data.Stats.AscendPeakLog or 0, lg) -- feeds the Ascend Shard formula
+		data.Stats.RupturePeakLog = math.max(data.Stats.RupturePeakLog or 0, lg) -- feeds the Rupture Null formula
 	end
 end
 

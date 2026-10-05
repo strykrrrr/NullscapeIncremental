@@ -120,6 +120,40 @@ function PrestigeMath.ShardsGain(log10Total: number): number
 end
 
 -- Gift gain ^ (1 + 0.02 * log10(1 + Shards))
+-- ===== Rupture (third layer) =====
+
+-- Null = floor(log10(log10(total Gifts)) - 4). `log10Total` is the highest log10(total Gifts) since the last Rupture.
+function PrestigeMath.NullGain(log10Total: number): number
+	if log10Total <= 1 then
+		return 0
+	end
+	return math.max(0, math.floor(math.log10(log10Total) - P.NullLogOffset))
+end
+
+-- Shard gain is raised to (1 + 0.1 * Null): Rupture feeds the layer below it.
+function PrestigeMath.ShardsGainWithNull(log10Total: number, null: number): number
+	local base = PrestigeMath.ShardsGain(log10Total)
+	if base < 1 or null <= 0 then
+		return base
+	end
+	return math.floor(base ^ (1 + P.NullShardPow * null))
+end
+
+-- Rupture resets everything Ascend does plus Shards and the Shard tree; Null is kept forever.
+function PrestigeMath.ApplyRupture(data, nullGained: number)
+	data.Currencies.Shards = "0;0"
+	data.Trees.Shards = {}
+	data.Currencies.Embers = "0;0"
+	data.Trees.Embers = {}
+	local surviving = PrestigeMath.TreeEffects(data.Trees.Embers, BigNum.Zero)
+	PrestigeMath.ApplyIgnite(data, BigNum.Zero, surviving)
+	data.Stats.Ignites -= 1
+	data.Currencies.Null = BigNum.toString(BigNum.add(BigNum.fromString(data.Currencies.Null), nullGained))
+	data.Stats.Ruptures = (data.Stats.Ruptures or 0) + 1
+	data.Stats.AscendPeakLog = 0
+	data.Stats.RupturePeakLog = 0
+end
+
 function PrestigeMath.ShardPow(shards): number
 	return 1 + P.ShardEffectPerLog * BigNum.log10(BigNum.add(shards, 1))
 end

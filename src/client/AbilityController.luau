@@ -3,6 +3,7 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -58,6 +59,46 @@ local function activate(_, state: Enum.UserInputState)
 		task.delay(ability.Duration, function()
 			MovementController.AbilitySpeedMult = 1
 		end)
+	elseif ability.Kind == "Grapple" then
+		-- Hook the tile edge nearest the look direction within range, then swing toward it.
+		local look = part.CFrame.LookVector
+		local best, bestScore = nil, 0.8 -- needs to be roughly ahead (cosine of the angle)
+		local plots = Workspace:FindFirstChild("Plots")
+		local plot = plots and plots:FindFirstChild(Players.LocalPlayer.Name .. "_Plot")
+		for _, child in if plot then plot:GetChildren() else {} do
+			if child:IsA("BasePart") and child:GetAttribute("TileType") then
+				local offset = child.Position - part.Position
+				local flat = Vector3.new(offset.X, 0, offset.Z)
+				if flat.Magnitude > 4 and flat.Magnitude <= ability.Range then
+					local score = flat.Unit:Dot(Vector3.new(look.X, 0, look.Z).Unit)
+					if score > bestScore then
+						best, bestScore = child, score
+					end
+				end
+			end
+		end
+		if best then
+			local flat = Vector3.new(best.Position.X - part.Position.X, 0, best.Position.Z - part.Position.Z)
+			MovementController.Burst(flat, math.min(70, flat.Magnitude / 0.4))
+			part.AssemblyLinearVelocity = Vector3.new(0, 30, 0)
+		end
+	elseif ability.Kind == "Ghost" then
+		-- Cosmetic only: the body fades while the ghost reaches out (the server widens the collect radius).
+		local character = Players.LocalPlayer.Character
+		if character then
+			for _, d in character:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Transparency = 0.6
+				end
+			end
+			task.delay(ability.Duration, function()
+				for _, d in character:GetDescendants() do
+					if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+						d.Transparency = 0
+					end
+				end
+			end)
+		end
 	elseif ability.Kind == "Dash" then
 		local look = part.CFrame.LookVector
 		local humanoid = Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")

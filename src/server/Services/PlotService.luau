@@ -81,6 +81,9 @@ type Runtime = {
 	AnchorUsed: boolean,
 	PendingGold: any, -- BigNum at risk during a collapse
 	SpeedAllowance: number?, -- raised briefly by movement abilities (dash, sprint)
+	RadiusBonus: number, -- extra collect radius (Hookshot after a grapple)
+	RadiusUntil: number,
+	GhostUntil: number, -- Phantom ghost form: collect radius widens to the tether
 }
 
 local PlotService = {}
@@ -100,6 +103,9 @@ local function rt(player: Player): Runtime
 			AnchorUsed = false,
 			PendingGold = BigNum.Zero,
 			SpeedAllowance = nil,
+			RadiusBonus = 0,
+			RadiusUntil = 0,
+			GhostUntil = 0,
 		}
 		runtimes[player] = r
 	end
@@ -309,7 +315,13 @@ local function beginRound(state: PlotState)
 		r.PendingGold = BigNum.Zero
 		r.AnchorUsed = false
 		r.Falling = false
-		r.Shields = ItemMath.StartShields(DataService.GetProfile(member).Data.Items)
+		local memberData = DataService.GetProfile(member).Data
+		r.Shields = ItemMath.StartShields(memberData.Items)
+		-- Phantom's passive: the ghost survives one hit each round.
+		if Config.Classes[memberData.Classes.Equipped].Passive.GhostShield then
+			r.Shields += 1
+		end
+		r.RadiusBonus, r.RadiusUntil, r.GhostUntil = 0, 0, 0
 	end
 	buildPlot(state)
 	teleportAll(state)
@@ -872,6 +884,14 @@ local function collect(player: Player, giftId)
 	local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
 	local airborne = humanoid ~= nil and humanoid.FloorMaterial == Enum.Material.Air
 	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
+	local runtime = rt(player)
+	local nowClock = os.clock()
+	if nowClock < runtime.RadiusUntil then
+		radius += runtime.RadiusBonus -- Hookshot: gifts near the hook point are easier to grab
+	end
+	if nowClock < runtime.GhostUntil then
+		radius = math.max(radius, Config.Classes.Phantom.Ability.Tether) -- Phantom: the ghost reaches out to the tether
+	end
 	if not RoundLogic.CanCollect(true, distance, radius) then
 		return
 	end
@@ -1154,6 +1174,11 @@ function PlotService.OnAbility(player: Player, ability)
 	local r = rt(player)
 	local boost = (ability.SpeedMult or 1) * (if ability.Kind == "Dash" then 4 else 1) + 1
 	r.SpeedAllowance = boost
+	if ability.Kind == "Grapple" then
+		r.RadiusBonus, r.RadiusUntil = 6, os.clock() + 3 -- simplified HookPull passive
+	elseif ability.Kind == "Ghost" then
+		r.GhostUntil = os.clock() + ability.Duration
+	end
 	if ability.Momentum then
 		r.Meters.Value = math.min(100, r.Meters.Value + ability.Momentum) -- Runner: sprint fills Momentum
 	end

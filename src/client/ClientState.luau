@@ -25,6 +25,7 @@ local ClientState = {
 	Party = { Host = "", Members = {} } :: { [string]: any },
 	PartyInvite = nil :: { From: string }?,
 	AscendPeakLog = 0,
+	RupturePeakLog = 0,
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -82,6 +83,7 @@ function handlers.Snapshot(state)
 		ClientState.Offline = { Amount = BigNum.fromString(state.OfflinePending), Seconds = state.OfflineSeconds or 0 }
 	end
 	ClientState.AscendPeakLog = (state.Stats and state.Stats.AscendPeakLog) or 0
+	ClientState.RupturePeakLog = (state.Stats and state.Stats.RupturePeakLog) or 0
 	ClientState.Highest = (state.Stats and state.Stats.HighestDepth) or 1
 	ClientState.Loaded = true
 	loadedEvent:Fire()
@@ -174,6 +176,7 @@ function handlers.TotalGifts(raw)
 		ClientState.TotalGifts = BigNum.fromString(raw)
 		if BigNum.sign(ClientState.TotalGifts) > 0 then
 			ClientState.AscendPeakLog = math.max(ClientState.AscendPeakLog, BigNum.log10(ClientState.TotalGifts))
+			ClientState.RupturePeakLog = math.max(ClientState.RupturePeakLog, BigNum.log10(ClientState.TotalGifts))
 		end
 		currencyEvent:Fire("TotalGifts", ClientState.TotalGifts)
 	end

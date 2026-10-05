@@ -224,13 +224,19 @@ end
 local function renderShards()
 	local shards = ClientState.Currencies.Shards or BigNum.Zero
 	local owned = ClientState.Trees.Shards
-	local gain = PrestigeMath.ShardsGain(ClientState.AscendPeakLog or 0)
+	local null = BigNum.toNumber(ClientState.Currencies.Null or BigNum.Zero)
+	local gain = PrestigeMath.ShardsGainWithNull(ClientState.AscendPeakLog or 0, null)
 	text(content, "Void Shards: " .. fmt(shards), 16, Palette.HexPlum, UDim2.fromOffset(8, 0))
 	text(content, if gain >= 1 then "Ascend now for +" .. gain .. " Shards" else "Ascend needs about e300 total Gifts", 13, Palette.Subtext, UDim2.fromOffset(8, 22), 230)
 	button(content, "Ascend", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), if gain >= 1 then Palette.HexPlum else Palette.VoidHaze, function()
 		Remotes.Ascend:FireServer()
 	end)
-	local y = 48
+	local nullGain = PrestigeMath.NullGain(ClientState.RupturePeakLog or 0)
+	text(content, "Null: " .. fmt(ClientState.Currencies.Null or BigNum.Zero) .. (if nullGain >= 1 then "   Rupture gives +" .. nullGain else "   Rupture needs about e1e5 Gifts"), 13, Palette.Subtext, UDim2.fromOffset(8, 40), 230)
+	button(content, "Rupture", UDim2.fromOffset(240, 40), UDim2.fromOffset(70, 28), if nullGain >= 1 then Palette.SignalRed else Palette.VoidHaze, function()
+		Remotes.Rupture:FireServer()
+	end)
+	local y = 76
 	local nodes = table.clone(Config.ShardTree)
 	table.insert(nodes, { Id = "Fracture", Name = "Fracture (repeatable)" })
 	for _, node in nodes do

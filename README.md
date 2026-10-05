@@ -28,7 +28,7 @@ LUAU=/path/to/luau tools/run-tests.sh --sim    # tests + economy pacing simulato
 
 ## Status
 
-Phases 1–3 of the roadmap and most of Phase 4 are implemented; see `docs/Implementation Status.md` for the full
+Phases 1–3 of the roadmap and most of Phases 4–5 are implemented; see `docs/Implementation Status.md` for the full
 map, what is not built, and what still needs Studio playtesting (nothing Roblox-side has been run yet).
 
 ## Layout
