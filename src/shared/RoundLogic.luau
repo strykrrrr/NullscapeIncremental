@@ -77,26 +77,21 @@ function RoundLogic.CanCollect(giftExists: boolean, distance: number, radius: nu
 	return giftExists and distance <= (radius or Balance.CollectRadius) + Balance.CollectSlack
 end
 
--- Order in which solid tiles fall during a collapse: edges first, then inward (outermost ring first).
--- Ties within a ring are broken by a seeded shuffle supplied as `tieBreak` (x, z) -> number.
-function RoundLogic.CollapseOrder(width: number, solid: { [string]: boolean }, tieBreak: (number, number) -> number)
-	local centre = (width + 1) / 2
-	local cells = {}
-	for x = 1, width do
-		for z = 1, width do
-			if solid[x .. "," .. z] then
-				local ring = math.max(math.abs(x - centre), math.abs(z - centre))
-				table.insert(cells, { X = x, Z = z, Ring = ring, Tie = tieBreak(x, z) })
-			end
-		end
+-- Order in which tile pieces fall during a collapse: edges first, then inward (furthest from the hub first), so the arm
+-- tips go before the pads they hang off. `pieces` is { Key, X, Z } (offsets from the hub); ties between equally distant
+-- pieces are broken by a seeded shuffle supplied as `tieBreak` (key) -> number.
+function RoundLogic.CollapseOrder(pieces: { { Key: string, X: number, Z: number } }, tieBreak: (string) -> number)
+	local order = {}
+	for _, piece in pieces do
+		table.insert(order, { Key = piece.Key, Distance = math.sqrt(piece.X * piece.X + piece.Z * piece.Z), Tie = tieBreak(piece.Key) })
 	end
-	table.sort(cells, function(a, b)
-		if a.Ring ~= b.Ring then
-			return a.Ring > b.Ring
+	table.sort(order, function(a, b)
+		if a.Distance ~= b.Distance then
+			return a.Distance > b.Distance
 		end
 		return a.Tie < b.Tie
 	end)
-	return cells
+	return order
 end
 
 -- Seconds between tile drops so every tile except the spawn/beacon route finishes inside the collapse.

@@ -35,6 +35,7 @@ local PartyMath = require(Shared.PartyMath)
 local AltarLogic = require(Shared.AltarLogic)
 local WardenLogic = require(Shared.WardenLogic)
 local TileCrumble = require(script.Parent.TileCrumble)
+local PlotBuilder = require(script.Parent.PlotBuilder)
 local TrialService = require(script.Parent.TrialService)
 local TrialMath = require(Shared.TrialMath)
 local DeathLogic = require(Shared.DeathLogic)
@@ -46,10 +47,14 @@ local CollectGift = Remotes:WaitForChild("CollectGift") :: RemoteEvent
 local SlideState = Remotes:WaitForChild("SlideState") :: RemoteEvent
 
 local SLOTS = 8
-local RING_RADIUS = 240
-local TILE_HEIGHT = 2
+local RING_RADIUS = Config.TileGen.PlotRingRadius
+local TILE_HEIGHT = Config.TileGen.Thickness
 local VOID_Y = -60 -- relative to the plot; below this a player has fallen
 local GIFT_SIZE = Vector3.new(2, 2, 2)
+local GIFT_MARGIN = 4 -- gifts keep this far in from a tile edge
+local STAND_HEIGHT = 3 -- root height above the feet (CharacterController Stand)
+local STEP_UP_REACH = 1.5 -- a surface this far above your feet still counts as underfoot (slopes, steps)
+local GROUNDED_REACH = 3.6 -- root height above a surface that still counts as standing on it
 
 type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? } -- Instant: rare/rush gold paid on pickup
 type PlotState = {
@@ -138,6 +143,29 @@ local function rt(player: Player): Runtime
 	return r
 end
 
+-- Unlock messages already shown to each player (one line the first time a feature can appear on their plot).
+local announced: { [Player]: { [number]: boolean } } = {}
+
+local function announceUnlocks(state: PlotState)
+	local host = state.Player
+	if TrialMath.IsActive(DataService.GetProfile(host).Data) then
+		return -- trial runs replay low Depths; their unlocks were already shown on the real run
+	end
+	local shown = announced[host]
+	if not shown then
+		shown = {}
+		announced[host] = shown
+	end
+	for _, unlock in Config.UnlockMessages do
+		if unlock.Depth == state.Round.Depth and not shown[unlock.Depth] then
+			shown[unlock.Depth] = true
+			for member in state.Members do
+				StateSync:FireClient(member, "Toast", unlock.Text)
+			end
+		end
+	end
+end
+
 -- plots[player] is the state the player is currently playing on: their own plot, or the host's while in a party.
 local plots: { [Player]: PlotState } = {}
 local ownPlots: { [Player]: PlotState } = {} -- every player's own plot, kept while they guest elsewhere
@@ -174,15 +202,6 @@ local function slotOrigin(slot: number): CFrame
 	return CFrame.new(position)
 end
 
-local function tileKey(x: number, z: number): string
-	return x .. "," .. z
-end
-
-local function tileWorldCFrame(state: PlotState, x: number, z: number): CFrame
-	local ox, oz = TileGen.TileOffset(state.Plot, x, z)
-	return state.Origin * CFrame.new(ox, TileGen.TierHeight(state.Plot.Tiles[x][z].Tier), oz) -- vertical plots rise by tier
-end
-
 local function syncRound(state: PlotState)
 	local round = state.Round
 	for member in state.Members do
@@ -205,15 +224,14 @@ local function memberCount(state: PlotState): number
 	return n
 end
 
--- Puts one player (default: the host) on the spawn tile.
+-- Puts one player (default: the host) on the spawn hub.
 local function teleportToSpawn(state: PlotState, player: Player?)
 	local who = player or state.Player
 	local character = who.Character
 	if not character then
 		return
 	end
-	local ox, oz = TileGen.TileOffset(state.Plot, state.Plot.Spawn.X, state.Plot.Spawn.Z)
-	character:PivotTo(state.Origin * CFrame.new(ox, TILE_HEIGHT + 4, oz))
+	character:PivotTo(state.Origin * CFrame.new(state.Plot.Hub.X, state.Plot.Hub.TopA + 4, state.Plot.Hub.Z))
 end
 
 local function teleportAll(state: PlotState)
@@ -244,10 +262,12 @@ end
 -- being held at risk until banking like collapse golden gifts.
 local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	local solid, weights = {}, {}
-	for key, part in state.TileParts do
-		if part.Parent and part:GetAttribute("Solid") then
+	for _, part in state.TileParts do
+		if part.Parent and part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
 			table.insert(solid, part)
-			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing"))
+			-- Bigger tiles hold proportionally more gifts.
+			local area = part.Size.X * part.Size.Z / (Config.TileGen.PadNarrow * Config.TileGen.PadNarrow)
+			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing") * area)
 		end
 	end
 	if #solid == 0 then
@@ -292,7 +312,8 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	part.CanTouch = false
 	part.Color = if golden then VisualStyle.Palette.Gold elseif variant then VisualStyle.VariantColors[variant] else VisualStyle.Palette.GiftCream
 	part.Material = VisualStyle.Materials.Painted
-	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * 10, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * 10)
+	local room = Vector3.new(math.max(0, tile.Size.X - GIFT_MARGIN), 0, math.max(0, tile.Size.Z - GIFT_MARGIN))
+	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * room.X, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * room.Z)
 	part:SetAttribute("GiftId", id)
 	part:SetAttribute("Golden", golden)
 	part.Parent = state.Model
@@ -399,6 +420,7 @@ local function beginRound(state: PlotState)
 		end
 	end
 	state.RoundStart = os.clock()
+	announceUnlocks(state)
 	for member in state.Members do
 		StateSync:FireClient(member, "RoundIntro", {
 			Depth = state.Round.Depth,
@@ -529,15 +551,16 @@ local function startCollapse(state: PlotState)
 		spawnGift(state, true)
 	end
 
-	-- Every solid tile except the spawn and beacon tiles falls, edges first.
-	local solid = {}
+	-- Every solid tile piece except the hub falls, the furthest from the hub first.
+	local falling = {}
 	local rng = Random.new(state.Plot.Seed)
-	for key, part in state.TileParts do
-		if part:GetAttribute("Solid") and not part:GetAttribute("Protected") then
-			solid[key] = true
+	for _, piece in state.Plot.Pieces do
+		local part = state.TileParts[piece.Key]
+		if part and part:GetAttribute("Solid") and not part:GetAttribute("Protected") then
+			table.insert(falling, piece)
 		end
 	end
-	local order = RoundLogic.CollapseOrder(state.Plot.Width, solid, function()
+	local order = RoundLogic.CollapseOrder(falling, function()
 		return rng:NextNumber()
 	end)
 	local interval = RoundLogic.DropInterval(state.Round.Depth, #order)
@@ -553,7 +576,7 @@ local function startCollapse(state: PlotState)
 		local dropAt = i * interval
 		local warnAt = math.max(0, dropAt - Config.TileWarning.Lead)
 		task.delay(warnAt, function()
-			local part = state.TileParts[tileKey(cell.X, cell.Z)]
+			local part = state.TileParts[cell.Key]
 			if part and stillOurs() then
 				TileCrumble.Crumble(part, dropAt - warnAt, stillOurs)
 			end
@@ -719,7 +742,7 @@ function PlotService.StartWarden(state: PlotState)
 		disc.Transparency = 0.5
 		disc.Color = VisualStyle.Palette.SignalRed
 		disc.Material = VisualStyle.Materials.Emissive
-		disc.Position = Vector3.new(at.X, state.Origin.Position.Y + TILE_HEIGHT / 2 + 0.3, at.Z)
+		disc.Position = Vector3.new(at.X, state.Origin.Position.Y + state.Plot.Hub.TopA + 0.3, at.Z)
 		disc.Parent = state.Model
 		task.delay(cfg.Telegraph, function()
 			if alive() then
@@ -821,7 +844,7 @@ function PlotService.SpawnAltar(state: PlotState)
 	end
 	local candidates = {}
 	for _, part in state.TileParts do
-		if part:GetAttribute("Solid") and not part:GetAttribute("Protected") then
+		if part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
 			table.insert(candidates, part)
 		end
 	end
@@ -907,16 +930,19 @@ end
 -- Bounce pads launch the player; brittle tiles drop shortly after being stepped on (and respawn next round).
 -- Triggers are read from the player's position each tick (not Touched), because our character controller moves the
 -- body itself and non-colliding parts do not reliably fire Touched.
-local function tileUnder(state: PlotState, position: Vector3): (Part?, string?)
-	local size = Config.TileGen.TileSize
-	local half = (state.Plot.Width + 1) / 2
-	local x = math.floor((position.X - state.Origin.Position.X) / size + half + 0.5)
-	local z = math.floor((position.Z - state.Origin.Position.Z) / size + half + 0.5)
-	local part = state.TileParts[tileKey(x, z)]
-	if part and part.Parent and part:GetAttribute("Solid") then
-		return part, part:GetAttribute("TileType")
+-- Returns the tile Part under a position, its type, and the world height of its surface there (or nil if nothing is
+-- under you). Tiles are rectangles with a surface height, so this is a lookup in the layout, not a physics query.
+local function tileUnder(state: PlotState, position: Vector3): (Part?, string?, number?)
+	local origin = state.Origin.Position
+	local feet = position.Y - origin.Y - STAND_HEIGHT
+	local piece, surface = TileGen.PieceAt(state.Plot, position.X - origin.X, position.Z - origin.Z, feet + STEP_UP_REACH, function(candidate)
+		local part = state.TileParts[candidate.Key]
+		return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
+	end)
+	if not piece then
+		return nil, nil, nil
 	end
-	return nil, nil
+	return state.TileParts[piece.Key], piece.Type, origin.Y + (surface :: number)
 end
 
 -- Runs every tick for each member standing on the plot: bounce pads, brittle tiles, banking by touching the beacon
@@ -926,8 +952,8 @@ function PlotService.TickTriggers(state: PlotState, member: Player, root: BasePa
 	if r.Falling then
 		return
 	end
-	local tile, tileType = tileUnder(state, root.Position)
-	local grounded = tile ~= nil and root.Position.Y <= tile.Position.Y + TILE_HEIGHT / 2 + 3.6
+	local tile, tileType, surface = tileUnder(state, root.Position)
+	local grounded = tile ~= nil and root.Position.Y <= (surface :: number) + GROUNDED_REACH
 	if tile and grounded then
 		if tileType == "Bounce" and os.clock() > r.BounceReadyAt then
 			r.BounceReadyAt = os.clock() + 0.6
@@ -969,45 +995,23 @@ function buildPlot(state: PlotState)
 	local levels = profile.Data.GiftUpgrades
 	-- Party plots grow by one tile of width per extra member (still capped at the 9x9 maximum).
 	local width = math.min(Config.Balance.MaxPlotWidth, EconomyMath.PlotWidth(levels) + PartyMath.ExtraWidth(memberCount(state)))
+	local warden = WardenLogic.IsWardenDepth(state.Round.Depth)
 	local seed = os.time() + state.Slot * 7919 + state.GenerationId
 	-- Each Rupture adds a vertical tier (never in a Warden fight, which happens on one flat arena).
-	local tiers = if WardenLogic.IsWardenDepth(state.Round.Depth) then 1 else EconomyMath.PlotTiers(profile.Data.Stats.Ruptures or 0, width)
-	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels), tiers)
+	local tiers = if warden then 1 else EconomyMath.PlotTiers(profile.Data.Stats.Ruptures or 0, width)
+	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels), tiers, warden)
 
 	local model = Instance.new("Model")
 	model.Name = state.Player.Name .. "_Plot"
 	model:SetAttribute("Center", state.Origin.Position) -- lets clients find the plot they are standing on (PlotLocator)
 	model.Parent = plotsFolder
 	state.Model = model
-	state.TileParts = {}
+	state.TileParts = PlotBuilder.Build(state.Plot, model, state.Origin)
 	state.Gifts = {}
-
-	local size = Config.TileGen.TileSize
-	for x = 1, width do
-		for z = 1, width do
-			local tile = state.Plot.Tiles[x][z]
-			if not tile.Void then
-				local part = Instance.new("Part")
-				part.Name = "Tile_" .. tileKey(x, z)
-				part.Size = Vector3.new(size - 0.5, TILE_HEIGHT, size - 0.5)
-				part.Anchored = true
-				part.Color = VisualStyle.TileColors[tile.Type] or VisualStyle.Palette.StoneBase
-				part.Material = VisualStyle.Materials.Stone
-				part.CFrame = tileWorldCFrame(state, x, z)
-				part:SetAttribute("Solid", true)
-				part:SetAttribute("TileType", tile.Type)
-				part:SetAttribute("Tier", tile.Tier)
-				part:SetAttribute("Protected", x == state.Plot.Spawn.X and z == state.Plot.Spawn.Z) -- the hub never falls
-				part.Parent = model
-				state.TileParts[tileKey(x, z)] = part
-			end
-		end
-	end
 
 	-- Beacon: a pillar and a light column at the spawn hub, invisible until raiseBeacon lifts them out of the hub.
 	local cfg = Config.Beacon
-	local spawnTile = state.TileParts[tileKey(state.Plot.Spawn.X, state.Plot.Spawn.Z)]
-	local hubTop = spawnTile.Position + Vector3.new(0, TILE_HEIGHT / 2, 0)
+	local hubTop = state.Origin.Position + Vector3.new(state.Plot.Hub.X, state.Plot.Hub.TopA, state.Plot.Hub.Z)
 	local beacon = Instance.new("Part")
 	beacon.Name = "Beacon"
 	beacon.Size = Vector3.new(cfg.PillarWidth, cfg.PillarHeight, cfg.PillarWidth)
@@ -1060,8 +1064,8 @@ local function collect(player: Player, giftId)
 	local distance = (root.Position - gift.Part.Position).Magnitude
 	local data = DataService.GetProfile(player).Data
 	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
-	local floorTile = tileUnder(state, root.Position)
-	local floorTop = if floorTile then floorTile.Position.Y + TILE_HEIGHT / 2 else state.Origin.Position.Y + TILE_HEIGHT / 2
+	local _, _, surface = tileUnder(state, root.Position)
+	local floorTop = surface or state.Origin.Position.Y + state.Plot.Hub.TopA
 	local airborne = root.Position.Y > floorTop + 4
 	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
 	local runtime = rt(player)
@@ -1186,6 +1190,7 @@ end
 local function onPlayerRemoving(player: Player)
 	local state = ownPlots[player]
 	runtimes[player] = nil
+	announced[player] = nil
 	if not state then
 		return
 	end
@@ -1348,7 +1353,7 @@ function PlotService.SpawnFalseBeacons(state: PlotState)
 	end
 	local candidates = {}
 	for _, tile in state.TileParts do
-		if tile:GetAttribute("Solid") and not tile:GetAttribute("Protected") then
+		if tile:GetAttribute("Solid") and tile:GetAttribute("GiftSpot") then
 			table.insert(candidates, tile)
 		end
 	end

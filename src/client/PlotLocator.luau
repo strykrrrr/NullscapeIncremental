@@ -8,7 +8,7 @@ local Workspace = game:GetService("Workspace")
 local PlotLocator = {}
 
 local player = Players.LocalPlayer
-local MAX_DISTANCE = 150 -- plots are far apart; anything closer than this is where we are
+local MAX_DISTANCE = 220 -- plots are far apart (Config.TileGen.PlotRingRadius); the nearest within this is where we are
 
 local cached: Instance? = nil
 local cachedAt = -math.huge

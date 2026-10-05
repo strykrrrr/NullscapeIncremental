@@ -6,6 +6,7 @@ local Mock = require("./harness/Mock")
 local bundle = require("./bundle")
 
 local Vector3 = Mock.Vector3
+local Instance = Mock.Instance
 local DURATION = tonumber(... ) or 600
 
 local scripts = Mock.buildTree(bundle)
@@ -453,11 +454,22 @@ do
 		step(0.5)
 		step(3.5)
 		-- Movement is measured on plain floor: bounce pads launch you, ice changes your speed, brittle tiles drop.
+		local hub
 		for _, tilePart in plotModel():GetChildren() do
 			if tilePart:GetAttribute("TileType") then
 				tilePart:SetAttribute("TileType", "Plain")
+				hub = hub or tilePart -- the hub is the first piece
 			end
 		end
+		-- The generated plot is full of deliberate gaps, so movement is measured on a flat test floor around the hub.
+		local floor = Instance.new("Part")
+		floor.Name = "TestFloor"
+		floor.Size = Vector3.new(140, hub.Size.Y, 140)
+		floor.Position = hub.Position
+		floor.Anchored = true
+		floor:SetAttribute("TileType", "Plain")
+		floor:SetAttribute("Solid", true)
+		floor.Parent = plotModel()
 	end
 	local function distanceMoved(seconds: number)
 		local start = root().Position
@@ -469,32 +481,11 @@ do
 		return Config.Movement.MaxSpeed * ItemMath.SpeedMult(ClientState.Items) * (Config.Classes[ClientState.Classes.Equipped].Passive.SpeedMult or 1)
 	end
 
-	-- Plots have random holes, so walk in a direction whose next tile exists (the layout is not what is being tested).
+	-- freshRound lays a flat test floor all around the hub, so any direction is safe to run in.
 	local function safeDirection(): Vector3
-		local here = root().Position
-		local model = plotModel()
-		for _, d in { Vector3.new(0, 0, -1), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0) } do
-			local target = here + d * 16
-			local ok = true
-			for _, mult in { 1, 1.5 } do
-				local probe = here + d * (16 * mult)
-				local found = false
-				for _, tilePart in model:GetChildren() do
-					if tilePart:GetAttribute("TileType") and tilePart:GetAttribute("Solid") ~= false
-						and math.abs(tilePart.Position.X - probe.X) < 7 and math.abs(tilePart.Position.Z - probe.Z) < 7 then
-						found = true
-					end
-				end
-				ok = ok and found
-			end
-			if ok then
-				return d
-			end
-		end
-		return Vector3.new(0, 0, -1)
+		return Vector3.new(1, 0, 0)
 	end
-	-- Movement is measured on solid ground: no random holes in the plot, and no gifts to pick up mid-measurement.
-	Config.TileGen.EmptyChance = 0
+	-- Movement is measured on solid ground with no gifts to pick up mid-measurement.
 	local savedBalance = { Start = Config.Balance.SpawnIntervalStart, Min = Config.Balance.SpawnIntervalMin, Gifts = Config.Balance.StartGifts }
 	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts = 1e9, 1e9, 0
 
@@ -825,28 +816,25 @@ do
 	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
 	prof.Data.GiftUpgrades.PlotSize = 6 -- a 9x9 plot, wide enough for tiers
 	prof.Data.Stats.Ruptures = 2
-	Config6.TileGen.EmptyChance = 0
 	serverModule("Services/EconomyService").Refresh(player)
 	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 6)
 	Mock.step(5)
 	local model = plotModel()
-	local tierHeights, lifts, topTier = {}, {}, 0
+	local hubTop = model:FindFirstChild("Beacon"):GetAttribute("HubTop")
+	local lifts, topTier = {}, 0
 	for _, tile in model:GetChildren() do
 		local tier = tile:GetAttribute("Tier")
 		if tier then
-			tierHeights[tier] = tile.Position.Y
 			topTier = math.max(topTier, tier)
+			local top = tile.Position.Y + tile.Size.Y / 2
+			assert(top >= hubTop.Y + Config6.TileGen.MinTop + tier * Config6.Vertical.TierHeight - 1e-6, "an upper-tier island sits too low")
 			if tile:GetAttribute("TileType") == "Lift" then
 				table.insert(lifts, tile)
 			end
 		end
 	end
 	assert(topTier == 2, "two Ruptures should give three tiers, got " .. (topTier + 1))
-	assert(math.abs((tierHeights[1] - tierHeights[0]) - Config6.Vertical.TierHeight) < 1e-6 and math.abs((tierHeights[2] - tierHeights[1]) - Config6.Vertical.TierHeight) < 1e-6, "tiers are not one TierHeight apart")
-	assert(#lifts >= 9, "expected strips of lift pads, found " .. #lifts)
-	local beacon = model:FindFirstChild("Beacon")
-	local hubTop = beacon:GetAttribute("HubTop")
-	assert(hubTop.Y > tierHeights[0] and hubTop.Y < tierHeights[1], "the beacon should rise from the spawn hub on the base tier")
+	assert(#lifts >= 2, "expected lift pads up to the higher tiers, found " .. #lifts)
 
 	-- Standing on a lift pad launches you up (the real server trigger + client controller).
 	local pad = lifts[1]

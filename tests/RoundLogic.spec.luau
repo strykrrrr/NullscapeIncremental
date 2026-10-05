@@ -45,20 +45,18 @@ return function(test, expect)
 		expect(not RoundLogic.CanCollect(false, 0))
 		expect(RoundLogic.CanCollect(true, 12, 8)) -- bigger Lodestone radius
 	end)
-	test("collapse order falls edges first and covers every solid tile", function()
-		local solid = {}
-		local count = 0
-		for x = 1, 5 do
-			for z = 1, 5 do
-				solid[x .. "," .. z] = true
-				count += 1
-			end
+	test("collapse order falls edges first and covers every piece", function()
+		local pieces = {}
+		for index, spot in { { 0, 0 }, { 30, 0 }, { 0, 45 }, { -12, 12 }, { 60, 5 } } do
+			table.insert(pieces, { Key = "p" .. index, X = spot[1], Z = spot[2] })
 		end
-		local order = RoundLogic.CollapseOrder(5, solid, function(x, z) return x * 7 + z end)
-		expect(#order == count)
-		expect(order[1].Ring == 2 and order[#order].Ring == 0)
+		table.insert(pieces, { Key = "twin", X = 0, Z = 30 }) -- same distance as p2: the tie-break decides
+		local order = RoundLogic.CollapseOrder(pieces, function(key) return if key == "twin" then 0 else 1 end)
+		expect(#order == #pieces)
+		expect(order[1].Key == "p5" and order[#order].Key == "p1", "furthest first, hub-most last")
 		for i = 2, #order do
-			expect(order[i - 1].Ring >= order[i].Ring)
+			expect(order[i - 1].Distance >= order[i].Distance)
 		end
+		expect(order[3].Key == "twin" and order[4].Key == "p2", "ties follow the tie-break")
 	end)
 end

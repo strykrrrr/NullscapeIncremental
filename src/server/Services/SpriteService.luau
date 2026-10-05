@@ -20,7 +20,7 @@ end
 function SpriteService.OnRoundStart(state, count: number)
 	SpriteService.OnRoundEnd(state)
 	local list = {}
-	local spawnTile = state.TileParts[state.Plot.Spawn.X .. "," .. state.Plot.Spawn.Z]
+	local spawnTile = state.TileParts[state.Plot.Hub.Key]
 	for i = 1, math.min(count, 8) do
 		local part = Instance.new("Part")
 		part.Name = "GiftSprite" .. i

@@ -168,6 +168,10 @@ function CFrame.Angles(x, y, z)
 	cf.Angles = { x or 0, y or 0, z or 0 } -- kept so tests can read the pose back off a Motor6D.Transform
 	return cf
 end
+-- Rotation is not modelled by the mock: only the position survives.
+function CFrame.fromMatrix(position)
+	return CFrame.new(position)
+end
 function CFrame.new(x, y, z)
 	local pos
 	if type(x) == "table" then
@@ -916,6 +920,7 @@ Mock.RunService = RunService
 Mock.StarterPlayer = StarterPlayer
 Mock.ServerScriptService = ServerScriptService
 Mock.Vector3 = Vector3
+Mock.Instance = Instance
 Mock.Enum = Enum
 Mock.loadModule = loadModule
 Mock.task = task

@@ -55,7 +55,7 @@ end
 local function solidTiles(state): { Part }
 	local out = {}
 	for _, tile in state.TileParts do
-		if tile.Parent and tile:GetAttribute("Solid") then
+		if tile.Parent and tile:GetAttribute("Solid") and tile:GetAttribute("GiftSpot") then
 			table.insert(out, tile)
 		end
 	end
@@ -88,7 +88,7 @@ function EnemyService.OnRoundStart(state)
 	active[state] = { Enemies = list, Generation = state.GenerationId }
 
 	local tiles = solidTiles(state)
-	local spawnTile = state.TileParts[state.Plot.Spawn.X .. "," .. state.Plot.Spawn.Z]
+	local spawnTile = state.TileParts[state.Plot.Hub.Key]
 	local function randomTile(): Part?
 		for _ = 1, 20 do
 			local t = tiles[math.random(#tiles)]
