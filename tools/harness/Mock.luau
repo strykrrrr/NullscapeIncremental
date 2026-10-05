@@ -230,7 +230,7 @@ Instance.__index = function(self, key)
 	-- Event properties are created on first use.
 	if key == "Touched" or key == "Triggered" or key == "Activated" or key == "Event" or key == "OnServerEvent"
 		or key == "OnClientEvent" or key == "StateChanged" or key == "Changed" or key == "Died" or key == "CharacterAdded"
-		or key == "JumpRequest" or key == "PreSimulation" or key == "Heartbeat" or key == "RenderStepped" or key == "ChildAdded" then
+		or key == "JumpRequest" or key == "PreSimulation" or key == "Heartbeat" or key == "RenderStepped" or key == "ChildAdded" or key == "DescendantAdded" then
 		local signal = Signal.new()
 		rawset(self, key, signal)
 		return signal
@@ -266,11 +266,9 @@ Instance.__newindex = function(self, key, value)
 	if key == "Parent" then
 		setParent(self, value)
 	elseif key == "CFrame" then
-		rawset(self, "CFrame", value)
-		rawset(self, "Position", value.Position)
+		rawset(self, "_pos", value.Position)
 	elseif key == "Position" then
-		rawset(self, "Position", value)
-		rawset(self, "CFrame", CFrame.new(value))
+		rawset(self, "_pos", value)
 	else
 		rawset(self, key, value)
 	end
@@ -278,9 +276,15 @@ end
 
 local ROOT_KEYS = { Parent = true }
 local originalIndex = Instance.__index
+-- Position and CFrame are virtual (kept in _pos) so writing either updates the other, like a real part.
 Instance.__index = function(self, key)
 	if key == "Parent" then
 		return rawget(self, "_parent")
+	elseif key == "Position" then
+		return rawget(self, "_pos")
+	elseif key == "CFrame" then
+		local pos = rawget(self, "_pos")
+		return if pos then CFrame.new(pos) else nil
 	end
 	return originalIndex(self, key)
 end
@@ -293,8 +297,7 @@ local function newInstance(className: string)
 		_attributes = {},
 	}, Instance)
 	if className == "Part" or className == "MeshPart" or className == "SpawnLocation" then
-		rawset(inst, "Position", Vector3.zero)
-		rawset(inst, "CFrame", CFrame.new(0, 0, 0))
+		rawset(inst, "_pos", Vector3.zero)
 		rawset(inst, "Size", Vector3.new(1, 1, 1))
 		rawset(inst, "AssemblyLinearVelocity", Vector3.zero)
 		rawset(inst, "Anchored", false)
@@ -454,8 +457,39 @@ StarterPlayerScripts.Name = "StarterPlayerScripts"
 StarterPlayerScripts.Parent = StarterPlayer
 local Workspace = makeService("Workspace")
 Workspace.Gravity = 196.2
-function Workspace:Raycast()
-	return nil
+-- Only straight-down rays are supported (that is all the game casts): hits the highest tile top in range.
+function Workspace:Raycast(origin, direction, params)
+	if direction.X ~= 0 or direction.Z ~= 0 or direction.Y >= 0 then
+		return nil
+	end
+	local ignored = (params and params.FilterDescendantsInstances) or {}
+	local function isIgnored(part)
+		for _, item in ignored do
+			if part == item or part:IsDescendantOf(item) then
+				return true
+			end
+		end
+		return false
+	end
+	local best, bestTop = nil, -math.huge
+	local plots = self:FindFirstChild("Plots")
+	for _, model in (if plots then plots:GetChildren() else {}) do
+		for _, part in model:GetChildren() do
+			if part:GetAttribute("TileType") and not isIgnored(part) then
+				local half = part.Size.X / 2
+				if math.abs(origin.X - part.Position.X) <= half and math.abs(origin.Z - part.Position.Z) <= half then
+					local top = part.Position.Y + part.Size.Y / 2
+					if top <= origin.Y + 1e-6 and top >= origin.Y + direction.Y - 1e-6 and top > bestTop then
+						best, bestTop = part, top
+					end
+				end
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	return { Instance = best, Position = Vector3.new(origin.X, bestTop, origin.Z) }
 end
 Workspace.CurrentCamera = { CFrame = CFrame.new(0, 0, 0), FieldOfView = 70 }
 
@@ -529,6 +563,13 @@ end
 
 local UserInputService = makeService("UserInputService")
 UserInputService.JumpRequest = Signal.new()
+UserInputService.TouchEnabled = false
+function UserInputService:IsKeyDown()
+	return false
+end
+function UserInputService:GetFocusedTextBox()
+	return nil
+end
 
 local ContextActionService = makeService("ContextActionService")
 Mock.Actions = {}
@@ -616,6 +657,7 @@ function Mock.spawnCharacter(player, position)
 	humanoid.Name = "Humanoid"
 	humanoid.FloorMaterial = Enum.Material.Plastic
 	humanoid.MoveDirection = Vector3.zero
+	humanoid.PlatformStand = false
 	humanoid.WalkSpeed = 16
 	humanoid.Health = 100
 	humanoid.Parent = character
@@ -780,6 +822,7 @@ end
 Mock.Players = Players
 Mock.Workspace = Workspace
 Mock.ReplicatedStorage = ReplicatedStorage
+Mock.UserInputService = UserInputService
 Mock.StarterPlayer = StarterPlayer
 Mock.ServerScriptService = ServerScriptService
 Mock.Vector3 = Vector3

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Formatter = require(Shared.Formatter)
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 
 local Palette = VisualStyle.Palette
@@ -206,6 +207,7 @@ function RoundController.Start()
 	timerLabel.Size = UDim2.fromOffset(900, 32)
 	timerLabel.Visible = false
 
+	UIScaler.Attach(gui)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.RoundIntro:Connect(onIntro)

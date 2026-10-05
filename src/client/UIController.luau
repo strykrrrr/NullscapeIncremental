@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
 local UpgradeMath = require(Shared.UpgradeMath)
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local PurchaseUpgrade = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PurchaseUpgrade") :: RemoteEvent
 
@@ -174,6 +175,7 @@ local function build()
 	labels.Hint.TextXAlignment = Enum.TextXAlignment.Center
 	labels.Hint.TextStrokeTransparency = 0.5
 
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 
 local Palette = VisualStyle.Palette
@@ -84,6 +85,7 @@ function EventController.Start()
 	toast.Visible = false
 	toast.Parent = gui
 
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	ClientState.ClassesChanged:Connect(refresh) -- the generic "state changed" signal also carries Event updates
 	ClientState.Toast:Connect(showToast)

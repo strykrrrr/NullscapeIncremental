@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UIScaler = require(script.Parent.UIScaler)
 local VisualStyle = require(Shared.VisualStyle)
 local DebugCommand = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DebugCommand") :: RemoteEvent
 
@@ -90,6 +91,7 @@ function DebugPanel.Start()
 	end)
 	toggle.Parent = gui
 
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 

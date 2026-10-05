@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
 local SurgeMath = require(Shared.SurgeMath)
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 
 local Palette = VisualStyle.Palette
@@ -306,6 +307,7 @@ function FeedbackController.Start()
 	surgeLabel.Size = UDim2.fromOffset(460, 16)
 	surgeLabel.Parent = gui
 
+	UIScaler.Attach(gui)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.Pickup:Connect(onPickup)

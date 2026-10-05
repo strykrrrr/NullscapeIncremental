@@ -80,7 +80,7 @@ local function activate(_, state: Enum.UserInputState)
 		if best then
 			local flat = Vector3.new(best.Position.X - part.Position.X, 0, best.Position.Z - part.Position.Z)
 			MovementController.Burst(flat, math.min(70, flat.Magnitude / 0.4))
-			part.AssemblyLinearVelocity = Vector3.new(0, 30, 0)
+			MovementController.Launch(30)
 		end
 	elseif ability.Kind == "Ghost" then
 		-- Cosmetic only: the body fades while the ghost reaches out (the server widens the collect radius).
@@ -121,20 +121,19 @@ function AbilityController.Start()
 	-- Kite glide: hold to slow the fall; stamina refills while on the ground.
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		local _, ability = equippedAbility()
-		local part = root()
-		if not part or not ability or ability.Kind ~= "Glide" then
+		if not ability or ability.Kind ~= "Glide" then
+			MovementController.SetGlide(nil)
 			return
 		end
-		local humanoid = Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-		local airborne = humanoid and humanoid.FloorMaterial == Enum.Material.Air
+		local airborne = not MovementController.IsGrounded()
 		if gliding and airborne and glideStamina > 0 then
 			glideStamina -= dt
-			local v = part.AssemblyLinearVelocity
-			if v.Y < -10 then
-				part.AssemblyLinearVelocity = Vector3.new(v.X, -10, v.Z)
+			MovementController.SetGlide(-10) -- the controller caps the fall speed
+		else
+			MovementController.SetGlide(nil)
+			if not airborne then
+				glideStamina = math.min(ability.Stamina, glideStamina + dt)
 			end
-		elseif not airborne then
-			glideStamina = math.min(ability.Stamina, glideStamina + dt)
 		end
 	end)
 end

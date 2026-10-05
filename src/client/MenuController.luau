@@ -13,6 +13,7 @@ local ItemMath = require(Shared.ItemMath)
 local PrestigeMath = require(Shared.PrestigeMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
@@ -408,6 +409,7 @@ function MenuController.Start()
 	content.ScrollBarThickness = 4
 	content.Parent = frame
 
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	ContextActionService:BindAction("ToggleMenu", function(_, state)

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Formatter = require(Shared.Formatter)
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local ClaimOffline = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ClaimOffline") :: RemoteEvent
 
@@ -73,6 +74,7 @@ function OfflineController.Start()
 	end)
 	collect.Parent = frame
 
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	ClientState.OfflineChanged:Connect(refresh)
 	ClientState.LoadedSignal:Connect(refresh)

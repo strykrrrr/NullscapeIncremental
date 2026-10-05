@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VisualStyle = require(Shared.VisualStyle)
 local TutorialSteps = require(Shared.TutorialSteps)
 local ArrowGuide = require(script.Parent.ArrowGuide)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local TutorialDone = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TutorialDone") :: RemoteEvent
 
@@ -88,6 +89,7 @@ function TutorialController.Start()
 	label.Size = UDim2.fromOffset(460, 52)
 	label.Visible = false
 	label.Parent = gui
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	ClientState.LoadedSignal:Connect(refresh)

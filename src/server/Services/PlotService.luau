@@ -60,6 +60,7 @@ type PlotState = {
 	Round: RoundLogic.Round,
 	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
 	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers
+	Decoys: { Part }, -- False Beacons curse decoys
 	Mods: { GoldMult: number, EnemySpeed: number }, -- round modifiers from altars
 	RoundStart: number, -- os.clock() when this round began
 	WardenLeft: number, -- seconds left to survive in a Warden round
@@ -93,6 +94,7 @@ type Runtime = {
 	DeathStreak: number, -- deaths in a row; lengthens the respawn lockout
 	LastDeathAt: number,
 	DeadUntil: number,
+	BounceReadyAt: number,
 	Deaths: number, -- deaths this round (shown in the summary)
 	RoundGifts: any, -- BigNum of Gifts earned this round (shown in the summary)
 }
@@ -123,6 +125,7 @@ local function rt(player: Player): Runtime
 			LastDeathAt = -math.huge,
 			DeadUntil = 0,
 			Deaths = 0,
+			BounceReadyAt = 0,
 			RoundGifts = BigNum.Zero,
 		}
 		runtimes[player] = r
@@ -318,6 +321,7 @@ local function beginRound(state: PlotState)
 		marker.Part:Destroy()
 	end
 	table.clear(state.Markers)
+	table.clear(state.Decoys)
 	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
 	-- Party plots: quota scales x1.6 per extra member.
 	state.Round.Quota = math.ceil(state.Round.Quota * PartyMath.QuotaMult(memberCount(state)))
@@ -443,6 +447,10 @@ local function bank(state: PlotState)
 			beginRound(state)
 		end
 	end)
+end
+
+function PlotService.RequestBank(state: PlotState)
+	bank(state)
 end
 
 local function startCollapse(state: PlotState)
@@ -815,31 +823,67 @@ function PlotService.UseAltar(state: PlotState, player: Player, altar: string, s
 end
 
 -- Bounce pads launch the player; brittle tiles drop shortly after being stepped on (and respawn next round).
-function PlotService.HookTileEffects(state: PlotState, part: Part, tileType: string)
-	if tileType ~= "Bounce" and tileType ~= "Brittle" then
+-- Triggers are read from the player's position each tick (not Touched), because our character controller moves the
+-- body itself and non-colliding parts do not reliably fire Touched.
+local function tileUnder(state: PlotState, position: Vector3): (Part?, string?)
+	local size = Config.TileGen.TileSize
+	local half = (state.Plot.Width + 1) / 2
+	local x = math.floor((position.X - state.Origin.Position.X) / size + half + 0.5)
+	local z = math.floor((position.Z - state.Origin.Position.Z) / size + half + 0.5)
+	local part = state.TileParts[tileKey(x, z)]
+	if part and part.Parent and part:GetAttribute("Solid") then
+		return part, part:GetAttribute("TileType")
+	end
+	return nil, nil
+end
+
+local function dropTile(part: Part)
+	if part.Parent and part:GetAttribute("Solid") then
+		part:SetAttribute("Solid", false)
+		part.Anchored = false
+		task.delay(4, function()
+			part:Destroy()
+		end)
+	end
+end
+
+-- Runs every tick for each member standing on the plot: bounce pads, brittle tiles, banking by touching the beacon
+-- during a collapse, and the False Beacons curse.
+function PlotService.TickTriggers(state: PlotState, member: Player, root: BasePart)
+	local r = rt(member)
+	if r.Falling then
 		return
 	end
-	local triggered = false
-	part.Touched:Connect(function(hit)
-		local toucher = Players:GetPlayerFromCharacter(hit.Parent)
-		if not toucher or not state.Members[toucher] then
-			return
-		end
-		if tileType == "Bounce" then
-			StateSync:FireClient(toucher, "Launch", Config.Gifts.BounceVelocity)
-		elseif not triggered and not part:GetAttribute("Protected") then
-			triggered = true
+	local grounded = root.Position.Y <= state.Origin.Position.Y + TILE_HEIGHT / 2 + 3.6
+	local tile, tileType = tileUnder(state, root.Position)
+	if tile and grounded then
+		if tileType == "Bounce" and os.clock() > r.BounceReadyAt then
+			r.BounceReadyAt = os.clock() + 0.6
+			StateSync:FireClient(member, "Launch", Config.Gifts.BounceVelocity)
+		elseif tileType == "Brittle" and not tile:GetAttribute("Protected") and not tile:GetAttribute("Crumbling") then
+			tile:SetAttribute("Crumbling", true)
 			task.delay(Config.Gifts.BrittleDropDelay, function()
-				if part.Parent then
-					part:SetAttribute("Solid", false)
-					part.Anchored = false
-					task.delay(4, function()
-						part:Destroy()
-					end)
-				end
+				dropTile(tile)
 			end)
 		end
-	end)
+	end
+	-- The greedy path: touching the beacon during a collapse banks.
+	if state.Round.Phase == "Collapsing" and state.Beacon then
+		local dx, dz = root.Position.X - state.Beacon.Position.X, root.Position.Z - state.Beacon.Position.Z
+		if EnemyLogic.InRange(dx, dz, 5) then
+			PlotService.RequestBank(state)
+		end
+	end
+	-- False Beacons: standing on a decoy stuns you.
+	for _, decoy in state.Decoys do
+		if decoy.Parent then
+			local dx, dz = root.Position.X - decoy.Position.X, root.Position.Z - decoy.Position.Z
+			if EnemyLogic.InRange(dx, dz, 4) and os.clock() > r.InvulnUntil then
+				r.InvulnUntil = os.clock() + 2
+				StateSync:FireClient(member, "Stun", 1.5)
+			end
+		end
+	end
 end
 
 function buildPlot(state: PlotState)
@@ -879,7 +923,6 @@ function buildPlot(state: PlotState)
 				part:SetAttribute("Protected", isBeacon or isSpawn)
 				part.Parent = model
 				state.TileParts[tileKey(x, z)] = part
-				PlotService.HookTileEffects(state, part, tile.Type)
 			end
 		end
 	end
@@ -922,14 +965,6 @@ function buildPlot(state: PlotState)
 		end
 	end)
 
-	-- Touching the beacon during a collapse banks (the greedy path from the design doc).
-	beacon.CanTouch = true
-	beacon.Touched:Connect(function(hit)
-		local touching = Players:GetPlayerFromCharacter(hit.Parent)
-		if touching and state.Members[touching] and state.Round.Phase == "Collapsing" then
-			bank(state)
-		end
-	end)
 
 	state.Beacon = beacon
 	state.CollapsePrompt = collapsePrompt
@@ -957,8 +992,8 @@ local function collect(player: Player, giftId)
 	end
 	local distance = (root.Position - gift.Part.Position).Magnitude
 	local data = DataService.GetProfile(player).Data
-	local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
-	local airborne = humanoid ~= nil and humanoid.FloorMaterial == Enum.Material.Air
+	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
+	local airborne = root.Position.Y > state.Origin.Position.Y + TILE_HEIGHT / 2 + 4
 	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
 	local runtime = rt(player)
 	local nowClock = os.clock()
@@ -1053,6 +1088,7 @@ local function onProfileLoaded(player: Player)
 		Round = RoundLogic.NewRound(profile.Data.Stats.Depth),
 		Members = { [player] = true },
 		Markers = {},
+		Decoys = {},
 		Mods = { GoldMult = 1, EnemySpeed = 1 },
 		AltarUsed = false,
 		WardenLeft = 0,
@@ -1243,13 +1279,7 @@ function PlotService.SpawnFalseBeacons(state: PlotState)
 		decoy.Material = VisualStyle.Materials.Emissive
 		decoy.Position = tile.Position + Vector3.new(0, TILE_HEIGHT / 2 + 5, 0)
 		decoy.Parent = state.Model
-		decoy.Touched:Connect(function(hit)
-			local who = Players:GetPlayerFromCharacter(hit.Parent)
-			if who and state.Members[who] and os.clock() > rt(who).InvulnUntil then
-				rt(who).InvulnUntil = os.clock() + 2
-				StateSync:FireClient(who, "Stun", 1.5)
-			end
-		end)
+		table.insert(state.Decoys, decoy)
 	end
 end
 
@@ -1410,6 +1440,9 @@ function PlotService.Start()
 					for member in state.Members do
 						PlotService.SampleMeters(member, dt)
 						local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+						if root then
+							PlotService.TickTriggers(state, member, root)
+						end
 						if root and root.Position.Y < state.Origin.Position.Y + VOID_Y then
 							root.AssemblyLinearVelocity = Vector3.zero
 							onFall(state, member)

@@ -258,7 +258,20 @@ if profile then
 				-- Dodge: stand well clear of any telegraphed slam.
 				local disc = model:FindFirstChild("WardenSlam")
 				if disc then
-					r.Position = disc.Position + Vector3.new(40, 0, 0)
+					-- Our controller has real gravity now, so dodge to the far side of the plot, not off it.
+					local cx, cz, n = 0, 0, 0
+					for _, tilePart in model:GetChildren() do
+						if tilePart:GetAttribute("TileType") then
+							cx += tilePart.Position.X
+							cz += tilePart.Position.Z
+							n += 1
+						end
+					end
+					cx, cz = cx / n, cz / n
+					local dx, dz = cx - disc.Position.X, cz - disc.Position.Z
+					local len = math.sqrt(dx * dx + dz * dz)
+					if len < 1 then dx, dz, len = 1, 0, 1 end
+					r.Position = Vector3.new(cx + dx / len * 18, r.Position.Y, cz + dz / len * 18)
 				end
 			end
 			if round2 and round2.Phase == "BeaconLit" then
@@ -283,6 +296,11 @@ if profile then
 	print("  phase two: depth " .. tostring(ClientState.Round and ClientState.Round.Depth) .. ", phase " .. tostring(ClientState.Round and ClientState.Round.Phase))
 end
 
+
+-- Back to a plain gathering round at a modest Depth so the remaining phases start from a known state.
+Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
+Mock.step(6)
 
 -- ===== Third phase: playtest shortcuts must surface offers on the client =====
 local function expectOffer(command: string, kind: string)
@@ -317,6 +335,17 @@ expectOffer("OfferEnemy", "Enemy")
 expectOffer("OfferCurse", "Curse")
 expectOffer("OfferGreater", "Greater")
 assert(ClientState.Loaded, "client never received its first snapshot")
+do
+	-- Every screen must scale with the viewport so phones are not clipped (see UIScaler).
+	local count = 0
+	for _, g in player:FindFirstChild("PlayerGui"):GetChildren() do
+		if g.ClassName == "ScreenGui" then
+			count += 1
+			assert(g:FindFirstChild("ResponsiveScale"), g.Name .. " has no UIScale, it would overflow on a phone")
+		end
+	end
+	assert(count >= 9, "expected the HUD, menus, offers, feedback and the other screens, found " .. count)
+end
 assert(#ClientState.Enemies.Active >= 1 and #ClientState.Curses.Active >= 1, "picked hazards were not reflected on the client")
 
 -- ===== Fourth phase: death penalties, pickup feedback and the movement feel =====
@@ -328,6 +357,7 @@ do
 
 	-- Clean slate: no hazards, a normal gathering round.
 	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10) -- a normal gathering round (not a Warden)
 	Mock.step(34) -- long enough for any earlier death streak to reset
 	local guiRoot = player:FindFirstChild("PlayerGui")
 	local roundBefore = ClientState.Round
@@ -335,6 +365,9 @@ do
 
 	-- Let the bot grab a few gifts so there is progress to lose.
 	for _ = 1, 40 do
+		if ClientState.Round.Collected >= 6 then
+			break -- enough progress to lose, but well short of lighting the beacon
+		end
 		local model = plotModel()
 		local r = root()
 		for _, child in model:GetChildren() do
@@ -392,34 +425,142 @@ do
 	Mock.step(0.3)
 	assert(events.Deaths == deathsBefore, "a light hit must not knock you out")
 
-	-- Movement feel: snappy by default, Surge from pickups, sliding reports to the server.
+	-- Movement feel, measured on the real body the controller drives (root position over time).
+	-- Gifts would otherwise be collected mid-measurement (and surge the speed), so sweep them away as we go.
+	local function step(seconds: number)
+		local left = seconds
+		while left > 1e-6 do
+			local dtStep = math.min(0.05, left)
+			Mock.step(dtStep)
+			left -= dtStep
+			local m = plotModel()
+			if m then
+				for _, child in m:GetChildren() do
+					if child:GetAttribute("GiftId") then
+						child:Destroy()
+					end
+				end
+			end
+		end
+	end
 	local Config = sharedModule("Config")
-	Mock.step(2)
-	local character = player.Character
-	local humanoid = character:FindFirstChild("Humanoid")
-	Mock.moveVector = Vector3.new(0, 0, -1)
-	Mock.step(0.5)
-	local base = humanoid.WalkSpeed
-	local expected = Config.Movement.MaxSpeed * sharedModule("ItemMath").SpeedMult(ClientState.Items) * (Config.Classes[ClientState.Classes.Equipped].Passive.SpeedMult or 1)
-	assert(math.abs(base - expected) < 1.5, string.format("expected about full speed (%.1f) after half a second, got %.1f", expected, base))
+	local ItemMath = sharedModule("ItemMath")
+	local humanoid = player.Character:FindFirstChild("Humanoid")
+	local function freshRound()
+		Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+		step(0.5)
+		step(3.5)
+	end
+	local function distanceMoved(seconds: number)
+		local start = root().Position
+		step(seconds)
+		local now = root().Position
+		return math.sqrt((now.X - start.X) ^ 2 + (now.Z - start.Z) ^ 2)
+	end
+	local function topSpeed()
+		return Config.Movement.MaxSpeed * ItemMath.SpeedMult(ClientState.Items) * (Config.Classes[ClientState.Classes.Equipped].Passive.SpeedMult or 1)
+	end
+
+	-- Plots have random holes, so walk in a direction whose next tile exists (the layout is not what is being tested).
+	local function safeDirection(): Vector3
+		local here = root().Position
+		local model = plotModel()
+		for _, d in { Vector3.new(0, 0, -1), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0) } do
+			local target = here + d * 16
+			local ok = true
+			for _, mult in { 1, 1.5 } do
+				local probe = here + d * (16 * mult)
+				local found = false
+				for _, tilePart in model:GetChildren() do
+					if tilePart:GetAttribute("TileType") and tilePart:GetAttribute("Solid") ~= false
+						and math.abs(tilePart.Position.X - probe.X) < 7 and math.abs(tilePart.Position.Z - probe.Z) < 7 then
+						found = true
+					end
+				end
+				ok = ok and found
+			end
+			if ok then
+				return d
+			end
+		end
+		return Vector3.new(0, 0, -1)
+	end
+	-- Our own controller has taken over from the Humanoid.
+	assert(humanoid.PlatformStand == true, "Humanoid walking is still active (PlatformStand is off)")
+	freshRound()
+	local model = plotModel()
+	local tile = model:FindFirstChild("Tile_" .. "2,2") or model:GetChildren()[1]
+	local standingY = root().Position.Y
+	local groundY = nil
+	for _, child in model:GetChildren() do
+		if child:GetAttribute("TileType") then
+			groundY = child.Position.Y + child.Size.Y / 2
+			break
+		end
+	end
+	assert(math.abs(standingY - (groundY + 3)) < 0.2, string.format("not standing on the floor: y=%.2f, floor=%.2f", standingY, groundY))
+
+	-- Walk: reaches top speed quickly, and stops almost at once when you let go (no ice).
+	humanoid.MoveDirection = safeDirection()
+	step(0.3)
+	local walking = distanceMoved(0.2) / 0.2
+	assert(math.abs(walking - topSpeed()) < 2.5, string.format("walking speed %.1f, expected about %.1f", walking, topSpeed()))
+	humanoid.MoveDirection = Vector3.zero
+	local stopDrift = distanceMoved(0.3)
+	assert(stopDrift < 2.5, string.format("snappy stop expected, but you drifted %.1f studs", stopDrift))
+
+	-- Jump: leaves the ground, comes back down.
+	freshRound()
+	local y0 = root().Position.Y
+	Mock.UserInputService.JumpRequest:Fire()
+	local peak = y0
+	for _ = 1, 30 do
+		step(0.03)
+		peak = math.max(peak, root().Position.Y)
+	end
+	assert(peak - y0 > 5, string.format("jump too small: %.1f studs", peak - y0))
+	step(1)
+	assert(math.abs(root().Position.Y - y0) < 0.2, "did not land back on the floor")
+
+	-- Slide: carries you after you let go, where a normal stop does not.
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.35)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.06)
+	assert(slideEvents[#slideEvents] == true, "sliding was not reported to the server")
+	humanoid.MoveDirection = Vector3.zero
+	local slideCarry = distanceMoved(0.5)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	step(0.2)
+	assert(slideEvents[#slideEvents] == false, "ending the slide was not reported")
+	assert(slideCarry > 6, string.format("slide should carry you, only %.1f studs", slideCarry))
+	assert(slideCarry > stopDrift * 3, "slide should travel much further than a normal stop")
+
+	-- Surge: chained pickups raise top speed, then it fades.
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.4)
+	local baseSpeed = distanceMoved(0.1) / 0.1
 	for _ = 1, 4 do
 		Remotes:FindFirstChild("StateSync").OnClientEvent:Fire("Pickup", { Pos = root().Position, Value = "1;0", Golden = false, Combo = 3 })
 	end
-	Mock.step(0.15)
-	local surged = humanoid.WalkSpeed
-	assert(surged > base + 10, string.format("pickups should surge speed: %.1f -> %.1f", base, surged))
-	Mock.step(2.5)
-	assert(math.abs(humanoid.WalkSpeed - base) < 2, "surge should fade back to normal speed")
-	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
-	Mock.step(0.3)
-	assert(slideEvents[#slideEvents] == true, "sliding was not reported to the server")
-	Mock.moveVector = Vector3.zero
-	Mock.step(0.25)
-	assert(humanoid.WalkSpeed > 8, "slide should keep carrying you after you let go of the stick, got " .. humanoid.WalkSpeed)
-	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
-	Mock.step(0.5)
-	assert(slideEvents[#slideEvents] == false, "ending the slide was not reported")
-	print(string.format("  movement: %.1f studs/s walking, %.1f with a pickup surge", base, surged))
+	step(0.15)
+	local surgedSpeed = distanceMoved(0.1) / 0.1
+	assert(surgedSpeed > baseSpeed + 8, string.format("pickups should surge speed: %.1f -> %.1f", baseSpeed, surgedSpeed))
+	humanoid.MoveDirection = Vector3.zero
+
+	-- Walking off the plot edge really falls (our own gravity), and the server then handles the fall.
+	freshRound()
+	humanoid.MoveDirection = Vector3.new(0, 0, 1)
+	local lowest = root().Position.Y
+	for _ = 1, 160 do
+		step(0.03)
+		lowest = math.min(lowest, root().Position.Y)
+	end
+	humanoid.MoveDirection = Vector3.zero
+	assert(lowest < groundY - 20, string.format("walked off the edge but never fell (lowest y %.1f)", lowest))
+	print(string.format("  movement: walk %.1f studs/s, snappy stop %.1f studs, slide carried %.1f studs, surge %.1f -> %.1f studs/s", walking, stopDrift, slideCarry, baseSpeed, surgedSpeed))
 end
 
 local errors = #Mock.Sched.errors

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
+local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local ChooseOffer = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ChooseOffer") :: RemoteEvent
 
@@ -123,6 +124,7 @@ function OfferController.Start()
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = root
 	root.Parent = gui
+	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	ClientState.OfferChanged:Connect(show)
 	if ClientState.Offer then

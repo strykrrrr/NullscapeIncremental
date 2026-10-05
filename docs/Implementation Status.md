@@ -8,6 +8,13 @@ Roblox-facing code (`src/server/Services/*`, `src/client/*`) also runs end to en
 visuals, so **real Studio playtests are still the source of truth**.
 
 ## Feel pass (after first playtest feedback)
+- **Custom character controller (no Humanoid walking).** Roblox's Humanoid movement is switched off (PlatformStand,
+  character parts non-colliding). `CharacterController` (shared, unit-tested) does our own gravity, jumping with coyote
+  time, extra jumps, landing, edge walk-off and glide caps; `MovementController` feeds it input and floor raycasts
+  (probed at 5 points so the thin cracks between tiles never drop you) and writes the result onto the root part. Server
+  triggers (bounce pads, brittle tiles, banking by touching the beacon, False Beacons) read the player's position instead
+  of `Touched`. The server still samples positions to compute Momentum and check speed.
+- **Mobile / any screen:** every ScreenGui gets a viewport-driven `UIScale` and the device safe insets (`UIScaler`).
 - **Movement identity: Stride, Surge, Slide.** Default movement is snappy (full speed in ~0.15 s, stop in ~0.12 s) instead
   of always-icy. Speed is *earned*: every gift gives a **Surge** (+5 studs/s, stacking to +16, fading in 1.6 s), so routes
   that chain pickups stay fast; **Slide** (hold Shift / C / B) is an active carve that keeps speed, steers lazily, scoops
