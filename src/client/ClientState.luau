@@ -30,6 +30,7 @@ local ClientState = {
 	Surge = SurgeMath.new(), -- mirrors the server's Surge from the same pickup times (movement speed)
 	DeadUntil = 0, -- os.clock() until which the player is knocked out
 	DazeUntil = 0,
+	Trials = { Done = {}, ActiveId = nil } :: { [string]: any },
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -96,6 +97,7 @@ function handlers.Snapshot(state)
 	ClientState.Curses = state.Curses or ClientState.Curses
 	ClientState.Enemies = state.Enemies or ClientState.Enemies
 	ClientState.Trees = state.Trees or ClientState.Trees
+	ClientState.Trials = state.Trials or ClientState.Trials
 	ClientState.Tutorial = state.Tutorial or {}
 	ClientState.TotalGifts = BigNum.fromString((state.Stats and state.Stats.TotalGifts) or "0;0")
 	if state.OfflinePending and BigNum.sign(BigNum.fromString(state.OfflinePending)) > 0 then
@@ -312,6 +314,16 @@ end
 function handlers.Collapse(info)
 	if type(info) == "table" then
 		collapseEvent:Fire(info)
+	end
+end
+
+function handlers.Trial(info)
+	if type(info) == "table" then
+		ClientState.Trials = info
+		classEvent:Fire(ClientState.Classes) -- generic "something changed" signal for menus
+		if ClientState.Round then
+			roundEvent:Fire(ClientState.Round)
+		end
 	end
 end
 

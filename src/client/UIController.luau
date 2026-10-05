@@ -86,7 +86,14 @@ local function refreshRound()
 	if not round then
 		return
 	end
-	labels.Depth.Text = "Depth " .. round.Depth
+	labels.Depth.Text = "Depth " .. (round.Depth or 1)
+	local activeTrial = ClientState.Trials.ActiveId
+	if activeTrial then
+		local trial = Config.TrialsById[activeTrial]
+		labels.Trial.Text = string.format("TRIAL: %s  (reach Depth %d)", trial.Name, trial.Target)
+	else
+		labels.Trial.Text = ""
+	end
 	local fraction = math.clamp(round.Collected / math.max(1, round.Quota), 0, 1)
 	quotaFill.Size = UDim2.fromScale(fraction, 1)
 	if table.find(ClientState.Curses.Active, "LiarsCounter") then
@@ -153,6 +160,9 @@ local function build()
 	quotaFill.Parent = bar
 	labels.Quota = label(left, "", 14, Palette.Subtext, UDim2.fromOffset(12, 56))
 	labels.Combo = label(left, "", 14, Palette.Amber, UDim2.fromOffset(12, 72))
+	labels.Trial = label(left, "", 14, Palette.HexPlum, UDim2.fromOffset(12, 92))
+	left.Size = UDim2.fromOffset(240, 114)
+	labels.Trial.Size = UDim2.fromOffset(300, 20)
 
 	local shop = panel(gui, UDim2.new(1, -12, 0.5, 0), UDim2.fromOffset(280, 36 + #Config.GiftUpgrades * 58), Vector2.new(1, 0.5))
 	label(shop, "Gift Upgrades", 18, Palette.Text, UDim2.fromOffset(12, 6))

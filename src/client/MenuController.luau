@@ -10,6 +10,7 @@ local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
 local ItemMath = require(Shared.ItemMath)
+local TrialMath = require(Shared.TrialMath)
 local PrestigeMath = require(Shared.PrestigeMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local VisualStyle = require(Shared.VisualStyle)
@@ -66,8 +67,10 @@ local render -- forward declaration: some views re-render after a click
 local function renderItems()
 	local gold = ClientState.Currencies.Gold or BigNum.Zero
 	local highest = ClientState.Highest or 1
+	local trialFx = TrialMath.Effects(ClientState.Trials.Done)
 	local y = 0
-	for _, def in Config.Items do
+	for _, baseDef in Config.Items do
+		local def = TrialMath.ItemDef(baseDef, trialFx) -- trial rewards raise stack caps
 		local level = ClientState.Items[def.Id] or 0
 		local unlocked = ItemMath.IsUnlocked(def, highest)
 		text(content, string.format("%s  %d/%d", def.Name, level, def.MaxLevel), 15, if unlocked then Palette.Text else Palette.Subtext, UDim2.fromOffset(8, y))
@@ -244,6 +247,45 @@ local function renderHazards()
 	content.CanvasSize = UDim2.fromOffset(0, y + 10)
 end
 
+local function renderTrials()
+	local unlocked = ClientState.Trees.Shards.Trialbound ~= nil
+	local active = ClientState.Trials.ActiveId
+	local fx = TrialMath.Effects(ClientState.Trials.Done)
+	local y = 0
+	if not unlocked then
+		text(content, "Trials unlock with the Void Shard node Trialbound.", 13, Palette.Subtext, UDim2.fromOffset(8, y), 380)
+		y += 24
+	end
+	text(content, string.format("Permanent: gift gain ^%.3f   +%d item stack   +%d curse option", fx.GiftPow, fx.ItemCap, fx.CurseOptions), 12, Palette.Subtext, UDim2.fromOffset(8, y), 390)
+	y += 22
+	if active then
+		local trial = TrialMath.Get(active)
+		text(content, "RUNNING: " .. trial.Name, 15, Palette.Gold, UDim2.fromOffset(8, y), 250)
+		button(content, "Abandon", UDim2.fromOffset(300, y - 2), UDim2.fromOffset(80, 26), Palette.SignalRed, function()
+			Remotes.AbandonTrial:FireServer()
+		end)
+		y += 26
+		text(content, "Your real progress is saved and comes back when it ends.", 12, Palette.Subtext, UDim2.fromOffset(8, y), 390)
+		y += 24
+	end
+	for _, trial in Config.Trials do
+		local done = ClientState.Trials.Done[trial.Id]
+		text(content, string.format("%s  (reach Depth %d)%s", trial.Name, trial.Target, if done then "  DONE" else ""), 14, if done then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y), 300)
+		local names = {}
+		for _, curse in trial.Curses do
+			table.insert(names, Config.Curses[curse].Name)
+		end
+		text(content, table.concat(names, ", ") .. "  |  " .. TrialMath.RewardText(trial.Reward), 11, Palette.Subtext, UDim2.fromOffset(8, y + 17), 390)
+		if unlocked and not active then
+			button(content, "Start", UDim2.fromOffset(320, y), UDim2.fromOffset(60, 26), if done then Palette.VoidHaze else Palette.HexPlum, function()
+				Remotes.StartTrial:FireServer(trial.Id)
+			end)
+		end
+		y += 40
+	end
+	content.CanvasSize = UDim2.fromOffset(0, y)
+end
+
 local function renderDaily()
 	local d = ClientState.Daily
 	if not d then
@@ -358,6 +400,8 @@ function render()
 		renderHazards()
 	elseif tab == "Shards" then
 		renderShards()
+	elseif tab == "Trials" then
+		renderTrials()
 	else
 		renderSettings()
 	end
@@ -394,8 +438,8 @@ function MenuController.Start()
 	corner.Parent = frame
 	frame.Parent = gui
 
-	for i, name in { "Items", "Classes", "Hazards", "Embers", "Shards", "Daily", "Party", "Settings" } do
-		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 50, 8), UDim2.fromOffset(48, 28), Palette.VoidHaze, function()
+	for i, name in { "Items", "Classes", "Hazards", "Embers", "Shards", "Trials", "Daily", "Party", "Settings" } do
+		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 45, 8), UDim2.fromOffset(43, 28), Palette.VoidHaze, function()
 			tab = name
 			render()
 		end)

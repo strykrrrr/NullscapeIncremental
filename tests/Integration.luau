@@ -703,6 +703,103 @@ do
 end
 
 
+-- ===== Fifth phase: Trials (sandbox run, restore on finish) =====
+do
+	local TrialMath = sharedModule("TrialMath")
+	local profile5 = DataService.GetProfile(player)
+	local function giveTrialNode()
+		profile5.Data.Trees.Shards.Trialbound = 1
+	end
+	-- Locked until the Trialbound node is owned.
+	profile5.Data.Trees.Shards.Trialbound = nil
+	Remotes:FindFirstChild("StartTrial"):FireServer("Trial1")
+	Mock.step(0.5)
+	assert(ClientState.Trials.ActiveId == nil, "a trial started without the Trialbound node")
+
+	giveTrialNode()
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 40)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("GiveGifts")
+	Mock.step(5)
+	profile5.Data.GiftUpgrades.WrappingPaper = 12
+	profile5.Data.Items.StrideBand = 2
+	local realDepth, realHighest = profile5.Data.Stats.Depth, profile5.Data.Stats.HighestDepth
+	local realGifts = profile5.Data.Currencies.Gifts
+
+	Remotes:FindFirstChild("StartTrial"):FireServer("Trial1")
+	Mock.step(4)
+	assert(ClientState.Trials.ActiveId == "Trial1", "the trial did not start")
+	assert(profile5.Data.Stats.Depth == 1 and next(profile5.Data.GiftUpgrades) == nil, "the trial should be a clean run")
+	assert(table.find(ClientState.Curses.Active, "HeavyAir"), "the trial's curse is not active on the client")
+	-- Prestige is locked while a trial runs.
+	local ignitesBefore = profile5.Data.Stats.Ignites
+	local trialGifts = profile5.Data.Stats.TotalGifts
+	profile5.Data.Stats.TotalGifts = "1;50"
+	Remotes:FindFirstChild("Ignite"):FireServer()
+	Mock.step(0.5)
+	assert(profile5.Data.Trials.Active ~= nil and profile5.Data.Stats.Ignites == ignitesBefore, "ignite ran inside a trial")
+	profile5.Data.Stats.TotalGifts = trialGifts
+
+	-- Play it out like the other phases: collect, buy, bank.
+	local nextBuy5 = 0
+	for step = 1, 6000 do
+		Mock.step(0.1)
+		local model = plotModel()
+		local r = root()
+		if model and r then
+			for _, child in model:GetChildren() do
+				if child:GetAttribute("GiftId") then
+					r.Position = child.Position
+					break
+				end
+			end
+			local round5 = ClientState.Round
+			if round5 and round5.Phase == "BeaconLit" then
+				local beacon = model:FindFirstChild("Beacon")
+				if beacon then
+					for _, prompt in beacon:GetChildren() do
+						if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
+							prompt.Triggered:Fire(player)
+						end
+					end
+				end
+			end
+		end
+		if Mock.Sched.time >= nextBuy5 then
+			nextBuy5 = Mock.Sched.time + 3
+			for _, id in { "WrappingPaper", "RibbonPress", "QuickSpawn" } do
+				Remotes:FindFirstChild("PurchaseUpgrade"):FireServer(id, "Max")
+			end
+		end
+		assert(ClientState.Offer == nil, "an offer appeared inside a trial")
+		if ClientState.Trials.ActiveId == nil then
+			break
+		end
+		assert(profile5.Data.Stats.HighestDepth == realHighest, "trial depth leaked into HighestDepth")
+	end
+	assert(ClientState.Trials.ActiveId == nil, "the trial never finished (depth " .. tostring(profile5.Data.Stats.Depth) .. ")")
+	assert(profile5.Data.Trials.Done.Trial1, "the win was not recorded")
+	assert(profile5.Data.Stats.Depth == realDepth and profile5.Data.Stats.HighestDepth == realHighest, "real Depth not restored")
+	assert(profile5.Data.GiftUpgrades.WrappingPaper == 12 and profile5.Data.Items.StrideBand == 2, "real upgrades not restored")
+	assert(profile5.Data.Currencies.Gifts == realGifts, "real Gifts not restored")
+	assert(#profile5.Data.Curses.Active == 0, "trial curses were not removed")
+	local fx = TrialMath.Effects(ClientState.Trials.Done)
+	assert(fx.ItemCap == 1, "the item cap reward was not applied")
+	print("  trial: won Trial1, real progress restored, reward applied")
+
+	-- Abandoning also restores everything.
+	Remotes:FindFirstChild("StartTrial"):FireServer("Trial2")
+	Mock.step(3)
+	assert(ClientState.Trials.ActiveId == "Trial2")
+	Remotes:FindFirstChild("AbandonTrial"):FireServer()
+	Mock.step(3)
+	assert(ClientState.Trials.ActiveId == nil and profile5.Data.Stats.Depth == realDepth and profile5.Data.GiftUpgrades.WrappingPaper == 12, "abandon did not restore progress")
+	assert(not profile5.Data.Trials.Done.Trial2, "an abandoned trial must not count")
+	-- Back to normal for anything after this.
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
+	Mock.step(4)
+end
+
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
 print(string.format("  tile warnings: %d tiles warned, %d unwarned drops, %d too-short warnings, %d warning markers drawn", warn.Warned, warn.Unwarned, warn.TooShort, warn.Markers))
 assert(warn.Unwarned == 0, warn.Unwarned .. " tiles fell without any warning")

@@ -26,7 +26,7 @@ local function take(list: { string }, n: number): { string }
 end
 
 -- Curse offer for this Depth if one is due. `data` is the saved Curses table. Never offers an active curse.
-function OfferLogic.CurseOffer(data, depth: number, seed: number): Offer?
+function OfferLogic.CurseOffer(data, depth: number, seed: number, options: number?): Offer?
 	if depth < data.NextOfferDepth then
 		return nil
 	end
@@ -39,7 +39,7 @@ function OfferLogic.CurseOffer(data, depth: number, seed: number): Offer?
 	if #pool == 0 then
 		return nil
 	end
-	return { Kind = "Curse", Options = take(shuffled(pool, Random.new(seed)), 3), Skippable = true, Depth = depth }
+	return { Kind = "Curse", Options = take(shuffled(pool, Random.new(seed)), options or 3), Skippable = true, Depth = depth }
 end
 
 -- Greater Curse offer: every 25 Depth, all three options (minus any already active). Skipping costs Gold.

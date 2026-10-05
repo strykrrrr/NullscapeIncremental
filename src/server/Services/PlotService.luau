@@ -34,6 +34,8 @@ local PartyMath = require(Shared.PartyMath)
 local AltarLogic = require(Shared.AltarLogic)
 local WardenLogic = require(Shared.WardenLogic)
 local TileCrumble = require(script.Parent.TileCrumble)
+local TrialService = require(script.Parent.TrialService)
+local TrialMath = require(Shared.TrialMath)
 local DeathLogic = require(Shared.DeathLogic)
 local SurgeMath = require(Shared.SurgeMath)
 
@@ -435,7 +437,10 @@ local function bank(state: PlotState)
 		-- The host always advances; a guest only gains Depth on their own save if the host is within 10 of them.
 		if member == state.Player or PartyMath.GuestGainsDepth(hostDepth, stats.Depth) then
 			stats.Depth = if member == state.Player then nextDepth else stats.Depth + 1
-			stats.HighestDepth = math.max(stats.HighestDepth, stats.Depth)
+			-- Trial runs start from Depth 1, so they must not count toward your real highest Depth.
+			if not TrialMath.IsActive(data) then
+				stats.HighestDepth = math.max(stats.HighestDepth, stats.Depth)
+			end
 		end
 		EconomyService.Refresh(member)
 		BadgeService.Check(member)
@@ -445,6 +450,7 @@ local function bank(state: PlotState)
 	EnemyService.OnRoundEnd(state)
 	SpriteService.OnRoundEnd(state)
 	OfferService.CheckOffers(state.Player, nextDepth) -- the host picks offers for the party
+	TrialService.OnDepth(state.Player, nextDepth) -- may finish a trial and restore the real run
 	task.delay(Config.Balance.BankDelay, function()
 		if ownPlots[state.Player] == state then
 			beginRound(state)

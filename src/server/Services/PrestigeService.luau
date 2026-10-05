@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local OfflineMath = require(Shared.OfflineMath)
+local TrialMath = require(Shared.TrialMath)
 local PrestigeMath = require(Shared.PrestigeMath)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -69,9 +70,19 @@ EconomyService.RegisterMultProvider(function(_, data)
 	return { Prestige = BigNum.mul(fx.GiftMult, PrestigeMath.EmberMult(embers)) }
 end)
 
+-- Prestige layers are locked while a trial runs (the trial is a sandbox; finish or abandon it first).
+local function inTrial(player: Player): boolean
+	local profile = DataService.GetProfile(player)
+	if profile and TrialMath.IsActive(profile.Data) then
+		StateSync:FireClient(player, "Toast", "Finish or abandon your trial first")
+		return true
+	end
+	return false
+end
+
 function PrestigeService.DoIgnite(player: Player): boolean
 	local profile = DataService.GetProfile(player)
-	if not profile then
+	if not profile or inTrial(player) then
 		return false
 	end
 	local data = profile.Data
@@ -94,7 +105,7 @@ end
 -- Ascend: reset for Void Shards. Needs at least one Shard from the best Gifts total since the last Ascend.
 function PrestigeService.DoAscend(player: Player): boolean
 	local profile = DataService.GetProfile(player)
-	if not profile then
+	if not profile or inTrial(player) then
 		return false
 	end
 	local data = profile.Data
@@ -118,7 +129,7 @@ end
 -- Rupture: reset the whole Ascend layer for Null, which raises Shard gain to a power forever.
 function PrestigeService.DoRupture(player: Player): boolean
 	local profile = DataService.GetProfile(player)
-	if not profile then
+	if not profile or inTrial(player) then
 		return false
 	end
 	local data = profile.Data

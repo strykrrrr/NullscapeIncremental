@@ -398,6 +398,27 @@ Config.Passes = {
 	ExtraOffline = { Id = 0 },
 }
 
+-- Trials (unlocked by the Void Shard node "Trialbound"): a fixed set of curses, reach the target Depth, earn a permanent
+-- reward. A Trial is a sandbox run: your real progress is snapshotted and restored whether you win or abandon.
+-- Ten at launch of the layer; reward kinds from the design doc: +1 item stack cap, an extra curse option, gift gain ^1.02.
+-- Curse sets and targets are this game's own tuning.
+Config.Trials = {
+	{ Id = "Trial1", Name = "First Shadow", Curses = { "HeavyAir" }, Target = 8, Reward = { Kind = "ItemCap", Value = 1 } },
+	{ Id = "Trial2", Name = "Brittle Hands", Curses = { "ShatteredWrapping", "LiarsCounter" }, Target = 10, Reward = { Kind = "CurseOption", Value = 1 } },
+	{ Id = "Trial3", Name = "Quick Rot", Curses = { "QuickRot", "HeavyAir" }, Target = 12, Reward = { Kind = "GiftPow", Value = 1.02 } },
+	{ Id = "Trial4", Name = "Minefield", Curses = { "Minefield" }, Target = 14, Reward = { Kind = "ItemCap", Value = 1 } },
+	{ Id = "Trial5", Name = "False Hope", Curses = { "FalseBeacons", "Encore" }, Target = 16, Reward = { Kind = "GiftPow", Value = 1.02 } },
+	{ Id = "Trial6", Name = "Hungry Dark", Curses = { "HungryVoid", "ShatteredWrapping" }, Target = 18, Reward = { Kind = "CurseOption", Value = 1 } },
+	{ Id = "Trial7", Name = "Glass Walk", Curses = { "GlassSoul" }, Target = 20, Reward = { Kind = "GiftPow", Value = 1.02 } },
+	{ Id = "Trial8", Name = "Ground Gives Way", Curses = { "CrumblingGround", "HeavyAir" }, Target = 24, Reward = { Kind = "ItemCap", Value = 1 } },
+	{ Id = "Trial9", Name = "Starved", Curses = { "StarvedVoid", "Minefield", "HungryVoid" }, Target = 28, Reward = { Kind = "GiftPow", Value = 1.02 } },
+	{ Id = "Trial10", Name = "The Whole Nightmare", Curses = { "GlassSoul", "CrumblingGround", "Minefield", "FalseBeacons" }, Target = 32, Reward = { Kind = "GiftPow", Value = 1.03 } },
+}
+Config.TrialsById = {} :: { [string]: any }
+for _, trial in Config.Trials do
+	Config.TrialsById[trial.Id] = trial
+end
+
 Config.Party = {
 	MaxMembers = 4,
 	BonusPerExtra = 0.25, -- x1.25 for 2, x1.75 for 4 (1 + 0.25 per extra member)
@@ -465,6 +486,7 @@ function Config.NewData()
 		Curses = { Active = {}, NextOfferDepth = 5, NextGreaterDepth = 25, LastAltar = "" },
 		Badges = {},
 		Tutorial = {}, -- [stepId] = true once shown/completed
+		Trials = { Done = {}, Active = nil }, -- Done[trialId] = true; Active = { Id, Snapshot } while a Trial is running
 		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
 		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced", AutoIgniteAt = 0 },
 		OfflinePending = "0;0", -- unclaimed offline Gifts

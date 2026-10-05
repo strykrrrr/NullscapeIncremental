@@ -174,6 +174,7 @@ local function snapshot(profile: Profile)
 		Curses = deepCopy(data.Curses),
 		Enemies = deepCopy(data.Enemies),
 		Trees = deepCopy(data.Trees),
+		Trials = { Done = deepCopy(data.Trials.Done), ActiveId = if data.Trials.Active then data.Trials.Active.Id else nil },
 		Tutorial = deepCopy(data.Tutorial),
 		OfflinePending = data.OfflinePending,
 		OfflineSeconds = data.OfflineSeconds,

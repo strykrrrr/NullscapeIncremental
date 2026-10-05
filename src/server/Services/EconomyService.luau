@@ -12,6 +12,7 @@ local ClassMath = require(Shared.ClassMath)
 local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 local ItemMath = require(Shared.ItemMath)
+local TrialMath = require(Shared.TrialMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local DataService = require(script.Parent.DataService)
 local AnalyticsLog = require(script.Parent.AnalyticsLog)
@@ -229,10 +230,11 @@ end
 -- Buys item stacks with Gold. Items unlock by highest Depth; Exile may only buy speed items.
 function EconomyService.PurchaseItem(player: Player, itemId: string, amount: number | string): number
 	local profile = DataService.GetProfile(player)
-	local def = Config.ItemsById[itemId]
-	if not profile or not def then
+	local baseDef = Config.ItemsById[itemId]
+	if not profile or not baseDef then
 		return 0
 	end
+	local def = TrialMath.ItemDef(baseDef, TrialMath.Effects(profile.Data.Trials.Done)) -- trial rewards raise stack caps
 	if not ItemMath.IsUnlocked(def, profile.Data.Stats.HighestDepth) then
 		return 0
 	end

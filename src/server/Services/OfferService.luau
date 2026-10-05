@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CurseMath = require(Shared.CurseMath)
 local OfferLogic = require(Shared.OfferLogic)
+local TrialMath = require(Shared.TrialMath)
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
@@ -56,13 +57,16 @@ function OfferService.CheckOffers(player: Player, depth: number)
 		return
 	end
 	local data = profile.Data
+	if TrialMath.IsActive(data) then
+		return -- trials run under fixed curses: no offers inside one
+	end
 	queued[player] = queued[player] or {}
 	local seed = depth * 1009 + player.UserId % 9973
 	local enemy = OfferLogic.EnemyOffer(data.Enemies, depth, seed)
 	if enemy then
 		table.insert(queued[player], enemy)
 	end
-	local curse = OfferLogic.CurseOffer(data.Curses, depth, seed + 1)
+	local curse = OfferLogic.CurseOffer(data.Curses, depth, seed + 1, 3 + TrialMath.Effects(data.Trials.Done).CurseOptions)
 	if curse then
 		table.insert(queued[player], curse)
 	end
