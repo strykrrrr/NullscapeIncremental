@@ -1,6 +1,6 @@
 # Architecture
 
-**Updated:** 2026-10-05, branch `refactor/split-oversized` (TileGen, MenuController and PlotService split by responsibility; no module over 600 lines).
+**Updated:** 2026-10-05, on `main` after commit `dd57ed9` (TileGen, MenuController and PlotService split by responsibility; no module over 600 lines).
 
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
