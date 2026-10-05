@@ -101,6 +101,8 @@ Services never require `PlotService`; it injects handlers into them (`SetHitHand
 | `PoseController` | Drives R15 joints from `PoseMath`; disables Roblox animations. |
 | `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). |
 | `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |
+| `MenuTabs/*Tab` (`Items`, `Classes`, `Hazards`, `Embers`, `Shards`, `Trials`, `Daily`, `Party`, `Settings`) | One menu tab each: `Render(content, rerender)` draws it; buttons fire validated remotes. Required only by `MenuController`, the shell (panel, tab bar, open/close, re-render on state change). |
+| `MenuTabs/MenuWidgets` | Label and button builders and the number format shared by the menu shell and tabs. No state. |
 | `FeedbackController` | Juice: gift bob and prism cycle, pickup pops, tile warnings, death screen, surge meter. |
 | `EnemySprites`, `SpriteSheet` | Billboard sprite enemies: in-engine placeholder sheets from `SpriteShapes`, flipbook at 8-12 fps, telegraph glow and cue. |
 | `EnvironmentController` | Depth-band fog and void tint. |
@@ -145,7 +147,6 @@ module may only shrink. Modules over 400 lines:
 | `server/Services/PlotService` | 1510 | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
 | `shared/TileGen` | 561 | Split done: geometry and reachability moved to `TileGeometry`; what is left is one job (layout generation). | Watch only. |
 | `shared/Config` | 598 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
-| `client/MenuController` | 677 | Every menu tab built in one file. | One module per tab (`UpgradesTab`, `ItemsTab`, `ClassesTab`, `EmbersTab`, `ShardsTab`, `TrialsTab`) + a small shell for open/close and tab switching. |
 | `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
 ## Known structure issues (for the next structure audit)
