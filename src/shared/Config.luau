@@ -319,6 +319,7 @@ function Config.NewData()
 		Enemies = { Active = {}, NextOfferDepth = 4 },
 		Curses = { Active = {}, NextOfferDepth = 5 },
 		Badges = {},
+		Tutorial = {}, -- [stepId] = true once shown/completed
 		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
 		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced" },
 		OfflinePending = "0;0", -- unclaimed offline Gifts

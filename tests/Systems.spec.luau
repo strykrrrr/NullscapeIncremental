@@ -4,6 +4,7 @@ local Config = require("../shared/Config")
 local EventMath = require("../shared/EventMath")
 local GiftMath = require("../shared/GiftMath")
 local PartyMath = require("../shared/PartyMath")
+local TutorialSteps = require("../shared/TutorialSteps")
 
 return function(test, expect)
 	test("rare golden chance: 0.5% base, Golden Touch and Ignites raise it", function()
@@ -87,5 +88,41 @@ return function(test, expect)
 		expect(PartyMath.GuestGainsDepth(50, 41) and not PartyMath.GuestGainsDepth(50, 39))
 		expect(PartyMath.CanRevive(8) and not PartyMath.CanRevive(8.5))
 		expect(PartyMath.CanJoin(3) and not PartyMath.CanJoin(4))
+	end)
+
+	local function state(overrides)
+		local s = {
+			Gifts = BigNum.Zero,
+			TotalGifts = BigNum.Zero,
+			GiftUpgrades = {},
+			Round = { Phase = "Gathering" },
+			Enemies = { Active = {} },
+			Curses = { Active = {} },
+			Highest = 1,
+			Trees = { Embers = {} },
+		}
+		for k, v in overrides or {} do s[k] = v end
+		return s
+	end
+	test("tutorial starts by pointing at gifts, then waits for affordability", function()
+		local p = TutorialSteps.Next(state(), {})
+		expect(p and p.Id == "Collect" and p.Arrow and p.Text)
+		local done = TutorialSteps.Next(state({ TotalGifts = BigNum.new(1) }), {})
+		expect(done and done.Complete and done.Id == "Collect")
+		-- Collect done: next step waits until the first upgrade is affordable.
+		expect(TutorialSteps.Next(state({ TotalGifts = BigNum.new(1) }), { Collect = true }) == nil)
+		local up = TutorialSteps.Next(state({ TotalGifts = BigNum.new(5), Gifts = BigNum.new(10) }), { Collect = true })
+		expect(up and up.Id == "Upgrade" and not up.Complete)
+	end)
+	test("beacon step and one-time tips", function()
+		local done = { Collect = true, Upgrade = true }
+		local beacon = TutorialSteps.Next(state({ Round = { Phase = "BeaconLit" } }), done)
+		expect(beacon and beacon.Id == "Beacon")
+		done.Beacon = true
+		expect(TutorialSteps.Next(state(), done) == nil)
+		local tip = TutorialSteps.Next(state({ Enemies = { Active = { "Wisp" } } }), done)
+		expect(tip and tip.IsTip and tip.Id == "TipEnemy")
+		done.TipEnemy = true
+		expect(TutorialSteps.Next(state({ Enemies = { Active = { "Wisp" } } }), done) == nil)
 	end)
 end

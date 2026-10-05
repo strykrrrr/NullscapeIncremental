@@ -21,6 +21,7 @@ local ClientState = {
 	Offline = nil :: { Amount: any, Seconds: number }?,
 	Event = nil :: { [string]: any }?, -- server-wide: { RushLeft, NextRush, GoalsDone, GoalProgress, GoalTarget, BoostLeft }
 	Daily = nil :: { [string]: any }?, -- { NextDay, Streak, Quests }
+	Tutorial = {} :: { [string]: boolean },
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -72,6 +73,7 @@ function handlers.Snapshot(state)
 	ClientState.Curses = state.Curses or ClientState.Curses
 	ClientState.Enemies = state.Enemies or ClientState.Enemies
 	ClientState.Trees = state.Trees or ClientState.Trees
+	ClientState.Tutorial = state.Tutorial or {}
 	ClientState.TotalGifts = BigNum.fromString((state.Stats and state.Stats.TotalGifts) or "0;0")
 	if state.OfflinePending and BigNum.sign(BigNum.fromString(state.OfflinePending)) > 0 then
 		ClientState.Offline = { Amount = BigNum.fromString(state.OfflinePending), Seconds = state.OfflineSeconds or 0 }

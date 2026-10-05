@@ -6,7 +6,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local DataService = require(script.Parent.DataService)
 
-local SetSetting = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SetSetting") :: RemoteEvent
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local SetSetting = Remotes:WaitForChild("SetSetting") :: RemoteEvent
+local TutorialDone = Remotes:WaitForChild("TutorialDone") :: RemoteEvent
+local AnalyticsLog = require(script.Parent.AnalyticsLog)
+
+-- Tutorial ids the client may mark done (steps in order, then one-time tips).
+local TUTORIAL_IDS = { Collect = 1, Upgrade = 2, Beacon = 3 }
+for _, tip in require(Shared.TutorialSteps).Tips do
+	TUTORIAL_IDS[tip.Id] = 100
+end
 
 local SettingsService = {}
 
@@ -37,7 +46,7 @@ function SettingsService.Set(player: Player, key: any, value: any): boolean
 		return false
 	end
 	profile.Data.Settings[key] = value
-	ReplicatedStorage.Remotes.StateSync:FireClient(player, "Setting", key, value)
+	Remotes.StateSync:FireClient(player, "Setting", key, value)
 	return true
 end
 
@@ -50,6 +59,15 @@ function SettingsService.Start()
 	started = true
 	SetSetting.OnServerEvent:Connect(function(player, key, value)
 		SettingsService.Set(player, key, value)
+	end)
+	TutorialDone.OnServerEvent:Connect(function(player, id)
+		local profile = DataService.GetProfile(player)
+		if profile and type(id) == "string" and TUTORIAL_IDS[id] and not profile.Data.Tutorial[id] then
+			profile.Data.Tutorial[id] = true
+			if TUTORIAL_IDS[id] < 100 then
+				AnalyticsLog.TutorialStep(player, TUTORIAL_IDS[id], id)
+			end
+		end
 	end)
 end
 
