@@ -795,6 +795,60 @@ do
 	Mock.step(3)
 	assert(ClientState.Trials.ActiveId == nil and profile5.Data.Stats.Depth == realDepth and profile5.Data.GiftUpgrades.WrappingPaper == 12, "abandon did not restore progress")
 	assert(not profile5.Data.Trials.Done.Trial2, "an abandoned trial must not count")
+
+	-- Weekly Trial: no target, score = deepest Depth cleared, submitted to the leaderboard when it ends.
+	local tokensBefore = BigNum.fromString(profile5.Data.Currencies.Tokens)
+	Remotes:FindFirstChild("StartTrial"):FireServer("Weekly")
+	Mock.step(4)
+	assert(ClientState.Trials.ActiveId == "Weekly", "the weekly trial did not start")
+	assert(#ClientState.Curses.Active == 3, "the weekly trial should apply three curses")
+	local nextBuyW = 0
+	for step = 1, 4000 do
+		Mock.step(0.1)
+		local model = plotModel()
+		local r = root()
+		if model and r then
+			for _, child in model:GetChildren() do
+				if child:GetAttribute("GiftId") then
+					r.Position = child.Position
+					break
+				end
+			end
+			if ClientState.Round and ClientState.Round.Phase == "BeaconLit" then
+				local beacon = model:FindFirstChild("Beacon")
+				if beacon then
+					for _, prompt in beacon:GetChildren() do
+						if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.ActionText == "Bank" then
+							prompt.Triggered:Fire(player)
+						end
+					end
+				end
+			end
+		end
+		if Mock.Sched.time >= nextBuyW then
+			nextBuyW = Mock.Sched.time + 3
+			for _, id in { "WrappingPaper", "RibbonPress", "QuickSpawn" } do
+				Remotes:FindFirstChild("PurchaseUpgrade"):FireServer(id, "Max")
+			end
+		end
+		if (profile5.Data.Trials.Active.Best or 0) >= 2 then
+			break
+		end
+	end
+	local weeklyScore = profile5.Data.Trials.Active.Best
+	assert(weeklyScore >= 2, "the weekly run never cleared two rounds")
+	Remotes:FindFirstChild("AbandonTrial"):FireServer()
+	Mock.step(3)
+	assert(ClientState.Trials.ActiveId == nil and profile5.Data.Stats.Depth == realDepth, "ending the weekly run did not restore progress")
+	local gained = BigNum.toNumber(BigNum.fromString(profile5.Data.Currencies.Tokens)) - BigNum.toNumber(tokensBefore)
+	assert(gained >= weeklyScore * 2 - 0.5, string.format("expected %d Tokens, got %.0f", weeklyScore * 2, gained))
+	Remotes:FindFirstChild("RequestWeekly"):FireServer()
+	Mock.step(1)
+	local board = ClientState.Weekly and ClientState.Weekly.Board
+	assert(board and board[1] and board[1].Score == weeklyScore and board[1].Name == "Tester", "the weekly leaderboard does not show the score")
+	assert(ClientState.Weekly.Best == weeklyScore, "personal best not reported")
+	print(string.format("  weekly trial: cleared Depth %d, +%d Tokens, leaderboard shows %s", weeklyScore, weeklyScore * 2, board[1].Name))
+
 	-- Back to normal for anything after this.
 	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
 	Mock.step(4)

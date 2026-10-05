@@ -550,6 +550,43 @@ function DataStoreService:GetDataStore(name: string)
 end
 Mock.DataStores = DataStores
 
+local OrderedStores: { [string]: { [string]: number } } = {}
+function DataStoreService:GetOrderedDataStore(name: string)
+	OrderedStores[name] = OrderedStores[name] or {}
+	local data = OrderedStores[name]
+	return {
+		GetAsync = function(_, key: string)
+			return data[key]
+		end,
+		SetAsync = function(_, key: string, value: number)
+			data[key] = value
+		end,
+		GetSortedAsync = function(_, ascending: boolean, pageSize: number)
+			local rows = {}
+			for key, value in data do
+				table.insert(rows, { key = key, value = value })
+			end
+			table.sort(rows, function(a, b)
+				return if ascending then a.value < b.value else a.value > b.value
+			end)
+			local page = {}
+			for i = 1, math.min(pageSize, #rows) do
+				page[i] = rows[i]
+			end
+			return { GetCurrentPage = function() return page end }
+		end,
+	}
+end
+Mock.OrderedStores = OrderedStores
+function Players:GetNameFromUserIdAsync(id: number)
+	for _, p in self.list do
+		if p.UserId == id then
+			return p.Name
+		end
+	end
+	return "User" .. id
+end
+
 local HttpService = makeService("HttpService")
 local guid = 0
 function HttpService:GenerateGUID()

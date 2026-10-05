@@ -31,6 +31,7 @@ local ClientState = {
 	DeadUntil = 0, -- os.clock() until which the player is knocked out
 	DazeUntil = 0,
 	Trials = { Done = {}, ActiveId = nil } :: { [string]: any },
+	Weekly = nil :: { [string]: any }?, -- { Week, Name, Curses, Board = { { Name, Score } }, Best }
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -314,6 +315,13 @@ end
 function handlers.Collapse(info)
 	if type(info) == "table" then
 		collapseEvent:Fire(info)
+	end
+end
+
+function handlers.Weekly(info)
+	if type(info) == "table" then
+		ClientState.Weekly = info
+		classEvent:Fire(ClientState.Classes)
 	end
 end
 

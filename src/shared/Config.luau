@@ -414,6 +414,14 @@ Config.Trials = {
 	{ Id = "Trial9", Name = "Starved", Curses = { "StarvedVoid", "Minefield", "HungryVoid" }, Target = 28, Reward = { Kind = "GiftPow", Value = 1.02 } },
 	{ Id = "Trial10", Name = "The Whole Nightmare", Curses = { "GlassSoul", "CrumblingGround", "Minefield", "FalseBeacons" }, Target = 32, Reward = { Kind = "GiftPow", Value = 1.03 } },
 }
+-- Weekly Trial: a rotating curse set (the same for everyone that week), no target: see how deep you can go. Your score is
+-- the deepest Depth you clear; the best scores go on a server-wide weekly leaderboard.
+Config.WeeklyTrial = {
+	SecondsPerWeek = 604800,
+	CurseCount = 3,
+	TokensPerDepth = 2, -- Tokens for each Depth cleared when the run ends
+	BoardSize = 10,
+}
 Config.TrialsById = {} :: { [string]: any }
 for _, trial in Config.Trials do
 	Config.TrialsById[trial.Id] = trial
@@ -486,7 +494,7 @@ function Config.NewData()
 		Curses = { Active = {}, NextOfferDepth = 5, NextGreaterDepth = 25, LastAltar = "" },
 		Badges = {},
 		Tutorial = {}, -- [stepId] = true once shown/completed
-		Trials = { Done = {}, Active = nil }, -- Done[trialId] = true; Active = { Id, Snapshot } while a Trial is running
+		Trials = { Done = {}, Active = nil, WeeklyBest = { Week = 0, Score = 0 } }, -- Done[trialId] = true; Active = { Id, Snapshot } while a Trial is running
 		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
 		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced", AutoIgniteAt = 0 },
 		OfflinePending = "0;0", -- unclaimed offline Gifts

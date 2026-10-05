@@ -259,13 +259,36 @@ local function renderTrials()
 	text(content, string.format("Permanent: gift gain ^%.3f   +%d item stack   +%d curse option", fx.GiftPow, fx.ItemCap, fx.CurseOptions), 12, Palette.Subtext, UDim2.fromOffset(8, y), 390)
 	y += 22
 	if active then
-		local trial = TrialMath.Get(active)
-		text(content, "RUNNING: " .. trial.Name, 15, Palette.Gold, UDim2.fromOffset(8, y), 250)
+		local trial = if active == "Weekly" then { Name = "Weekly Trial (no target - go as deep as you can)" } else TrialMath.Get(active)
+		text(content, "RUNNING: " .. trial.Name, 15, Palette.Gold, UDim2.fromOffset(8, y), 290)
 		button(content, "Abandon", UDim2.fromOffset(300, y - 2), UDim2.fromOffset(80, 26), Palette.SignalRed, function()
 			Remotes.AbandonTrial:FireServer()
 		end)
 		y += 26
 		text(content, "Your real progress is saved and comes back when it ends.", 12, Palette.Subtext, UDim2.fromOffset(8, y), 390)
+		y += 24
+	end
+	-- Weekly Trial: a rotating curse set with a server-wide leaderboard.
+	local weekly = ClientState.Weekly
+	text(content, if weekly then weekly.Name else "Weekly Trial", 15, Palette.Gold, UDim2.fromOffset(8, y), 300)
+	if weekly then
+		local names = {}
+		for _, curse in weekly.Curses do
+			table.insert(names, Config.Curses[curse].Name)
+		end
+		text(content, table.concat(names, ", ") .. "   |   your best: Depth " .. weekly.Best, 11, Palette.Subtext, UDim2.fromOffset(8, y + 17), 390)
+		if unlocked and not active then
+			button(content, "Play", UDim2.fromOffset(320, y), UDim2.fromOffset(60, 26), Palette.Gold, function()
+				Remotes.StartTrial:FireServer("Weekly")
+			end)
+		end
+		y += 38
+		for i, row in weekly.Board do
+			text(content, string.format("%d. %s  -  Depth %d", i, row.Name, row.Score), 12, Palette.Text, UDim2.fromOffset(16, y), 360)
+			y += 16
+		end
+		y += 8
+	else
 		y += 24
 	end
 	for _, trial in Config.Trials do
@@ -441,6 +464,9 @@ function MenuController.Start()
 	for i, name in { "Items", "Classes", "Hazards", "Embers", "Shards", "Trials", "Daily", "Party", "Settings" } do
 		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 45, 8), UDim2.fromOffset(43, 28), Palette.VoidHaze, function()
 			tab = name
+			if name == "Trials" then
+				Remotes.RequestWeekly:FireServer() -- refresh the weekly curses and leaderboard
+			end
 			render()
 		end)
 	end

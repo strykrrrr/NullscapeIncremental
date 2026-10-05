@@ -129,4 +129,40 @@ return function(test, expect)
 			expect(#TrialMath.RewardText(t.Reward) > 5)
 		end
 	end)
+
+	test("weekly curses: three distinct normal curses, same for everyone, change by week", function()
+		local a, b = TrialMath.WeeklyCurses(2900), TrialMath.WeeklyCurses(2900)
+		expect(#a == 3 and table.concat(a, ",") == table.concat(b, ","))
+		expect(a[1] ~= a[2] and a[2] ~= a[3] and a[1] ~= a[3])
+		for _, c in a do expect(Config.Curses[c] and not Config.Curses[c].Greater) end
+		local different = false
+		for w = 2901, 2920 do
+			if table.concat(TrialMath.WeeklyCurses(w), ",") ~= table.concat(a, ",") then different = true end
+		end
+		expect(different, "the set should rotate")
+		expect(TrialMath.WeekNumber(604800 * 5 + 10) == 5)
+	end)
+
+	test("weekly run: score is the deepest cleared depth; restore keeps real progress; personal best", function()
+		local d = freshData()
+		TrialMath.StartWeekly(d, 2900)
+		expect(TrialMath.IsActive(d) and TrialMath.IsWeekly(d) and d.Stats.Depth == 1)
+		expect(#d.Curses.Active == 3)
+		TrialMath.RecordWeekly(d, 2) -- banked into 2 = cleared depth 1
+		TrialMath.RecordWeekly(d, 6)
+		TrialMath.RecordWeekly(d, 4) -- a lower one never lowers the score
+		local score, week, improved = TrialMath.FinishWeekly(d)
+		expect(score == 5 and week == 2900 and improved)
+		expect(d.Stats.Depth == 55 and d.GiftUpgrades.WrappingPaper == 40 and not TrialMath.IsActive(d))
+		expect(d.Trials.WeeklyBest.Score == 5 and d.Trials.WeeklyBest.Week == 2900)
+		TrialMath.StartWeekly(d, 2900)
+		TrialMath.RecordWeekly(d, 3)
+		local s2, _, again = TrialMath.FinishWeekly(d)
+		expect(s2 == 2 and not again, "a worse run is not a new best")
+		TrialMath.StartWeekly(d, 2901)
+		TrialMath.RecordWeekly(d, 3)
+		local _, _, newWeek = TrialMath.FinishWeekly(d)
+		expect(newWeek, "a new week resets the personal best")
+		expect(TrialMath.WeeklyTokens(5) == 10)
+	end)
 end

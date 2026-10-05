@@ -22,6 +22,72 @@ local function deepCopy(value)
 	return copy
 end
 
+-- ===== Weekly Trial =====
+
+function TrialMath.WeekNumber(now: number): number
+	return now // Config.WeeklyTrial.SecondsPerWeek
+end
+
+-- The week's curse set: CurseCount distinct normal curses chosen by a seeded shuffle, the same for every player.
+function TrialMath.WeeklyCurses(week: number): { string }
+	local pool = table.clone(Config.CurseOrder)
+	local state = (week * 2654435761 + 12345) % 4294967296
+	local function nextInt(n: number): number
+		state = (state * 1664525 + 1013904223) % 4294967296
+		return state % n + 1
+	end
+	local out = {}
+	for _ = 1, math.min(Config.WeeklyTrial.CurseCount, #pool) do
+		table.insert(out, table.remove(pool, nextInt(#pool)))
+	end
+	return out
+end
+
+function TrialMath.WeeklyName(week: number): string
+	return "Weekly Trial #" .. week
+end
+
+function TrialMath.IsWeekly(data): boolean
+	return data.Trials ~= nil and data.Trials.Active ~= nil and data.Trials.Active.Id == "Weekly"
+end
+
+function TrialMath.StartWeekly(data, week: number)
+	data.Trials.Active = { Id = "Weekly", Week = week, Best = 0, Snapshot = TrialMath.Snapshot(data) }
+	data.Currencies.Gifts = "0;0"
+	data.Currencies.Gold = "0;0"
+	data.GiftUpgrades = {}
+	data.Items = {}
+	data.Curses = { Active = TrialMath.WeeklyCurses(week), NextOfferDepth = NO_OFFERS, NextGreaterDepth = NO_OFFERS, LastAltar = "" }
+	data.Enemies = { Active = {}, NextOfferDepth = NO_OFFERS }
+	data.Stats.Depth = 1
+	data.Stats.WardenFails = 0
+end
+
+-- You banked into `depth`: the score is the deepest Depth you have cleared.
+function TrialMath.RecordWeekly(data, depth: number)
+	local active = data.Trials.Active
+	if active and active.Id == "Weekly" then
+		active.Best = math.max(active.Best or 0, depth - 1)
+	end
+end
+
+-- Ends a weekly run: restores progress and returns (score, week, newPersonalBest).
+function TrialMath.FinishWeekly(data): (number, number, boolean)
+	local active = data.Trials.Active
+	local score, week = active.Best or 0, active.Week
+	TrialMath.Restore(data, active.Snapshot)
+	local best = data.Trials.WeeklyBest
+	local improved = score > 0 and (best.Week ~= week or score > best.Score)
+	if improved then
+		data.Trials.WeeklyBest = { Week = week, Score = score }
+	end
+	return score, week, improved
+end
+
+function TrialMath.WeeklyTokens(score: number): number
+	return score * Config.WeeklyTrial.TokensPerDepth
+end
+
 function TrialMath.IsActive(data): boolean
 	return data.Trials ~= nil and data.Trials.Active ~= nil
 end
