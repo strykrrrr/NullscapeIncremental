@@ -69,4 +69,12 @@ return function(test, expect)
 		expect(math.abs(TileGen.TypeWeights(60).Plain - Config.TileGen.PlainShareFloor) < 1e-9)
 		expect(TileGen.TypeWeights(15, 0.1).Plain < TileGen.TypeWeights(15).Plain) -- Better Odds
 	end)
+
+	test("spawn and beacon tiles are always plain", function()
+		for seed = 1, 200 do
+			local p = TileGen.Generate(seed, 5, 30) -- deep enough that every tile type is in play
+			expect(p.Tiles[p.Spawn.X][p.Spawn.Z].Type == "Plain", "spawn tile was " .. p.Tiles[p.Spawn.X][p.Spawn.Z].Type)
+			expect(p.Tiles[p.Beacon.X][p.Beacon.Z].Type == "Plain")
+		end
+	end)
 end

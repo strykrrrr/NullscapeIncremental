@@ -86,16 +86,25 @@ Config.Surge = {
 	Seconds = 1.6,
 }
 
--- Slide (hold Shift / C / B): an active carve, not the default. Needs speed to start; keeps your momentum with
--- almost no friction but steers lazily; fills Momentum twice as fast and scoops gifts from a wider reach.
+-- Slide (hold Shift / C / B): the speed tool. Hit it while running near full speed and you burst to 1.3x top speed, then
+-- carve (steer by turning your heading, not by braking) while the speed bleeds off slowly. Gifts grabbed mid-slide add
+-- speed back, jumping out of a slide launches you higher and keeps the speed, and it fills Momentum 2.5x faster. The
+-- price: you cannot stop or turn sharply, the speed fades, and there is a short cooldown before the next one.
 Config.Slide = {
-	MinSpeed = 12, -- to start
-	EndSpeed = 5, -- below this the slide ends on its own
-	Friction = 0.12, -- friction multiplier while sliding
-	Steer = 0.3, -- acceleration multiplier while sliding (lazy steering)
-	Boost = 3, -- studs/s kick when a slide starts
-	MomentumMult = 2,
-	CollectBonus = 3, -- studs of extra collect radius
+	StartFraction = 0.7, -- you must already be moving at this share of top speed to start
+	EndSpeed = 8, -- the slide ends when it decays below this
+	BoostMult = 1.3, -- on start your speed jumps to at least this x top speed
+	Boost = 4, -- ...or +4 studs/s, whichever is higher
+	Decay = 3.5, -- studs/s lost per second while sliding
+	TurnRate = 2.4, -- radians/s you can swing your heading (carving)
+	BrakeDecay = 14, -- extra loss while steering hard against your heading
+	PickupBoost = 2.5, -- studs/s gained for each gift collected mid-slide
+	CapMult = 1.6, -- slide speed never exceeds this x top speed
+	Cooldown = 1.0, -- seconds before you can slide again
+	JumpBoost = 1.2, -- jumping out of a slide is this much higher
+	MomentumMult = 2.5, -- Momentum fill while sliding
+	CollectBonus = 4, -- studs of extra collect reach while sliding
+	StandHeight = 2.2, -- crouched root height (normal is 3)
 }
 
 -- Death: enemy KOs and falls cost TIME. You are out for a lockout that grows with deaths in a row, lose a slice of the

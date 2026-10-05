@@ -14,6 +14,7 @@ local SurgeMath = require(Shared.SurgeMath)
 local VisualStyle = require(Shared.VisualStyle)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
+local MovementController = require(script.Parent.MovementController)
 
 local Palette = VisualStyle.Palette
 local FeedbackController = {}
@@ -106,6 +107,31 @@ local function onPickup(info)
 	end
 end
 
+-- ===== Slide dust: a spray of grit behind you, brighter the faster you go =====
+
+local function slideDust(position: Vector3, direction: Vector3, speed: number)
+	if reduced() then
+		return
+	end
+	local back = if direction.Magnitude > 0.1 then -direction.Unit else Vector3.new(0, 0, 1)
+	for i = 1, 2 do
+		local part = Instance.new("Part")
+		part.Name = "SlideDust"
+		part.Shape = Enum.PartType.Ball
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		local size = 0.5 + math.random() * 0.5
+		part.Size = Vector3.new(size, size, size)
+		part.Color = if speed > 28 then Palette.Amber else Palette.Ice
+		part.Material = VisualStyle.Materials.Emissive
+		local side = Vector3.new(-back.Z, 0, back.X) * ((math.random() - 0.5) * 1.6)
+		part.Position = position + back * (0.8 * i) + side
+		part.Parent = Workspace
+		table.insert(anims, { Kind = "dust", Part = part, Age = 0, Life = 0.35, From = part.Position })
+	end
+end
+
 -- ===== Gifts: gentle bob and spin so they read as pickups =====
 
 local function animateGifts(dt: number)
@@ -151,6 +177,9 @@ local function stepAnims(dt: number)
 				a.Label.TextTransparency = f * f
 				a.Label.TextStrokeTransparency = 0.4 + 0.6 * f
 			end
+		elseif a.Kind == "dust" and a.From then
+			a.Part.Position = a.From + Vector3.new(0, f * 1.4, 0)
+			a.Part.Transparency = f
 		elseif a.Kind == "spark" and root and a.From then
 			a.Part.Position = a.From:Lerp(root.Position, f)
 			a.Part.Transparency = f
@@ -311,6 +340,7 @@ function FeedbackController.Start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.Pickup:Connect(onPickup)
+	ClientState.SlideFx:Connect(slideDust)
 	ClientState.Died:Connect(function(info)
 		onDeath(info)
 		flashScreen(Palette.SignalRed)
@@ -329,6 +359,11 @@ function FeedbackController.Start()
 		dazeLabel.Visible = os.clock() < ClientState.DazeUntil and os.clock() >= ClientState.DeadUntil
 		local surge = SurgeMath.Current(ClientState.Surge, os.clock())
 		surgeFill.Size = UDim2.fromScale(math.clamp(surge / Config.Surge.Cap, 0, 1), 1)
+		local slideState, cooldown = MovementController.GetSlideStatus()
+		surgeLabel.Text = if slideState == "sliding" then "SLIDING - steer to carve, jump to hop, release to end"
+			elseif slideState == "cooldown" then string.format("slide ready in %.1fs", cooldown)
+			else "SURGE: chain gifts   |   run fast, then hold SHIFT / C / B to SLIDE"
+		surgeLabel.TextColor3 = if slideState == "sliding" then Palette.Amber elseif slideState == "ready" then Palette.Subtext else Palette.Subtext
 	end)
 
 	-- Knocked-out characters fade while they wait; they come back solid.

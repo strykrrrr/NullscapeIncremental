@@ -447,9 +447,21 @@ do
 	local ItemMath = sharedModule("ItemMath")
 	local humanoid = player.Character:FindFirstChild("Humanoid")
 	local function freshRound()
+		for _ = 1, 30 do -- a fall earlier in the test may have left us knocked out: wait it out
+			if ClientState.DeadUntil <= Mock.Sched.time then
+				break
+			end
+			Mock.step(0.5)
+		end
 		Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
 		step(0.5)
 		step(3.5)
+		-- Movement is measured on plain floor: bounce pads launch you, ice changes your speed, brittle tiles drop.
+		for _, tilePart in plotModel():GetChildren() do
+			if tilePart:GetAttribute("TileType") then
+				tilePart:SetAttribute("TileType", "Plain")
+			end
+		end
 	end
 	local function distanceMoved(seconds: number)
 		local start = root().Position
@@ -522,20 +534,123 @@ do
 	step(1)
 	assert(math.abs(root().Position.Y - y0) < 0.2, "did not land back on the floor")
 
-	-- Slide: carries you after you let go, where a normal stop does not.
+	-- Slide: the speed tool. Starting it from a run must be FASTER than running, and it must carry, steer and hop.
+	local function joint(name: string)
+		local lower = player.Character:FindFirstChild("LowerTorso")
+		return lower:FindFirstChild(name).Transform.Angles
+	end
+	local dustEvents = 0
+	ClientState.SlideFx:Connect(function() dustEvents += 1 end)
+
+	-- (a) distance over the same short window: running vs sliding from the same run-up.
 	freshRound()
-	humanoid.MoveDirection = safeDirection()
-	step(0.35)
-	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
-	step(0.06)
-	assert(slideEvents[#slideEvents] == true, "sliding was not reported to the server")
+	local dir = safeDirection()
+	humanoid.MoveDirection = dir
+	step(0.3)
+	local runDist = distanceMoved(0.5)
 	humanoid.MoveDirection = Vector3.zero
-	local slideCarry = distanceMoved(0.5)
+	freshRound()
+	humanoid.MoveDirection = dir
+	step(0.3)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.05)
+	assert(slideEvents[#slideEvents] == true, "sliding was not reported to the server")
+	local slideSpeedNow = distanceMoved(0.1) / 0.1
+	assert(slideSpeedNow > topSpeed() * 1.15, string.format("a slide should burst past top speed: %.1f vs top %.1f", slideSpeedNow, topSpeed()))
+	local slideDist = distanceMoved(0.4) + slideSpeedNow * 0.1
+	assert(slideDist > runDist * 1.1, string.format("slide should cover more ground than running: slide %.1f vs run %.1f", slideDist, runDist))
+	assert(dustEvents > 3, "a slide should kick up dust (" .. dustEvents .. " events)")
+	-- the body crouches and the pose shows it
+	local waist = joint("Waist")
+	assert(waist[1] > 0.3, "slide pose should lean back, waist x = " .. waist[1])
+	assert(joint("RightHip")[1] > 1.0 and joint("LeftKnee")[1] < -1.0, "slide pose should stretch one leg and tuck the other")
+	local crouchY = root().Position.Y
+	humanoid.MoveDirection = Vector3.zero
 	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
 	step(0.2)
 	assert(slideEvents[#slideEvents] == false, "ending the slide was not reported")
-	assert(slideCarry > 6, string.format("slide should carry you, only %.1f studs", slideCarry))
-	assert(slideCarry > stopDrift * 3, "slide should travel much further than a normal stop")
+	assert(root().Position.Y > crouchY + 0.4, "the body should stand back up after the slide")
+
+	-- (b) cooldown: an immediate re-slide is refused; after a second it works again.
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.3)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.1)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	step(0.1)
+	local before = #slideEvents
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.1)
+	assert(#slideEvents == before, "a second slide started inside the cooldown")
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	humanoid.MoveDirection = Vector3.zero
+	step(1.1) -- stand still through the cooldown (and so as not to run off the plot)
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.3)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.1)
+	assert(#slideEvents > before and slideEvents[#slideEvents] == true, "slide never came back after the cooldown")
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	humanoid.MoveDirection = Vector3.zero
+	step(0.3)
+
+	-- (c) coasting: letting go of the stick mid-slide keeps you moving (no sudden stop), unlike a normal run.
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.2)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.05)
+	humanoid.MoveDirection = Vector3.zero
+	local slideCarry = distanceMoved(0.35)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	assert(slideCarry > 7, string.format("slide should carry you after you let go, only %.1f studs", slideCarry))
+	assert(slideCarry > stopDrift * 4, "slide should travel far further than a normal stop")
+	step(0.4)
+
+	-- (d) slide-hop: jumping out of a slide goes higher than a normal jump and keeps the speed.
+	freshRound()
+	local y0 = root().Position.Y
+	Mock.UserInputService.JumpRequest:Fire()
+	local normalPeak = y0
+	for _ = 1, 30 do
+		step(0.03)
+		normalPeak = math.max(normalPeak, root().Position.Y)
+	end
+	normalPeak -= y0
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.25)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	step(0.1)
+	local startPos = root().Position
+	Mock.UserInputService.JumpRequest:Fire()
+	local peakY = y0
+	for _ = 1, 8 do
+		step(0.03)
+		peakY = math.max(peakY, root().Position.Y)
+	end
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	local airDist = distanceMoved(0.1) / 0.1
+	assert(peakY - y0 > normalPeak * 0.9, string.format("slide-hop %.1f vs normal jump %.1f", peakY - y0, normalPeak))
+	assert(airDist > topSpeed() * 1.05, string.format("speed should be carried through the hop, got %.1f", airDist))
+	humanoid.MoveDirection = Vector3.zero
+	step(1.5)
+
+	-- (e) animation: Roblox's default animation is silenced and the run pose actually moves the legs.
+	assert(player.Character:FindFirstChild("Animate").Disabled == true, "default Animate script is still running")
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	local maxHip = 0
+	for _ = 1, 20 do
+		step(0.03)
+		maxHip = math.max(maxHip, math.abs(joint("RightHip")[1]))
+	end
+	assert(maxHip > 0.25, "running should swing the legs, max hip angle " .. maxHip)
+	humanoid.MoveDirection = Vector3.zero
+	step(0.6)
+	assert(math.abs(joint("RightHip")[1]) < 0.15, "legs should settle when standing still")
 
 	-- Surge: chained pickups raise top speed, then it fades.
 	freshRound()
@@ -560,7 +675,7 @@ do
 	end
 	humanoid.MoveDirection = Vector3.zero
 	assert(lowest < groundY - 20, string.format("walked off the edge but never fell (lowest y %.1f)", lowest))
-	print(string.format("  movement: walk %.1f studs/s, snappy stop %.1f studs, slide carried %.1f studs, surge %.1f -> %.1f studs/s", walking, stopDrift, slideCarry, baseSpeed, surgedSpeed))
+	print(string.format("  movement: walk %.1f studs/s, stop %.1f studs | slide burst %.1f studs/s, %.1f vs run %.1f studs, coast %.1f | surge %.1f -> %.1f", walking, stopDrift, slideSpeedNow, slideDist, runDist, slideCarry, baseSpeed, surgedSpeed))
 end
 
 local errors = #Mock.Sched.errors

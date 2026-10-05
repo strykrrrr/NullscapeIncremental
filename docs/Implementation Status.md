@@ -15,6 +15,15 @@ visuals, so **real Studio playtests are still the source of truth**.
   triggers (bounce pads, brittle tiles, banking by touching the beacon, False Beacons) read the player's position instead
   of `Touched`. The server still samples positions to compute Momentum and check speed.
 - **Mobile / any screen:** every ScreenGui gets a viewport-driven `UIScale` and the device safe insets (`UIScaler`).
+- **Slide is the speed tool.** Start it while running near full speed: you burst to 1.3x top speed, then *carve*
+  (steering swings your heading instead of braking, so turns are free; pushing straight back brakes hard) while the speed
+  bleeds off at 3.5 studs/s^2 (a full slide lasts ~5 s). Gifts grabbed mid-slide add +2.5 studs/s, jumping out of a slide
+  is 20% higher and the speed is carried through the air (slide-hop), Momentum fills 2.5x, collect reach +4 studs.
+  Cost: you cannot stop or turn sharply, and there is a 1 s cooldown. Logic: `MovementMath.SlideStep/SlideBoost/SlideMove`;
+  tuning: `Config.Slide`.
+- **Procedural animation (`PoseMath`, `PoseController`).** Roblox's animations are off, so R15 joints are posed from how the
+  body moves: idle breathing, a run cycle whose stride and lean grow with speed, rising/falling poses, a unique slide pose
+  (leaned back, one leg out, one tucked, arms wide), a limp pose when knocked out. Slides also kick up dust and widen the FOV.
 - **Movement identity: Stride, Surge, Slide.** Default movement is snappy (full speed in ~0.15 s, stop in ~0.12 s) instead
   of always-icy. Speed is *earned*: every gift gives a **Surge** (+5 studs/s, stacking to +16, fading in 1.6 s), so routes
   that chain pickups stay fast; **Slide** (hold Shift / C / B) is an active carve that keeps speed, steers lazily, scoops

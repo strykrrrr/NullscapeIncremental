@@ -90,6 +90,7 @@ type Runtime = {
 	RadiusUntil: number,
 	GhostUntil: number, -- Phantom ghost form: collect radius widens to the tether
 	Surge: SurgeMath.State, -- gift pickups kick your top speed up (see SurgeMath)
+	SlideGraceUntil: number, -- speed above top speed is still legitimate for a couple of seconds after a slide
 	Sliding: boolean, -- client-reported; only grants Momentum gain and collect reach, both bounded
 	DeathStreak: number, -- deaths in a row; lengthens the respawn lockout
 	LastDeathAt: number,
@@ -121,6 +122,7 @@ local function rt(player: Player): Runtime
 			GhostUntil = 0,
 			Surge = SurgeMath.new(),
 			Sliding = false,
+			SlideGraceUntil = 0,
 			DeathStreak = 0,
 			LastDeathAt = -math.huge,
 			DeadUntil = 0,
@@ -1318,7 +1320,8 @@ function PlotService.SampleMeters(player: Player, dt: number)
 		-- slide's kick. Anything beyond SpeedCheat x this is flagged and costs their Momentum.
 		local profile = DataService.GetProfile(player)
 		local gear = if profile then ItemMath.SpeedMult(profile.Data.Items) * (Config.Classes[profile.Data.Classes.Equipped].Passive.SpeedMult or 1) else 1
-		local possibleMax = (m.MaxSpeed * gear * m.IceSpeed + SurgeMath.Current(r.Surge, os.clock()) + Config.Slide.Boost)
+		local slideAllowed = r.Sliding or os.clock() < r.SlideGraceUntil -- a slide (and a slide-hop) can exceed top speed
+		local possibleMax = (m.MaxSpeed * gear * m.IceSpeed + SurgeMath.Current(r.Surge, os.clock())) * (if slideAllowed then Config.Slide.CapMult else 1)
 		if not Momentum.CheckSpeed(r.Meters, speed, possibleMax * (r.SpeedAllowance or 1)) then
 			Momentum.Update(r.Meters, dt, speed, m.MaxSpeed, if r.Sliding then Config.Slide.MomentumMult else 1)
 		end
@@ -1390,7 +1393,12 @@ function PlotService.Start()
 	CollectGift.OnServerEvent:Connect(collect)
 	SlideState.OnServerEvent:Connect(function(player, on)
 		-- Only a flag: it widens collect reach and speeds Momentum, both bounded; speed itself is still sampled.
-		rt(player).Sliding = on == true and not rt(player).Falling
+		local r = rt(player)
+		local was = r.Sliding
+		r.Sliding = on == true and not r.Falling
+		if was and not r.Sliding then
+			r.SlideGraceUntil = os.clock() + 3 -- carried speed from a slide-hop
+		end
 	end)
 	-- Reserved for UI buttons; prompts already drive these actions in world.
 	RoundAction.OnServerEvent:Connect(function(player, action)

@@ -65,6 +65,11 @@ local summaryEvent = Instance.new("BindableEvent")
 ClientState.RoundSummary = summaryEvent.Event -- ({ Depth, Gifts, Gold, Seconds, Collapsed, Perfect, Deaths })
 local collapseEvent = Instance.new("BindableEvent")
 ClientState.CollapseStarted = collapseEvent.Event -- ({ Seconds, Golden })
+local slideFxEvent = Instance.new("BindableEvent")
+ClientState.SlideFx = slideFxEvent.Event -- (position: Vector3, direction: Vector3, speed: number)
+function ClientState.EmitSlideFx(position, direction, speed)
+	slideFxEvent:Fire(position, direction, speed)
+end
 local offlineEvent = Instance.new("BindableEvent")
 ClientState.OfflineChanged = offlineEvent.Event
 local classEvent = Instance.new("BindableEvent")

@@ -112,6 +112,9 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	end
 	tiles[beacon.X][beacon.Z].Void = false
 	tiles[beacon.X][beacon.Z].Type = "Plain"
+	-- The spawn tile is always plain too: a bounce pad or brittle tile under your feet at the start of a round is just
+	-- unfair (you would be launched or start falling the moment you land).
+	tiles[spawn.X][spawn.Z].Type = "Plain"
 
 	-- Never two void tiles next to the beacon.
 	local voidNext = {}

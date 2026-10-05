@@ -1,6 +1,6 @@
 -- MovementMath: the momentum-based movement step, with no Roblox dependencies so it can be tested.
--- Velocity is a horizontal (x, z) pair. The client runs this every frame and applies the result to a
--- Humanoid (see MovementController); the server never trusts it (it samples positions instead).
+-- Velocity is a horizontal (x, z) pair. The client runs this every frame and feeds the result to
+-- CharacterController (see MovementController); the server never trusts it (it samples positions instead).
 
 local Config = require(script.Parent.Config)
 
@@ -20,7 +20,7 @@ local function length(x: number, z: number): number
 end
 
 -- Parameters for the surface under the player. `tileType` may be nil (air or unknown).
--- `surge` adds studs/s of top speed (gifts, see SurgeMath); `sliding` swaps in the slide's friction and lazy steering.
+-- `surge` adds studs/s of top speed (gifts, see SurgeMath). `sliding` is kept for callers; sliding has its own mover.
 function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: boolean, speedMult: number?, sliding: boolean?, surge: number?): Params
 	local m = Config.Movement
 	local st = Config.Stances[stance or "Balanced"] or Config.Stances.Balanced
@@ -32,10 +32,6 @@ function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: bo
 		maxSpeed *= m.IceSpeed
 	end
 	maxSpeed += surge or 0
-	if sliding then
-		friction *= Config.Slide.Friction
-		accel *= Config.Slide.Steer
-	end
 	return {
 		MaxSpeed = maxSpeed,
 		Accel = accel,
@@ -46,9 +42,9 @@ function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: bo
 	}
 end
 
--- Slide state machine: you must be grounded and moving fast enough to start, and you drop out when you let go,
--- slow down or leave the ground. Returns (sliding, justStarted).
-function MovementMath.SlideStep(sliding: boolean, wantSlide: boolean, speed: number, grounded: boolean): (boolean, boolean)
+-- Slide state machine. You start a slide while grounded, off cooldown, already moving at StartFraction of top speed.
+-- It ends when you let go, leave the ground, or the speed decays below EndSpeed. Returns (sliding, justStarted).
+function MovementMath.SlideStep(sliding: boolean, wantSlide: boolean, speed: number, grounded: boolean, ready: boolean?, top: number?): (boolean, boolean)
 	local slide = Config.Slide
 	if sliding then
 		if not wantSlide or not grounded or speed < slide.EndSpeed then
@@ -56,10 +52,66 @@ function MovementMath.SlideStep(sliding: boolean, wantSlide: boolean, speed: num
 		end
 		return true, false
 	end
-	if wantSlide and grounded and speed >= slide.MinSpeed then
+	local needed = math.max(slide.EndSpeed + 1, slide.StartFraction * (top or Config.Movement.MaxSpeed))
+	if wantSlide and grounded and ready ~= false and speed >= needed then
 		return true, true
 	end
 	return false, false
+end
+
+local function rotateToward(vx: number, vz: number, speed: number, dirX: number, dirZ: number, maxTurn: number): (number, number, number)
+	-- Turns the heading of (vx, vz) toward the direction (dirX, dirZ) by at most maxTurn radians. Returns the new
+	-- velocity and the absolute angle between the old heading and the wanted one.
+	local heading = math.atan2(vz, vx)
+	local wanted = math.atan2(dirZ, dirX)
+	local diff = (wanted - heading + math.pi) % (2 * math.pi) - math.pi
+	local turn = math.clamp(diff, -maxTurn, maxTurn)
+	local newHeading = heading + turn
+	return math.cos(newHeading) * speed, math.sin(newHeading) * speed, math.abs(diff)
+end
+
+-- The burst when a slide begins: speed jumps to at least BoostMult x top speed (or +Boost), same heading.
+function MovementMath.SlideBoost(vx: number, vz: number, top: number): (number, number)
+	local speed = length(vx, vz)
+	if speed < 1e-3 then
+		return vx, vz
+	end
+	local slide = Config.Slide
+	local target = math.min(slide.CapMult * top, math.max(speed + slide.Boost, slide.BoostMult * top))
+	return vx / speed * target, vz / speed * target
+end
+
+-- One frame of sliding. Steering swings your heading (a carve) instead of pushing against your speed, so turning costs
+-- almost nothing, but hard reversals brake you. Speed otherwise bleeds off slowly. No input: you just coast.
+function MovementMath.SlideMove(vx: number, vz: number, dirX: number, dirZ: number, dt: number): (number, number)
+	local speed = length(vx, vz)
+	if speed < 1e-3 then
+		return 0, 0
+	end
+	local slide = Config.Slide
+	local inputMag = length(dirX, dirZ)
+	local braking = 0
+	if inputMag > 0.1 then
+		local turned
+		vx, vz, turned = rotateToward(vx, vz, speed, dirX / inputMag, dirZ / inputMag, slide.TurnRate * math.min(1, inputMag) * dt)
+		if turned > 2.2 then
+			braking = slide.BrakeDecay -- pushing straight back against the slide
+		end
+	end
+	local newSpeed = math.max(0, speed - (slide.Decay + braking) * dt)
+	local k = newSpeed / speed
+	return vx * k, vz * k
+end
+
+-- A gift collected mid-slide gives a little speed back.
+function MovementMath.SlidePickup(vx: number, vz: number, top: number): (number, number)
+	local speed = length(vx, vz)
+	if speed < 1e-3 then
+		return vx, vz
+	end
+	local slide = Config.Slide
+	local target = math.min(slide.CapMult * top, speed + slide.PickupBoost)
+	return vx / speed * target, vz / speed * target
 end
 
 -- One frame. (dirX, dirZ) is the unit-or-shorter input direction (thumbstick magnitude scales speed).
@@ -78,6 +130,13 @@ function MovementMath.Step(vx: number, vz: number, dirX: number, dirZ: number, p
 	end
 
 	local ux, uz = dirX / inputMag, dirZ / inputMag
+	-- In the air, speed above your normal top speed is carried (slide-hops, dashes): you can steer it a little but it
+	-- only fades slowly instead of snapping back.
+	if not p.Grounded and speed > p.MaxSpeed then
+		local nx, nz = rotateToward(vx, vz, speed, ux, uz, p.AirControl * 3 * dt)
+		local keep = math.max(p.MaxSpeed, speed - 1.5 * dt)
+		return nx / speed * keep, nz / speed * keep
+	end
 	if speed > 1e-3 then
 		-- Sharp turns bleed speed: ~TurnPenalty at 90 degrees, applied once as the heading swings round.
 		local cosA = (vx * ux + vz * uz) / speed

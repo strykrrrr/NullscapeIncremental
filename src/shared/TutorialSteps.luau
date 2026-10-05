@@ -51,7 +51,7 @@ TutorialSteps.Tips = {
 	{ Id = "TipEnemy", Text = "An enemy joined your plot. Hits cost combo or a respawn, never your saved progress.", When = function(s) return #s.Enemies.Active > 0 end },
 	{ Id = "TipCurse", Text = "Curses are optional: more danger, bigger multipliers. Skip any you don't want.", When = function(s) return #s.Curses.Active > 0 end },
 	{ Id = "TipSurge", Text = "Every gift gives you a SURGE of speed. Chain pickups without stopping to stay fast.", When = function(s) return s.Highest >= 2 end },
-	{ Id = "TipSlide", Text = "Hold SHIFT (C on keyboard, B on controller, the Slide button on mobile) to slide: you keep your speed but steer lazily.", When = function(s) return s.Highest >= 3 end },
+	{ Id = "TipSlide", Text = "Run at full speed, then hold SHIFT (or C / controller B / the Slide button) to SLIDE: a burst past top speed. Steer to carve, grab gifts to keep it going, jump to slide-hop.", When = function(s) return s.Highest >= 3 end },
 	{ Id = "TipItems", Text = "Items unlock by Depth. Press Q to open the Items menu and spend Gold.", When = function(s) return s.Highest >= 3 end },
 	{ Id = "TipIgnite", Text = "Ignite is ready! Press Q > Embers to reset for Embers and come back much faster.", When = function(s) return PrestigeMath.CanIgnite(s.TotalGifts or BigNum.Zero) end },
 	{ Id = "TipSprites", Text = "Gift Sprites will collect gifts for you, even while you are away.", When = function(s) return (s.Trees.Embers.SpriteSpark or 0) > 0 end },

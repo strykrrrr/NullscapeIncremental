@@ -7,6 +7,7 @@ local ORDER = {
 	"CollectController",
 	"UIController",
 	"MovementController",
+	"PoseController",
 	"AbilityController",
 	"MenuController",
 	"OfferController",

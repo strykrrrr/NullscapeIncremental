@@ -160,8 +160,10 @@ end
 CFrame.VectorToWorldSpace = function(_, v)
 	return v
 end
-function CFrame.Angles()
-	return CFrame.new(0, 0, 0)
+function CFrame.Angles(x, y, z)
+	local cf = CFrame.new(0, 0, 0)
+	cf.Angles = { x or 0, y or 0, z or 0 } -- kept so tests can read the pose back off a Motor6D.Transform
+	return cf
 end
 function CFrame.new(x, y, z)
 	local pos
@@ -661,6 +663,19 @@ function Mock.spawnCharacter(player, position)
 	humanoid.WalkSpeed = 16
 	humanoid.Health = 100
 	humanoid.Parent = character
+	-- A minimal R15-style rig: the joints the procedural pose drives, plus the default Animate script it must silence.
+	local lowerTorso = newInstance("Part")
+	lowerTorso.Name = "LowerTorso"
+	lowerTorso.Parent = character
+	for _, jointName in { "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee" } do
+		local motor = newInstance("Motor6D")
+		motor.Name = jointName
+		motor.Parent = lowerTorso
+	end
+	local animate = newInstance("LocalScript")
+	animate.Name = "Animate"
+	animate.Disabled = false
+	animate.Parent = character
 	player.Character = character
 	player.CharacterAdded:Fire(character)
 	return character
@@ -823,6 +838,7 @@ Mock.Players = Players
 Mock.Workspace = Workspace
 Mock.ReplicatedStorage = ReplicatedStorage
 Mock.UserInputService = UserInputService
+Mock.RunService = RunService
 Mock.StarterPlayer = StarterPlayer
 Mock.ServerScriptService = ServerScriptService
 Mock.Vector3 = Vector3

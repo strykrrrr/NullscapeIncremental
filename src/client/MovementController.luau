@@ -28,9 +28,12 @@ local MovementController = {}
 local player = Players.LocalPlayer
 local BASE_GRAVITY = 196.2
 local STAND = 3 -- root height above the ground when standing (R15: hip height 2 + half the root part)
-local SLIDE_STAND = 2.2 -- sliding crouches the body
+local SLIDE_STAND = Config.Slide.StandHeight -- sliding crouches the body
 local TELEPORT_DISTANCE = 4 -- if the root is this far from where we put it, the server moved us
 
+local vx, vz = 0, 0 -- horizontal velocity (module level so gift pickups can add slide speed)
+local slideCooldownUntil = 0
+local lastSlideFx = 0
 local stunnedUntil = 0
 local pendingBurst: Vector3? = nil
 local pendingJump = false
@@ -42,6 +45,21 @@ local stepConnection: RBXScriptConnection? = nil
 
 -- Temporary effects set by AbilityController.
 MovementController.AbilitySpeedMult = 1 -- e.g. Runner sprint x2
+
+-- What the pose and effects controllers read each frame.
+MovementController.Snapshot = { Speed = 0, VY = 0, Grounded = true, Sliding = false, Top = Config.Movement.MaxSpeed }
+
+-- "ready", "sliding" or the seconds of cooldown left (for the HUD).
+function MovementController.GetSlideStatus(): (string, number)
+	if sliding then
+		return "sliding", 0
+	end
+	local left = slideCooldownUntil - os.clock()
+	if left > 0 then
+		return "cooldown", left
+	end
+	return "ready", 0
+end
 
 -- Instantly sets horizontal speed (Vaulter dash, knockback): `speed` studs/s along `direction`.
 function MovementController.Burst(direction: Vector3, speed: number)
@@ -175,7 +193,7 @@ local function bind(character: Model)
 	body = CharacterController.new(pos.X, pos.Y, pos.Z)
 	local state = body :: CharacterController.State
 	local groundFn = ground(character)
-	local vx, vz = 0, 0
+	vx, vz = 0, 0
 	local yaw = 0
 	sliding = false
 	pendingJump = false
@@ -200,14 +218,18 @@ local function bind(character: Model)
 			speedMult *= Config.Death.DazeSpeed -- dazed after a respawn
 		end
 
-		-- Slide: an active carve. Hold it while moving fast; it keeps your speed but steers lazily.
+		-- Slide: the speed tool. Hit it while running near full speed for a burst past top speed, then carve; the
+		-- speed bleeds off slowly. A cooldown stops it being chained forever.
+		local top = Config.Movement.MaxSpeed * speedMult
 		local speedNow = math.sqrt(vx * vx + vz * vz)
-		local nowSliding, justStarted = MovementMath.SlideStep(sliding, slideHeld and not dead, speedNow, state.Grounded)
-		if justStarted and speedNow > 0.5 then
-			vx += vx / speedNow * Config.Slide.Boost
-			vz += vz / speedNow * Config.Slide.Boost
+		local nowSliding, justStarted = MovementMath.SlideStep(sliding, slideHeld and not dead, speedNow, state.Grounded, now >= slideCooldownUntil, top)
+		if justStarted then
+			vx, vz = MovementMath.SlideBoost(vx, vz, top)
 		end
 		if nowSliding ~= sliding then
+			if not nowSliding then
+				slideCooldownUntil = now + Config.Slide.Cooldown
+			end
 			sliding = nowSliding
 			SlideState:FireServer(sliding)
 		end
@@ -226,7 +248,11 @@ local function bind(character: Model)
 			vx, vz = pendingBurst.X, pendingBurst.Z
 			pendingBurst = nil
 		end
-		vx, vz = MovementMath.Step(vx, vz, input.X, input.Z, params, dt)
+		if sliding then
+			vx, vz = MovementMath.SlideMove(vx, vz, input.X, input.Z, dt) -- carving, not running
+		else
+			vx, vz = MovementMath.Step(vx, vz, input.X, input.Z, params, dt)
+		end
 		if dead then
 			vx, vz = 0, 0 -- frozen where you fell until the respawn
 		end
@@ -236,6 +262,9 @@ local function bind(character: Model)
 		Workspace.Gravity = gravity
 		local p = CharacterController.DefaultParams(gravity)
 		p.Stand = if sliding then SLIDE_STAND else STAND
+		if sliding then
+			p.JumpSpeed *= Config.Slide.JumpBoost -- hopping out of a slide launches you higher (and keeps the speed)
+		end
 		p.ExtraJumps = if ItemMath.HasDoubleJump(ClientState.Items) then 1 else 0
 		p.GlideCap = glideCap
 		local jump = pendingJump and not dead
@@ -247,16 +276,23 @@ local function bind(character: Model)
 		if speed > 2 then
 			yaw = math.atan2(-vx, -vz)
 		end
-		local lean = if sliding then -0.45 else 0
+		local lean = if sliding then -0.2 else 0
 		root.CFrame = CFrame.new(state.X, state.Y, state.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(lean, 0, 0)
+		local snap = MovementController.Snapshot
+		snap.Speed, snap.VY, snap.Grounded, snap.Sliding, snap.Top = speed, state.VY, state.Grounded, sliding, top
+		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
+		if sliding and now - lastSlideFx > 0.04 then
+			lastSlideFx = now
+			ClientState.EmitSlideFx(Vector3.new(state.X, state.Y - SLIDE_STAND, state.Z), Vector3.new(vx, 0, vz), speed)
+		end
 		root.AssemblyLinearVelocity = Vector3.new(vx, state.VY, vz)
 		root.AssemblyAngularVelocity = Vector3.zero
 
 		-- Camera FOV opens up with speed so going fast feels fast (and slowing down is felt too).
 		local camera = Workspace.CurrentCamera
 		if camera and not ClientState.Settings.ReduceEffects then
-			local top = Config.Movement.MaxSpeed + Config.Surge.Cap
-			local target = 70 + 14 * math.clamp((speed - 10) / (top - 10), 0, 1)
+			local fovTop = Config.Movement.MaxSpeed + Config.Surge.Cap
+			local target = 70 + 14 * math.clamp((speed - 10) / (fovTop - 10), 0, 1) + (if sliding then 6 else 0)
 			camera.FieldOfView += (target - camera.FieldOfView) * math.min(1, dt * 6)
 		end
 	end)
@@ -286,6 +322,12 @@ function MovementController.Start()
 	end)
 	ClientState.Launch:Connect(function(speed)
 		MovementController.Launch(speed)
+	end)
+	ClientState.Pickup:Connect(function(info)
+		if sliding and not info.Golden then
+			-- A gift grabbed mid-slide gives some of the speed back.
+			vx, vz = MovementMath.SlidePickup(vx, vz, MovementController.Snapshot.Top)
+		end
 	end)
 	ClientState.Knockback:Connect(function(away)
 		MovementController.Burst(away, 35)
