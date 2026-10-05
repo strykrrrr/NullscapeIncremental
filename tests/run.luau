@@ -16,7 +16,7 @@ local function expect(cond: boolean, message: string?)
 	end
 end
 
-for _, spec in { "./BigNum.spec", "./Formatter.spec", "./UpgradeMath.spec", "./Multipliers.spec", "./EconomyMath.spec", "./TileGen.spec" } do
+for _, spec in { "./BigNum.spec", "./Formatter.spec", "./UpgradeMath.spec", "./Multipliers.spec", "./EconomyMath.spec", "./TileGen.spec", "./RoundLogic.spec" } do
 	require(spec)(test, expect)
 end
 

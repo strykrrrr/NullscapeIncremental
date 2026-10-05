@@ -30,6 +30,16 @@ Config.Balance = {
 	MaxPlotWidth = 9,
 	-- The design doc does not give a starting cap per tile; placeholder until Phase 2 tuning.
 	StartGiftsPerTile = 3,
+	CollapseBase = 15, -- collapse length = 15 s + 0.1 s per Depth, max 25 s
+	CollapsePerDepth = 0.1,
+	CollapseMax = 25,
+	GoldenBase = 5, -- golden gifts per collapse = 5 + Depth / 5, max 40
+	GoldenPerDepthDivisor = 5,
+	GoldenMax = 40,
+	CollectRadius = 6, -- studs; server accepts a collect within radius + CollectSlack
+	CollectSlack = 4,
+	RespawnDelay = 2, -- seconds
+	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
 }
 
 -- Tile types for the first launch set (Shrine/Cursed arrive with altars and curses).

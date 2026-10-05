@@ -45,15 +45,26 @@ function EconomyService.GetGiftValue(player: Player)
 end
 
 -- Pays out `count` gifts at the player's current gift value. Returns the amount earned.
-function EconomyService.GrantGifts(player: Player, count: number)
+-- `mult` is an extra per-gift multiplier such as the tile's GiftMult.
+function EconomyService.GrantGifts(player: Player, count: number, mult: number?)
 	local profile = DataService.GetProfile(player)
 	if not profile or count <= 0 then
 		return BigNum.Zero
 	end
-	local earned = BigNum.mul(EconomyService.GetGiftValue(player), count)
+	local earned = BigNum.mul(EconomyService.GetGiftValue(player), count * (mult or 1))
 	DataService.AddCurrency(player, "Gifts", earned)
 	profile.Data.Stats.TotalGifts = BigNum.toString(BigNum.add(BigNum.fromString(profile.Data.Stats.TotalGifts), earned))
 	return earned
+end
+
+-- Gold from golden gifts: gift value x the golden multiplier (starts x25). Returns the amount.
+function EconomyService.GoldenValue(player: Player)
+	return BigNum.mul(EconomyService.GetGiftValue(player), Config.Balance.GoldenMultiplier)
+end
+
+-- Call after Depth (or any stat feeding the pipeline) changes.
+function EconomyService.Refresh(player: Player)
+	rebuild(player)
 end
 
 -- Buys `amount` levels (a number, or "Max") of a gift upgrade. Returns the levels bought.

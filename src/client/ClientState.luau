@@ -12,6 +12,7 @@ local ClientState = {
 	Stats = {} :: { [string]: any },
 	Settings = {} :: { [string]: any },
 	GiftUpgrades = {} :: { [string]: number }, -- [upgradeId] = level
+	Round = nil :: { [string]: any }?, -- { Phase, Depth, Quota, Collected, PendingGold }
 }
 
 local loadedEvent = Instance.new("BindableEvent")
@@ -20,6 +21,8 @@ ClientState.LoadedSignal = loadedEvent.Event
 ClientState.CurrencyChanged = currencyEvent.Event -- (name, BigNum)
 local upgradeEvent = Instance.new("BindableEvent")
 ClientState.UpgradeChanged = upgradeEvent.Event -- (upgradeId, level)
+local roundEvent = Instance.new("BindableEvent")
+ClientState.RoundChanged = roundEvent.Event -- (round table)
 
 local handlers = {}
 
@@ -52,6 +55,17 @@ function handlers.Upgrade(id, level)
 	end
 	ClientState.GiftUpgrades[id] = level
 	upgradeEvent:Fire(id, level)
+end
+
+function handlers.Round(round)
+	if type(round) ~= "table" then
+		return
+	end
+	if type(round.PendingGold) == "string" then
+		round.PendingGold = BigNum.fromString(round.PendingGold)
+	end
+	ClientState.Round = round
+	roundEvent:Fire(round)
 end
 
 local started = false
