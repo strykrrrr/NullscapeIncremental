@@ -32,7 +32,9 @@ return function(test, expect)
 		d.Stats.HighestDepth = 30
 		local earned = BadgeLogic.Evaluate(d)
 		local ids = {}
-		for _, b in earned do ids[b.Id] = true end
+		for _, b in earned do
+			ids[b.Id] = true
+		end
 		expect(ids.FirstLight and ids.Deep25 and not ids.Deep50)
 		expect(BadgeLogic.Award(d, earned) == 10 + 25)
 		expect(#BadgeLogic.Evaluate(d) == 0) -- no double awards
@@ -42,7 +44,11 @@ return function(test, expect)
 		d.Stats.HighestDepth = 100
 		d.Curses.Active = { "A", "B", "C", "D" }
 		local function has(id)
-			for _, b in BadgeLogic.Evaluate(d) do if b.Id == id then return true end end
+			for _, b in BadgeLogic.Evaluate(d) do
+				if b.Id == id then
+					return true
+				end
+			end
 			return false
 		end
 		expect(not has("Exile"))
@@ -103,7 +109,9 @@ return function(test, expect)
 			Highest = 1,
 			Trees = { Embers = {} },
 		}
-		for k, v in overrides or {} do s[k] = v end
+		for k, v in overrides or {} do
+			s[k] = v
+		end
 		return s
 	end
 	test("tutorial starts by pointing at gifts, then waits for affordability", function()

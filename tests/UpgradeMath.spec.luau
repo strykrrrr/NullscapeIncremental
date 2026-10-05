@@ -21,7 +21,7 @@ return function(test, expect)
 				end
 				if n > 0 then
 					local bulk = UpgradeMath.BulkCost(def, start, n)
-				local diff = math.abs(BigNum.log10(bulk) - BigNum.log10(sum))
+					local diff = math.abs(BigNum.log10(bulk) - BigNum.log10(sum))
 					expect(diff < 1e-3, def.Id .. " start " .. start .. " diff " .. diff)
 				end
 			end

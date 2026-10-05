@@ -21,9 +21,16 @@ export type Input = {
 }
 
 PoseMath.Joints = {
-	"Waist", "Neck",
-	"RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow",
-	"RightHip", "LeftHip", "RightKnee", "LeftKnee",
+	"Waist",
+	"Neck",
+	"RightShoulder",
+	"LeftShoulder",
+	"RightElbow",
+	"LeftElbow",
+	"RightHip",
+	"LeftHip",
+	"RightKnee",
+	"LeftKnee",
 }
 
 -- Radians of stride per stud travelled (about 3 steps a second at a full run).

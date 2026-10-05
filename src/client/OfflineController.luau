@@ -23,7 +23,12 @@ local function refresh()
 		return
 	end
 	local minutes = math.floor(offline.Seconds / 60)
-	message.Text = string.format("While you were away (%dh %dm)\nyour sprites gathered %s Gifts", minutes // 60, minutes % 60, Formatter.format(offline.Amount, ClientState.Settings.NumberFormat))
+	message.Text = string.format(
+		"While you were away (%dh %dm)\nyour sprites gathered %s Gifts",
+		minutes // 60,
+		minutes % 60,
+		Formatter.format(offline.Amount, ClientState.Settings.NumberFormat)
+	)
 	frame.Visible = true
 end
 

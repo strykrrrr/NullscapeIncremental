@@ -59,7 +59,15 @@ end
 
 -- One step. (vx, vz) is the horizontal velocity decided by MovementMath. `jump` is true on the frame a jump is requested.
 -- Returns (landed, jumped) for effects and sounds.
-function CharacterController.Step(s: State, vx: number, vz: number, dt: number, p: Params, jump: boolean, ground: GroundFn): (boolean, boolean)
+function CharacterController.Step(
+	s: State,
+	vx: number,
+	vz: number,
+	dt: number,
+	p: Params,
+	jump: boolean,
+	ground: GroundFn
+): (boolean, boolean)
 	s.VX, s.VZ = vx, vz
 	local jumped = false
 

@@ -5,7 +5,8 @@ local BigNum = require(script.Parent.BigNum)
 
 local Formatter = {}
 
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg" }
+local SUFFIXES =
+	{ "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg" }
 local SCIENTIFIC_LIMIT = 1e6 -- exponents at or above this are written as e<mantissa>e<exponent>
 local DECIMALS = 2
 

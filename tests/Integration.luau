@@ -7,7 +7,7 @@ local bundle = require("./bundle")
 
 local Vector3 = Mock.Vector3
 local Instance = Mock.Instance
-local DURATION = tonumber(... ) or 600
+local DURATION = tonumber(...) or 600
 
 local scripts = Mock.buildTree(bundle)
 local player = Mock.newPlayer("Tester")
@@ -33,13 +33,25 @@ local Remotes = Mock.ReplicatedStorage:FindFirstChild("Remotes")
 local Workspace = Mock.Workspace
 
 local events = { Pickups = 0, Intros = 0, Summaries = 0, Deaths = 0, Dazes = 0, CollapseTimers = 0 }
-ClientState.Pickup:Connect(function() events.Pickups += 1 end)
-ClientState.RoundIntro:Connect(function() events.Intros += 1 end)
-ClientState.RoundSummary:Connect(function() events.Summaries += 1 end)
-ClientState.Died:Connect(function() events.Deaths += 1 end)
-ClientState.CollapseStarted:Connect(function() events.CollapseTimers += 1 end)
+ClientState.Pickup:Connect(function()
+	events.Pickups += 1
+end)
+ClientState.RoundIntro:Connect(function()
+	events.Intros += 1
+end)
+ClientState.RoundSummary:Connect(function()
+	events.Summaries += 1
+end)
+ClientState.Died:Connect(function()
+	events.Deaths += 1
+end)
+ClientState.CollapseStarted:Connect(function()
+	events.CollapseTimers += 1
+end)
 local slideEvents = {}
-Remotes:FindFirstChild("SlideState").OnServerEvent:Connect(function(_, on) table.insert(slideEvents, on) end)
+Remotes:FindFirstChild("SlideState").OnServerEvent:Connect(function(_, on)
+	table.insert(slideEvents, on)
+end)
 
 local warn = { Warned = 0, Markers = 0, Unwarned = 0, TooShort = 0, WarnedAt = {}, Dropped = {} }
 local seen = {
@@ -116,7 +128,10 @@ for step = 1, DURATION * 10 do
 			end
 		end
 		for _, child in model:GetChildren() do
-			if child.ClassName == "Part" and (child.Name == "Wisp" or child.Name == "Mine" or child.Name == "Hopper" or child.Name == "Echo") then
+			if
+				child.ClassName == "Part"
+				and (child.Name == "Wisp" or child.Name == "Mine" or child.Name == "Hopper" or child.Name == "Echo")
+			then
 				seen.Enemies[child.Name] = true
 			end
 		end
@@ -157,7 +172,6 @@ for step = 1, DURATION * 10 do
 		end
 	end
 end
-
 
 -- ===== Second phase: poke every menu tab and the prestige / class / settings paths =====
 local function serverModule(path: string)
@@ -243,7 +257,15 @@ if profile then
 		Mock.step(0.1)
 		if step % 300 == 0 then
 			local rd = ClientState.Round
-			print(string.format("    t=%.0f depth=%s phase=%s server depth=%s", Mock.Sched.time, tostring(rd and rd.Depth), tostring(rd and rd.Phase), tostring(profile.Data.Stats.Depth)))
+			print(
+				string.format(
+					"    t=%.0f depth=%s phase=%s server depth=%s",
+					Mock.Sched.time,
+					tostring(rd and rd.Depth),
+					tostring(rd and rd.Phase),
+					tostring(profile.Data.Stats.Depth)
+				)
+			)
 		end
 		local model = plotModel()
 		local r = root()
@@ -274,7 +296,9 @@ if profile then
 					cx, cz = cx / n, cz / n
 					local dx, dz = cx - disc.Position.X, cz - disc.Position.Z
 					local len = math.sqrt(dx * dx + dz * dz)
-					if len < 1 then dx, dz, len = 1, 0, 1 end
+					if len < 1 then
+						dx, dz, len = 1, 0, 1
+					end
 					r.Position = Vector3.new(cx + dx / len * 18, r.Position.Y, cz + dz / len * 18)
 				end
 			end
@@ -290,9 +314,13 @@ if profile then
 			end
 		end
 	end
-	print("  phase two: depth " .. tostring(ClientState.Round and ClientState.Round.Depth) .. ", phase " .. tostring(ClientState.Round and ClientState.Round.Phase))
+	print(
+		"  phase two: depth "
+			.. tostring(ClientState.Round and ClientState.Round.Depth)
+			.. ", phase "
+			.. tostring(ClientState.Round and ClientState.Round.Phase)
+	)
 end
-
 
 -- Back to a plain gathering round at a modest Depth so the remaining phases start from a known state.
 Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
@@ -321,7 +349,9 @@ local function expectOffer(command: string, kind: string)
 	ClientState.Offer = nil
 	Mock.step(0.5)
 end
-ClientState.Toast:Connect(function(t) print("    toast: " .. t) end)
+ClientState.Toast:Connect(function(t)
+	print("    toast: " .. t)
+end)
 do
 	local pend = serverModule("Services/OfferService").GetPending(player)
 	print("    pending before debug: " .. (if pend then (pend.Kind .. " " .. table.concat(pend.Options, ",")) else "none"))
@@ -350,7 +380,15 @@ do
 	assert(events.Pickups > 0, "no Pickup events reached the client")
 	assert(events.Intros > 0 and events.Summaries > 0, "round intro / summary events never arrived")
 	assert(seen.Collapses == 0 or events.CollapseTimers > 0, "a collapse ran but no collapse timer event arrived")
-	print(string.format("  feedback events: %d pickups, %d intros, %d summaries, %d collapse timers", events.Pickups, events.Intros, events.Summaries, events.CollapseTimers))
+	print(
+		string.format(
+			"  feedback events: %d pickups, %d intros, %d summaries, %d collapse timers",
+			events.Pickups,
+			events.Intros,
+			events.Summaries,
+			events.CollapseTimers
+		)
+	)
 
 	-- Clean slate: no hazards, a normal gathering round.
 	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
@@ -358,7 +396,10 @@ do
 	Mock.step(34) -- long enough for any earlier death streak to reset
 	local guiRoot = player:FindFirstChild("PlayerGui")
 	local roundBefore = ClientState.Round
-	assert(roundBefore and roundBefore.Phase == "Gathering", "expected a gathering round, got " .. tostring(roundBefore and roundBefore.Phase))
+	assert(
+		roundBefore and roundBefore.Phase == "Gathering",
+		"expected a gathering round, got " .. tostring(roundBefore and roundBefore.Phase)
+	)
 
 	-- Let the bot grab a few gifts so there is progress to lose.
 	for _ = 1, 40 do
@@ -388,7 +429,9 @@ do
 	assert(math.abs(firstLockout - 3) < 0.6, "first death should lock you out for about 3 s, got " .. firstLockout)
 	local deathFrame
 	for _, d in guiRoot:FindFirstChild("Feedback"):GetDescendants() do
-		if d.ClassName == "TextLabel" and d.Text:find("Respawning") then deathFrame = d end
+		if d.ClassName == "TextLabel" and d.Text:find("Respawning") then
+			deathFrame = d
+		end
 	end
 	assert(deathFrame, "death screen never showed the respawn countdown")
 	if hadProgress then
@@ -405,7 +448,10 @@ do
 		end
 		Mock.step(0.1)
 	end
-	assert(ClientState.Currencies.Gifts and BigNum.toString(ClientState.Currencies.Gifts) == giftsBeforeDead, "collected gifts while knocked out")
+	assert(
+		ClientState.Currencies.Gifts and BigNum.toString(ClientState.Currencies.Gifts) == giftsBeforeDead,
+		"collected gifts while knocked out"
+	)
 	Mock.step(2.0) -- lockout (3 s) ends
 	assert(ClientState.DeadUntil <= Mock.Sched.time and ClientState.DazeUntil > Mock.Sched.time, "respawn did not leave the player dazed")
 	-- A second death soon after waits longer.
@@ -478,7 +524,9 @@ do
 		return math.sqrt((now.X - start.X) ^ 2 + (now.Z - start.Z) ^ 2)
 	end
 	local function topSpeed()
-		return Config.Movement.MaxSpeed * ItemMath.SpeedMult(ClientState.Items) * (Config.Classes[ClientState.Classes.Equipped].Passive.SpeedMult or 1)
+		return Config.Movement.MaxSpeed
+			* ItemMath.SpeedMult(ClientState.Items)
+			* (Config.Classes[ClientState.Classes.Equipped].Passive.SpeedMult or 1)
 	end
 
 	-- freshRound lays a flat test floor all around the hub, so any direction is safe to run in.
@@ -486,7 +534,8 @@ do
 		return Vector3.new(1, 0, 0)
 	end
 	-- Movement is measured on solid ground with no gifts to pick up mid-measurement.
-	local savedBalance = { Start = Config.Balance.SpawnIntervalStart, Min = Config.Balance.SpawnIntervalMin, Gifts = Config.Balance.StartGifts }
+	local savedBalance =
+		{ Start = Config.Balance.SpawnIntervalStart, Min = Config.Balance.SpawnIntervalMin, Gifts = Config.Balance.StartGifts }
 	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts = 1e9, 1e9, 0
 
 	-- Our own controller has taken over from the Humanoid.
@@ -532,7 +581,9 @@ do
 		return lower:FindFirstChild(name).Transform.Angles
 	end
 	local dustEvents = 0
-	ClientState.SlideFx:Connect(function() dustEvents += 1 end)
+	ClientState.SlideFx:Connect(function()
+		dustEvents += 1
+	end)
 
 	-- (a) distance over the same short window: running vs sliding from the same run-up.
 	freshRound()
@@ -548,9 +599,15 @@ do
 	step(0.05)
 	assert(slideEvents[#slideEvents] == true, "sliding was not reported to the server")
 	local slideSpeedNow = distanceMoved(0.1) / 0.1
-	assert(slideSpeedNow > topSpeed() * 1.15, string.format("a slide should burst past top speed: %.1f vs top %.1f", slideSpeedNow, topSpeed()))
+	assert(
+		slideSpeedNow > topSpeed() * 1.15,
+		string.format("a slide should burst past top speed: %.1f vs top %.1f", slideSpeedNow, topSpeed())
+	)
 	local slideDist = distanceMoved(0.4) + slideSpeedNow * 0.1
-	assert(slideDist > runDist * 1.1, string.format("slide should cover more ground than running: slide %.1f vs run %.1f", slideDist, runDist))
+	assert(
+		slideDist > runDist * 1.1,
+		string.format("slide should cover more ground than running: slide %.1f vs run %.1f", slideDist, runDist)
+	)
 	assert(dustEvents > 3, "a slide should kick up dust (" .. dustEvents .. " events)")
 	-- the body crouches and the pose shows it
 	local waist = joint("Waist")
@@ -650,7 +707,8 @@ do
 	step(0.4)
 	local baseSpeed = distanceMoved(0.1) / 0.1
 	for _ = 1, 4 do
-		Remotes:FindFirstChild("StateSync").OnClientEvent:Fire("Pickup", { Pos = root().Position, Value = "1;0", Golden = false, Combo = 3 })
+		Remotes:FindFirstChild("StateSync").OnClientEvent
+			:Fire("Pickup", { Pos = root().Position, Value = "1;0", Golden = false, Combo = 3 })
 	end
 	step(0.15)
 	local surgedSpeed = distanceMoved(0.1) / 0.1
@@ -667,10 +725,22 @@ do
 	end
 	humanoid.MoveDirection = Vector3.zero
 	assert(lowest < groundY - 20, string.format("walked off the edge but never fell (lowest y %.1f)", lowest))
-	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts = savedBalance.Start, savedBalance.Min, savedBalance.Gifts
-	print(string.format("  movement: walk %.1f studs/s, stop %.1f studs | slide burst %.1f studs/s, %.1f vs run %.1f studs, coast %.1f | surge %.1f -> %.1f", walking, stopDrift, slideSpeedNow, slideDist, runDist, slideCarry, baseSpeed, surgedSpeed))
+	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts =
+		savedBalance.Start, savedBalance.Min, savedBalance.Gifts
+	print(
+		string.format(
+			"  movement: walk %.1f studs/s, stop %.1f studs | slide burst %.1f studs/s, %.1f vs run %.1f studs, coast %.1f | surge %.1f -> %.1f",
+			walking,
+			stopDrift,
+			slideSpeedNow,
+			slideDist,
+			runDist,
+			slideCarry,
+			baseSpeed,
+			surgedSpeed
+		)
+	)
 end
-
 
 -- ===== Fifth phase: Trials (sandbox run, restore on finish) =====
 do
@@ -742,7 +812,13 @@ do
 	assert(ClientState.Trials.ActiveId == nil, "the trial never finished (depth " .. tostring(profile5.Data.Stats.Depth) .. ")")
 	assert(profile5.Data.Trials.Done.Trial1, "the win was not recorded")
 	assert(profile5.Data.Stats.Depth == realDepth and profile5.Data.Stats.HighestDepth == realHighest, "real Depth not restored")
-	assert(profile5.Data.GiftUpgrades.WrappingPaper == 12 and profile5.Data.Items.StrideBand == 2, "real upgrades not restored: WP=" .. tostring(profile5.Data.GiftUpgrades.WrappingPaper) .. " stride=" .. tostring(profile5.Data.Items.StrideBand))
+	assert(
+		profile5.Data.GiftUpgrades.WrappingPaper == 12 and profile5.Data.Items.StrideBand == 2,
+		"real upgrades not restored: WP="
+			.. tostring(profile5.Data.GiftUpgrades.WrappingPaper)
+			.. " stride="
+			.. tostring(profile5.Data.Items.StrideBand)
+	)
 	assert(profile5.Data.Currencies.Gifts == realGifts, "real Gifts not restored")
 	assert(#profile5.Data.Curses.Active == 0, "trial curses were not removed")
 	local fx = TrialMath.Effects(ClientState.Trials.Done)
@@ -755,7 +831,10 @@ do
 	assert(ClientState.Trials.ActiveId == "Trial2")
 	Remotes:FindFirstChild("AbandonTrial"):FireServer()
 	Mock.step(3)
-	assert(ClientState.Trials.ActiveId == nil and profile5.Data.Stats.Depth == realDepth and profile5.Data.GiftUpgrades.WrappingPaper == 12, "abandon did not restore progress")
+	assert(
+		ClientState.Trials.ActiveId == nil and profile5.Data.Stats.Depth == realDepth and profile5.Data.GiftUpgrades.WrappingPaper == 12,
+		"abandon did not restore progress"
+	)
 	assert(not profile5.Data.Trials.Done.Trial2, "an abandoned trial must not count")
 
 	-- Weekly Trial: no target, score = deepest Depth cleared, submitted to the leaderboard when it ends.
@@ -800,7 +879,10 @@ do
 	Remotes:FindFirstChild("RequestWeekly"):FireServer()
 	Mock.step(1)
 	local board = ClientState.Weekly and ClientState.Weekly.Board
-	assert(board and board[1] and board[1].Score == weeklyScore and board[1].Name == "Tester", "the weekly leaderboard does not show the score")
+	assert(
+		board and board[1] and board[1].Score == weeklyScore and board[1].Name == "Tester",
+		"the weekly leaderboard does not show the score"
+	)
 	assert(ClientState.Weekly.Best == weeklyScore, "personal best not reported")
 	print(string.format("  weekly trial: cleared Depth %d, +%d Tokens, leaderboard shows %s", weeklyScore, weeklyScore * 2, board[1].Name))
 
@@ -827,7 +909,10 @@ do
 		if tier then
 			topTier = math.max(topTier, tier)
 			local top = tile.Position.Y + tile.Size.Y / 2
-			assert(top >= hubTop.Y + Config6.TileGen.MinTop + tier * Config6.Vertical.TierHeight - 1e-6, "an upper-tier island sits too low")
+			assert(
+				top >= hubTop.Y + Config6.TileGen.MinTop + tier * Config6.Vertical.TierHeight - 1e-6,
+				"an upper-tier island sits too low"
+			)
 			if tile:GetAttribute("TileType") == "Lift" then
 				table.insert(lifts, tile)
 			end
@@ -839,7 +924,9 @@ do
 	-- Standing on a lift pad launches you up (the real server trigger + client controller).
 	local pad = lifts[1]
 	local launches = {}
-	ClientState.Launch:Connect(function(v) table.insert(launches, v) end)
+	ClientState.Launch:Connect(function(v)
+		table.insert(launches, v)
+	end)
 	root().Position = Vector3.new(pad.Position.X, pad.Position.Y + 6, pad.Position.Z)
 	local y0 = root().Position.Y
 	local peak = y0
@@ -876,23 +963,34 @@ do
 	Mock.step(4)
 	assert(PlotService.MemberCount(player) == 2 and PlotService.MemberCount(guest) == 2, "both players should share one plot")
 	assert(PartyService.PartySize(player) == 2 and PartyService.PartySize(guest) == 2)
-	assert(ClientState.Round.Quota >= math.ceil(quotaSolo * 1.6) - 1, string.format("quota should scale x1.6 for two: %d -> %d", quotaSolo, ClientState.Round.Quota))
+	assert(
+		ClientState.Round.Quota >= math.ceil(quotaSolo * 1.6) - 1,
+		string.format("quota should scale x1.6 for two: %d -> %d", quotaSolo, ClientState.Round.Quota)
+	)
 
 	-- The guest stands on the host's plot, collects on it (server-validated), and is paid at their own rate.
 	local model = plotModel()
 	local gr = guest.Character:FindFirstChild("HumanoidRootPart")
 	local hostCentre = nil
 	for _, tile in model:GetChildren() do
-		if tile:GetAttribute("TileType") then hostCentre = tile.Position break end
+		if tile:GetAttribute("TileType") then
+			hostCentre = tile.Position
+			break
+		end
 	end
 	assert((gr.Position - hostCentre).Magnitude < 120, "the guest was not teleported to the host's plot")
 	local guestGiftsBefore = BigNum.toNumber(DataService.GetCurrency(guest, "Gifts"))
 	local giftTarget
 	for _ = 1, 40 do
 		for _, child in model:GetChildren() do
-			if child:GetAttribute("GiftId") then giftTarget = child break end
+			if child:GetAttribute("GiftId") then
+				giftTarget = child
+				break
+			end
 		end
-		if giftTarget then break end
+		if giftTarget then
+			break
+		end
 		Mock.step(0.3)
 	end
 	assert(giftTarget, "no gift appeared on the party plot")
@@ -938,7 +1036,10 @@ do
 	assert(PartyService.PartySize(guest) == 1)
 	local ownPlot = Mock.Workspace:FindFirstChild("Plots"):FindFirstChild("Guest_Plot")
 	local ownCentre = ownPlot:GetAttribute("Center")
-	assert((guest.Character:FindFirstChild("HumanoidRootPart").Position - ownCentre).Magnitude < 60, "the guest was not sent back to their own plot")
+	assert(
+		(guest.Character:FindFirstChild("HumanoidRootPart").Position - ownCentre).Magnitude < 60,
+		"the guest was not sent back to their own plot"
+	)
 	print("  party: two players shared a plot, the guest collected and banked, then went home")
 	Mock.removePlayer(guest)
 	Mock.step(1)
@@ -975,7 +1076,10 @@ do
 	Mock.addPlayer(arriveHost)
 	Mock.spawnCharacter(arriveHost, Vector3.new(0, 100, 0))
 	Mock.step(5)
-	assert(PartyService.PartySize(arriveHost) == 2 and PartyService.PartySize(arriveGuest) == 2, "the party did not re-form on the private server")
+	assert(
+		PartyService.PartySize(arriveHost) == 2 and PartyService.PartySize(arriveGuest) == 2,
+		"the party did not re-form on the private server"
+	)
 	assert(PlotService.MemberCount(arriveGuest) == 2, "the arrived guest is not on the host's plot")
 	print("  private party: teleport carried the party and it re-formed on arrival")
 	PartyService.Leave(arriveGuest)
@@ -996,7 +1100,11 @@ do
 		local normal, golden = 0, 0
 		for _, child in plotModel():GetChildren() do
 			if child:GetAttribute("GiftId") then
-				if child:GetAttribute("Golden") then golden += 1 else normal += 1 end
+				if child:GetAttribute("Golden") then
+					golden += 1
+				else
+					normal += 1
+				end
 			end
 		end
 		return normal, golden
@@ -1026,7 +1134,9 @@ do
 	for _ = 1, 160 do
 		Mock.step(0.5)
 		local r = ClientState.Round
-		if r.Phase ~= "Gathering" then break end
+		if r.Phase ~= "Gathering" then
+			break
+		end
 		local normal, golden = census()
 		sawGolden = sawGolden or golden > 0
 		maxLoose = math.max(maxLoose, golden)
@@ -1034,13 +1144,27 @@ do
 	end
 	assert(sawGolden, "the passage was open but no golden gift ever appeared")
 	assert(maxLoose <= sharedModule("Config").Gifts.MaxLooseGolden, "too many golden gifts piled up: " .. maxLoose)
-	print(string.format("  gift cap: never more than quota-collected on the plot (peak %d), no gold without the passage, %d loose gold max with it", maxNormal, maxLoose))
+	print(
+		string.format(
+			"  gift cap: never more than quota-collected on the plot (peak %d), no gold without the passage, %d loose gold max with it",
+			maxNormal,
+			maxLoose
+		)
+	)
 	prof.Data.GiftUpgrades.QuickSpawn = nil
 	Mock.step(1)
 end
 
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
-print(string.format("  tile warnings: %d tiles warned, %d unwarned drops, %d too-short warnings, %d warning markers drawn", warn.Warned, warn.Unwarned, warn.TooShort, warn.Markers))
+print(
+	string.format(
+		"  tile warnings: %d tiles warned, %d unwarned drops, %d too-short warnings, %d warning markers drawn",
+		warn.Warned,
+		warn.Unwarned,
+		warn.TooShort,
+		warn.Markers
+	)
+)
 assert(warn.Unwarned == 0, warn.Unwarned .. " tiles fell without any warning")
 assert(warn.TooShort == 0, warn.TooShort .. " tiles fell less than half a second after their warning")
 assert(seen.Collapses == 0 or warn.Warned > 0, "a collapse ran but no tile was ever warned")

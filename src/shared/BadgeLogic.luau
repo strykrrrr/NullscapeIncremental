@@ -22,24 +22,58 @@ local function totalGiftsLog(data): number
 end
 
 local checks: { [string]: (any) -> boolean } = {
-	FirstLight = function(d) return d.Stats.Banked >= 1 end,
-	Greedy = function(d) return d.Stats.PerfectCollapse == true end,
-	Deep25 = function(d) return d.Stats.HighestDepth >= 25 end,
-	Deep50 = function(d) return d.Stats.HighestDepth >= 50 end,
-	Deep100 = function(d) return d.Stats.HighestDepth >= 100 end,
-	Deep250 = function(d) return d.Stats.HighestDepth >= 250 end,
-	Kindled = function(d) return d.Stats.Ignites >= 1 end,
-	Cursed10 = function(d) return d.Stats.HighestCurseWeight >= 10 end,
-	Cursed25 = function(d) return d.Stats.HighestCurseWeight >= 25 end,
-	Cursed50 = function(d) return d.Stats.HighestCurseWeight >= 50 end,
-	PerfectRun = function(d) return d.Stats.BestCollapseStreak >= 10 end,
-	Lifesaver = function(d) return d.Stats.Revives >= 25 end,
-	Collector100 = function(d) return totalGiftsLog(d) >= 100 end,
+	FirstLight = function(d)
+		return d.Stats.Banked >= 1
+	end,
+	Greedy = function(d)
+		return d.Stats.PerfectCollapse == true
+	end,
+	Deep25 = function(d)
+		return d.Stats.HighestDepth >= 25
+	end,
+	Deep50 = function(d)
+		return d.Stats.HighestDepth >= 50
+	end,
+	Deep100 = function(d)
+		return d.Stats.HighestDepth >= 100
+	end,
+	Deep250 = function(d)
+		return d.Stats.HighestDepth >= 250
+	end,
+	Kindled = function(d)
+		return d.Stats.Ignites >= 1
+	end,
+	Cursed10 = function(d)
+		return d.Stats.HighestCurseWeight >= 10
+	end,
+	Cursed25 = function(d)
+		return d.Stats.HighestCurseWeight >= 25
+	end,
+	Cursed50 = function(d)
+		return d.Stats.HighestCurseWeight >= 50
+	end,
+	PerfectRun = function(d)
+		return d.Stats.BestCollapseStreak >= 10
+	end,
+	Lifesaver = function(d)
+		return d.Stats.Revives >= 25
+	end,
+	Collector100 = function(d)
+		return totalGiftsLog(d) >= 100
+	end,
 	-- "e1e3" is 10^(10^3); "e1e6" is 10^(10^6). Compared on the exponent of the exponent.
-	Collector1e3 = function(d) return totalGiftsLog(d) >= 1e3 end,
-	Collector1e6 = function(d) return totalGiftsLog(d) >= 1e6 end,
-	MasterOfOne = function(d) return highestMastery(d) >= 50 end,
-	Exile = function(d) return d.Stats.HighestDepth >= 100 and #d.Curses.Active >= 5 end,
+	Collector1e3 = function(d)
+		return totalGiftsLog(d) >= 1e3
+	end,
+	Collector1e6 = function(d)
+		return totalGiftsLog(d) >= 1e6
+	end,
+	MasterOfOne = function(d)
+		return highestMastery(d) >= 50
+	end,
+	Exile = function(d)
+		return d.Stats.HighestDepth >= 100 and #d.Curses.Active >= 5
+	end,
 }
 
 -- Badges now satisfied but not yet recorded in data.Badges.

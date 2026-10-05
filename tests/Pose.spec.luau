@@ -2,13 +2,17 @@ local PoseMath = require("../shared/PoseMath")
 
 local function input(overrides)
 	local i = { Speed = 0, Top = 20, Phase = 0, Time = 0, Grounded = true, VY = 0, Sliding = false, Dead = false }
-	for k, v in overrides or {} do i[k] = v end
+	for k, v in overrides or {} do
+		i[k] = v
+	end
 	return i
 end
 
 return function(test, expect)
 	test("every pose defines every joint", function()
-		for _, o in { {}, { Speed = 20 }, { Sliding = true }, { Grounded = false, VY = 10 }, { Grounded = false, VY = -10 }, { Dead = true } } do
+		for _, o in
+			{ {}, { Speed = 20 }, { Sliding = true }, { Grounded = false, VY = 10 }, { Grounded = false, VY = -10 }, { Dead = true } }
+		do
 			local pose = PoseMath.Target(input(o))
 			for _, joint in PoseMath.Joints do
 				expect(pose[joint] and #pose[joint] == 3, "missing " .. joint)
@@ -64,7 +68,9 @@ return function(test, expect)
 			expect(current.Waist[1] <= 1)
 		end
 		expect(current.Waist[1] > 0.5 and current.Waist[1] < 1)
-		for _ = 1, 120 do PoseMath.Smooth(current, target, 1 / 60) end
+		for _ = 1, 120 do
+			PoseMath.Smooth(current, target, 1 / 60)
+		end
 		expect(math.abs(current.Waist[1] - 1) < 1e-3)
 	end)
 end

@@ -53,7 +53,10 @@ return function(test, expect)
 		expect(next(d.GiftUpgrades) == nil and next(d.Items) == nil)
 		expect(#d.Curses.Active == 2 and d.Curses.Active[1] == "QuickRot")
 		expect(#d.Enemies.Active == 0)
-		expect(d.Curses.NextOfferDepth >= 1e9 and d.Enemies.NextOfferDepth >= 1e9 and d.Curses.NextOfferDepth ~= math.huge, "no offers inside a trial, and the value must be savable")
+		expect(
+			d.Curses.NextOfferDepth >= 1e9 and d.Enemies.NextOfferDepth >= 1e9 and d.Curses.NextOfferDepth ~= math.huge,
+			"no offers inside a trial, and the value must be savable"
+		)
 	end)
 
 	test("abandoning restores every field exactly", function()
@@ -104,7 +107,9 @@ return function(test, expect)
 		expect(fx.ItemCap == 2 and fx.CurseOptions == 1)
 		expect(math.abs(fx.GiftPow - 1.02 * 1.02) < 1e-12)
 		local all = {}
-		for _, t in Config.Trials do all[t.Id] = true end
+		for _, t in Config.Trials do
+			all[t.Id] = true
+		end
 		fx = TrialMath.Effects(all)
 		expect(fx.ItemCap == 3 and fx.CurseOptions == 2 and math.abs(fx.GiftPow - 1.02 ^ 4 * 1.03) < 1e-9)
 	end)
@@ -134,10 +139,14 @@ return function(test, expect)
 		local a, b = TrialMath.WeeklyCurses(2900), TrialMath.WeeklyCurses(2900)
 		expect(#a == 3 and table.concat(a, ",") == table.concat(b, ","))
 		expect(a[1] ~= a[2] and a[2] ~= a[3] and a[1] ~= a[3])
-		for _, c in a do expect(Config.Curses[c] and not Config.Curses[c].Greater) end
+		for _, c in a do
+			expect(Config.Curses[c] and not Config.Curses[c].Greater)
+		end
 		local different = false
 		for w = 2901, 2920 do
-			if table.concat(TrialMath.WeeklyCurses(w), ",") ~= table.concat(a, ",") then different = true end
+			if table.concat(TrialMath.WeeklyCurses(w), ",") ~= table.concat(a, ",") then
+				different = true
+			end
 		end
 		expect(different, "the set should rotate")
 		expect(TrialMath.WeekNumber(604800 * 5 + 10) == 5)

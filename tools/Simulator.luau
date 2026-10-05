@@ -126,7 +126,17 @@ for run = 1, RUNS do
 	if previous and reached then
 		note = string.format("  (%.1fx the previous run)", previous / seconds)
 	end
-	print(string.format("  run %d: %s in %.1f min, Depth %d, +%s Embers%s", run, if reached then "ignite" else "gave up", seconds / 60, depth, Formatter.format(gain), note))
+	print(
+		string.format(
+			"  run %d: %s in %.1f min, Depth %d, +%s Embers%s",
+			run,
+			if reached then "ignite" else "gave up",
+			seconds / 60,
+			depth,
+			Formatter.format(gain),
+			note
+		)
+	)
 	if run == 1 and firstBuy then
 		print(string.format("         first upgrade bought at %.1f s (target: under 10 s)", firstBuy))
 	end

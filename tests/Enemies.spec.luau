@@ -120,7 +120,9 @@ return function(test, expect)
 		expect(AltarLogic.Roll(rng, 9, "") == nil)
 		local hits = 0
 		for i = 1, 400 do
-			if AltarLogic.Roll(Random.new(i), 12, "Ward") then hits += 1 end
+			if AltarLogic.Roll(Random.new(i), 12, "Ward") then
+				hits += 1
+			end
 		end
 		expect(hits > 60 and hits < 140, tostring(hits)) -- about 25% of 400
 		for i = 1, 200 do
@@ -148,7 +150,9 @@ return function(test, expect)
 		expect(AltarLogic.Resolve("Mirror", "Passage") == "Passage")
 		local seen = false
 		for i = 1, 600 do
-			if AltarLogic.Roll(Random.new(i), 30, "") == "Passage" then seen = true end
+			if AltarLogic.Roll(Random.new(i), 30, "") == "Passage" then
+				seen = true
+			end
 		end
 		expect(seen, "passage should be rollable")
 	end)

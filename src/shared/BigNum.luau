@@ -104,8 +104,12 @@ end
 
 function BigNum.add(a, b)
 	a, b = new(a), new(b)
-	if a.m == 0 then return b end
-	if b.m == 0 then return a end
+	if a.m == 0 then
+		return b
+	end
+	if b.m == 0 then
+		return a
+	end
 	if a.e < b.e then
 		a, b = b, a
 	end
@@ -127,22 +131,30 @@ end
 
 function BigNum.mul(a, b)
 	a, b = new(a), new(b)
-	if a.m == 0 or b.m == 0 then return ZERO end
+	if a.m == 0 or b.m == 0 then
+		return ZERO
+	end
 	return normalize(a.m * b.m, a.e + b.e)
 end
 
 function BigNum.div(a, b)
 	a, b = new(a), new(b)
 	assert(b.m ~= 0, "BigNum.div: division by zero")
-	if a.m == 0 then return ZERO end
+	if a.m == 0 then
+		return ZERO
+	end
 	return normalize(a.m / b.m, a.e - b.e)
 end
 
 -- Raises a positive BigNum to a plain number power.
 function BigNum.pow(a, power: number)
 	a = new(a)
-	if power == 0 then return BigNum.One end
-	if a.m == 0 then return ZERO end
+	if power == 0 then
+		return BigNum.One
+	end
+	if a.m == 0 then
+		return ZERO
+	end
 	assert(a.m > 0, "BigNum.pow: base must be positive")
 	return BigNum.fromLog10(BigNum.log10(a) * power)
 end
@@ -153,7 +165,9 @@ function BigNum.compare(a, b): number
 	if sa ~= sb then
 		return if sa < sb then -1 else 1
 	end
-	if sa == 0 then return 0 end
+	if sa == 0 then
+		return 0
+	end
 	if a.e ~= b.e then
 		-- Larger exponent means larger magnitude, so reverse for negatives.
 		return (if a.e < b.e then -1 else 1) * sa
@@ -208,15 +222,35 @@ function BigNum.atLeast(a, b): boolean
 	return false
 end
 
-BigNum.__add = function(a, b) return BigNum.add(a, b) end
-BigNum.__sub = function(a, b) return BigNum.sub(a, b) end
-BigNum.__mul = function(a, b) return BigNum.mul(a, b) end
-BigNum.__div = function(a, b) return BigNum.div(a, b) end
-BigNum.__unm = function(a) return BigNum.negate(a) end
-BigNum.__pow = function(a, p) return BigNum.pow(a, p) end
-BigNum.__eq = function(a, b) return BigNum.compare(a, b) == 0 end
-BigNum.__lt = function(a, b) return BigNum.compare(a, b) < 0 end
-BigNum.__le = function(a, b) return BigNum.compare(a, b) <= 0 end
-BigNum.__tostring = function(a) return BigNum.toString(a) end
+BigNum.__add = function(a, b)
+	return BigNum.add(a, b)
+end
+BigNum.__sub = function(a, b)
+	return BigNum.sub(a, b)
+end
+BigNum.__mul = function(a, b)
+	return BigNum.mul(a, b)
+end
+BigNum.__div = function(a, b)
+	return BigNum.div(a, b)
+end
+BigNum.__unm = function(a)
+	return BigNum.negate(a)
+end
+BigNum.__pow = function(a, p)
+	return BigNum.pow(a, p)
+end
+BigNum.__eq = function(a, b)
+	return BigNum.compare(a, b) == 0
+end
+BigNum.__lt = function(a, b)
+	return BigNum.compare(a, b) < 0
+end
+BigNum.__le = function(a, b)
+	return BigNum.compare(a, b) <= 0
+end
+BigNum.__tostring = function(a)
+	return BigNum.toString(a)
+end
 
 return BigNum

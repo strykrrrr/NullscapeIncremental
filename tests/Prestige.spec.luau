@@ -32,7 +32,17 @@ return function(test, expect)
 		expect(not PrestigeMath.CanBuyNode("Blaze", { EmberEcho = 1, Blaze = 3 }, 269))
 	end)
 	test("tree effects aggregate", function()
-		local owned = { Kindling = 1, SpriteSpark = 1, Swarm = 1, AutoBank = 1, WarmStart = 1, DeepStart = 1, LongNap = 1, Keepsake = 1, ComboCap = 1 }
+		local owned = {
+			Kindling = 1,
+			SpriteSpark = 1,
+			Swarm = 1,
+			AutoBank = 1,
+			WarmStart = 1,
+			DeepStart = 1,
+			LongNap = 1,
+			Keepsake = 1,
+			ComboCap = 1,
+		}
 		local fx = PrestigeMath.TreeEffects(owned, BigNum.new(0))
 		expect(fx.Sprites == 4 and fx.AutoBank and fx.StartDepth == 15 and fx.OfflineHours == 12)
 		expect(fx.KeepItemStacks == 1 and fx.ComboCap == 5)

@@ -300,7 +300,11 @@ Config.Classes = {
 	Vaulter = { Passive = { MineImmuneWhileDashing = true }, Ability = { Kind = "Dash", Cooldown = 4, Distance = 25 } },
 	Kite = { Unlock = { Embers = 50 }, Passive = { AirborneRadiusMult = 2 }, Ability = { Kind = "Glide", Stamina = 3, Cooldown = 0 } },
 	Hookshot = { Unlock = { Embers = 200 }, Passive = { HookPull = true }, Ability = { Kind = "Grapple", Cooldown = 3, Range = 60 } },
-	Phantom = { Unlock = { Embers = 1000 }, Passive = { GhostShield = true }, Ability = { Kind = "Ghost", Cooldown = 12, Duration = 6, Tether = 40 } },
+	Phantom = {
+		Unlock = { Embers = 1000 },
+		Passive = { GhostShield = true },
+		Ability = { Kind = "Ghost", Cooldown = 12, Duration = 6, Tether = 40 },
+	},
 	Hoarder = { Unlock = { Ascend = 1 }, Passive = { GoldMult = 3, SpeedMult = 0.8 } },
 	Exile = { Unlock = { Badge = "Exile" }, Passive = { AllMult = 10, NoItemsExceptSpeed = true } },
 }
@@ -327,7 +331,17 @@ Config.Enemies = {
 	-- Teleports in front of you after a warning cue; stop or turn on the cue. Placeholder timings.
 	Blinker = { UnlockDepth = 30, Hit = "Respawn", Radius = 4, Telegraph = 1, Act = 0.3, Cooldown = 3, Lead = 12, Color = "FrostTeal" },
 	-- Stands on a tile edge and fires slow bolts; break line of sight.
-	Sentry = { UnlockDepth = 40, Hit = "Combo", Radius = 2, Telegraph = 1, Act = 0.2, Cooldown = 2.5, Range = 70, BoltSpeed = 28, Color = "SignalRed" },
+	Sentry = {
+		UnlockDepth = 40,
+		Hit = "Combo",
+		Radius = 2,
+		Telegraph = 1,
+		Act = 0.2,
+		Cooldown = 2.5,
+		Range = 70,
+		BoltSpeed = 28,
+		Color = "SignalRed",
+	},
 	-- Tiles it touches rot and fall; clear its area first.
 	Warden = { UnlockDepth = math.huge, Hit = "Respawn", Radius = 9, Color = "SignalRed" }, -- boss attacks; never offered
 	Hollow = { UnlockDepth = 50, Hit = "Tiles", Radius = 8, Speed = 3, RotDelay = 1.5, Color = "EnemyInk" },
@@ -371,7 +385,13 @@ Config.CurseOrder = { "HeavyAir", "ShatteredWrapping", "QuickRot", "Encore", "Mi
 -- Greater Curses: offered every 25 Depth, three brutal options, Weight 10 for x10 to a currency.
 -- The first two examples are from the design doc; the third is this game's own.
 Config.GreaterCurses = {
-	CrumblingGround = { Name = "Crumbling Ground", Weight = 10, Reward = { Gifts = 10 }, Desc = "Tiles fall during gathering too", Greater = true },
+	CrumblingGround = {
+		Name = "Crumbling Ground",
+		Weight = 10,
+		Reward = { Gifts = 10 },
+		Desc = "Tiles fall during gathering too",
+		Greater = true,
+	},
 	GlassSoul = { Name = "Glass Soul", Weight = 10, Reward = { Gold = 10 }, Desc = "One hit kills, shields disabled", Greater = true },
 	StarvedVoid = { Name = "Starved Void", Weight = 10, Reward = { Gifts = 10 }, Desc = "Gifts spawn 60% slower", Greater = true },
 }
@@ -519,15 +539,45 @@ Config.Passes = {
 -- Curse sets and targets are this game's own tuning.
 Config.Trials = {
 	{ Id = "Trial1", Name = "First Shadow", Curses = { "HeavyAir" }, Target = 8, Reward = { Kind = "ItemCap", Value = 1 } },
-	{ Id = "Trial2", Name = "Brittle Hands", Curses = { "ShatteredWrapping", "LiarsCounter" }, Target = 10, Reward = { Kind = "CurseOption", Value = 1 } },
+	{
+		Id = "Trial2",
+		Name = "Brittle Hands",
+		Curses = { "ShatteredWrapping", "LiarsCounter" },
+		Target = 10,
+		Reward = { Kind = "CurseOption", Value = 1 },
+	},
 	{ Id = "Trial3", Name = "Quick Rot", Curses = { "QuickRot", "HeavyAir" }, Target = 12, Reward = { Kind = "GiftPow", Value = 1.02 } },
 	{ Id = "Trial4", Name = "Minefield", Curses = { "Minefield" }, Target = 14, Reward = { Kind = "ItemCap", Value = 1 } },
 	{ Id = "Trial5", Name = "False Hope", Curses = { "FalseBeacons", "Encore" }, Target = 16, Reward = { Kind = "GiftPow", Value = 1.02 } },
-	{ Id = "Trial6", Name = "Hungry Dark", Curses = { "HungryVoid", "ShatteredWrapping" }, Target = 18, Reward = { Kind = "CurseOption", Value = 1 } },
+	{
+		Id = "Trial6",
+		Name = "Hungry Dark",
+		Curses = { "HungryVoid", "ShatteredWrapping" },
+		Target = 18,
+		Reward = { Kind = "CurseOption", Value = 1 },
+	},
 	{ Id = "Trial7", Name = "Glass Walk", Curses = { "GlassSoul" }, Target = 20, Reward = { Kind = "GiftPow", Value = 1.02 } },
-	{ Id = "Trial8", Name = "Ground Gives Way", Curses = { "CrumblingGround", "HeavyAir" }, Target = 24, Reward = { Kind = "ItemCap", Value = 1 } },
-	{ Id = "Trial9", Name = "Starved", Curses = { "StarvedVoid", "Minefield", "HungryVoid" }, Target = 28, Reward = { Kind = "GiftPow", Value = 1.02 } },
-	{ Id = "Trial10", Name = "The Whole Nightmare", Curses = { "GlassSoul", "CrumblingGround", "Minefield", "FalseBeacons" }, Target = 32, Reward = { Kind = "GiftPow", Value = 1.03 } },
+	{
+		Id = "Trial8",
+		Name = "Ground Gives Way",
+		Curses = { "CrumblingGround", "HeavyAir" },
+		Target = 24,
+		Reward = { Kind = "ItemCap", Value = 1 },
+	},
+	{
+		Id = "Trial9",
+		Name = "Starved",
+		Curses = { "StarvedVoid", "Minefield", "HungryVoid" },
+		Target = 28,
+		Reward = { Kind = "GiftPow", Value = 1.02 },
+	},
+	{
+		Id = "Trial10",
+		Name = "The Whole Nightmare",
+		Curses = { "GlassSoul", "CrumblingGround", "Minefield", "FalseBeacons" },
+		Target = 32,
+		Reward = { Kind = "GiftPow", Value = 1.03 },
+	},
 }
 -- Weekly Trial: a rotating curse set (the same for everyone that week), no target: see how deep you can go. Your score is
 -- the deepest Depth you clear; the best scores go on a server-wide weekly leaderboard.
@@ -555,7 +605,10 @@ Config.Party = {
 Config.Altars = {
 	Fortune = { Name = "Altar of Fortune", Desc = "Free: a random boon or bane for this round" },
 	Greed = { Name = "Altar of Greed", Desc = "10% of your Gold: x3 golden gifts this collapse, enemies twice as fast" },
-	Passage = { Name = "Altar of Passage", Desc = "Gold: golden gifts start appearing among the gifts this round (until then they only appear once the beacon opens)" },
+	Passage = {
+		Name = "Altar of Passage",
+		Desc = "Gold: golden gifts start appearing among the gifts this round (until then they only appear once the beacon opens)",
+	},
 	Ward = { Name = "Altar of Ward", Desc = "Gold: one shield that blocks a hit or a fall" },
 	Cleansing = { Name = "Altar of Cleansing", Desc = "Gold: remove one active curse" },
 	Mirror = { Name = "Mirror Shrine", Desc = "Free: repeat the last altar you used" },
@@ -614,7 +667,14 @@ function Config.NewData()
 		Tutorial = {}, -- [stepId] = true once shown/completed
 		Trials = { Done = {}, Active = nil, WeeklyBest = { Week = 0, Score = 0 } }, -- Done[trialId] = true; Active = { Id, Snapshot } while a Trial is running
 		Daily = { LastClaimDay = 0, Streak = 0, QuestDay = 0, Quests = {} },
-		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced", AutoIgniteAt = 0 },
+		Settings = {
+			NumberFormat = "Suffix",
+			ReduceEffects = false,
+			AutoBank = false,
+			AutoBuy = false,
+			Stance = "Balanced",
+			AutoIgniteAt = 0,
+		},
 		OfflinePending = "0;0", -- unclaimed offline Gifts
 		OfflineSeconds = 0,
 		LastOnline = 0,

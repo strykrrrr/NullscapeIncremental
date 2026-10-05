@@ -51,7 +51,9 @@ return function(test, expect)
 			table.insert(pieces, { Key = "p" .. index, X = spot[1], Z = spot[2] })
 		end
 		table.insert(pieces, { Key = "twin", X = 0, Z = 30 }) -- same distance as p2: the tie-break decides
-		local order = RoundLogic.CollapseOrder(pieces, function(key) return if key == "twin" then 0 else 1 end)
+		local order = RoundLogic.CollapseOrder(pieces, function(key)
+			return if key == "twin" then 0 else 1
+		end)
 		expect(#order == #pieces)
 		expect(order[1].Key == "p5" and order[#order].Key == "p1", "furthest first, hub-most last")
 		for i = 2, #order do

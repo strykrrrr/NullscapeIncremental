@@ -144,7 +144,8 @@ local function ground(character: Model): CharacterController.GroundFn
 			local ignore = { character }
 			for _ = 1, 4 do
 				groundParams.FilterDescendantsInstances = ignore
-				local result = Workspace:Raycast(Vector3.new(x + offset[1], fromY, z + offset[2]), Vector3.new(0, toY - fromY, 0), groundParams)
+				local result =
+					Workspace:Raycast(Vector3.new(x + offset[1], fromY, z + offset[2]), Vector3.new(0, toY - fromY, 0), groundParams)
 				if not result then
 					break
 				end
@@ -222,7 +223,8 @@ local function bind(character: Model)
 		-- speed bleeds off slowly. A cooldown stops it being chained forever.
 		local top = Config.Movement.MaxSpeed * speedMult
 		local speedNow = math.sqrt(vx * vx + vz * vz)
-		local nowSliding, justStarted = MovementMath.SlideStep(sliding, slideHeld and not dead, speedNow, state.Grounded, now >= slideCooldownUntil, top)
+		local nowSliding, justStarted =
+			MovementMath.SlideStep(sliding, slideHeld and not dead, speedNow, state.Grounded, now >= slideCooldownUntil, top)
 		if justStarted then
 			vx, vz = MovementMath.SlideBoost(vx, vz, top)
 		end
@@ -237,7 +239,7 @@ local function bind(character: Model)
 		local hit = Workspace:Raycast(Vector3.new(state.X, state.Y, state.Z), Vector3.new(0, -(STAND + 2), 0), groundParams)
 		local tileType = if hit then hit.Instance:GetAttribute("TileType") else nil
 		local surge = SurgeMath.Current(ClientState.Surge, now)
-		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, state.Grounded, speedMult, sliding, surge)
+		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, state.Grounded, speedMult, surge)
 		params.AirControl = ItemMath.AirControl(ClientState.Items)
 
 		local input = readInput(humanoid)

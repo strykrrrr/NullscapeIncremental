@@ -138,7 +138,12 @@ local function refreshCollapse()
 	if collapsing then
 		border.BackgroundTransparency = 0.82 + 0.1 * math.sin(os.clock() * 5)
 		local left = collapseEndsAt - os.clock()
-		timerLabel.Text = string.format("COLLAPSE  %s    Golden gifts left: %d / %d    -> touch the beacon!", clock(left), goldenRemaining(), collapseGolden)
+		timerLabel.Text = string.format(
+			"COLLAPSE  %s    Golden gifts left: %d / %d    -> touch the beacon!",
+			clock(left),
+			goldenRemaining(),
+			collapseGolden
+		)
 		timerLabel.TextColor3 = if left < 5 then Palette.SignalRed else Palette.Gold
 		timerLabel.Visible = true
 	else

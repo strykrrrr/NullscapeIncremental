@@ -199,11 +199,21 @@ function Color3.new(r, g, b)
 	return setmetatable({ _type = "Color3", r = r, g = g, b = b }, Color3Meta)
 end
 
-local UDim = { new = function(s, o) return { Scale = s, Offset = o } end }
+local UDim = {
+	new = function(s, o)
+		return { Scale = s, Offset = o }
+	end,
+}
 local UDim2 = {
-	new = function(xs, xo, ys, yo) return { X = UDim.new(xs, xo), Y = UDim.new(ys, yo) } end,
-	fromOffset = function(x, y) return { X = UDim.new(0, x), Y = UDim.new(0, y) } end,
-	fromScale = function(x, y) return { X = UDim.new(x, 0), Y = UDim.new(y, 0) } end,
+	new = function(xs, xo, ys, yo)
+		return { X = UDim.new(xs, xo), Y = UDim.new(ys, yo) }
+	end,
+	fromOffset = function(x, y)
+		return { X = UDim.new(0, x), Y = UDim.new(0, y) }
+	end,
+	fromScale = function(x, y)
+		return { X = UDim.new(x, 0), Y = UDim.new(y, 0) }
+	end,
 }
 
 -- Enum values are memoised so `humanoid.FloorMaterial == Enum.Material.Air` compares by identity.
@@ -243,9 +253,24 @@ Instance.__index = function(self, key)
 		return method
 	end
 	-- Event properties are created on first use.
-	if key == "Touched" or key == "Triggered" or key == "Activated" or key == "Event" or key == "OnServerEvent"
-		or key == "OnClientEvent" or key == "StateChanged" or key == "Changed" or key == "Died" or key == "CharacterAdded"
-		or key == "JumpRequest" or key == "PreSimulation" or key == "Heartbeat" or key == "RenderStepped" or key == "ChildAdded" or key == "DescendantAdded" then
+	if
+		key == "Touched"
+		or key == "Triggered"
+		or key == "Activated"
+		or key == "Event"
+		or key == "OnServerEvent"
+		or key == "OnClientEvent"
+		or key == "StateChanged"
+		or key == "Changed"
+		or key == "Died"
+		or key == "CharacterAdded"
+		or key == "JumpRequest"
+		or key == "PreSimulation"
+		or key == "Heartbeat"
+		or key == "RenderStepped"
+		or key == "ChildAdded"
+		or key == "DescendantAdded"
+	then
 		local signal = Signal.new()
 		rawset(self, key, signal)
 		return signal
@@ -577,7 +602,11 @@ function DataStoreService:GetOrderedDataStore(name: string)
 			for i = 1, math.min(pageSize, #rows) do
 				page[i] = rows[i]
 			end
-			return { GetCurrentPage = function() return page end }
+			return {
+				GetCurrentPage = function()
+					return page
+				end,
+			}
 		end,
 	}
 end
@@ -744,7 +773,9 @@ function Mock.spawnCharacter(player, position)
 	local lowerTorso = newInstance("Part")
 	lowerTorso.Name = "LowerTorso"
 	lowerTorso.Parent = character
-	for _, jointName in { "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee" } do
+	for _, jointName in
+		{ "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee" }
+	do
 		local motor = newInstance("Motor6D")
 		motor.Name = jointName
 		motor.Parent = lowerTorso
@@ -777,9 +808,17 @@ local function buildEnv(scriptInstance)
 		UDim = UDim,
 		UDim2 = UDim2,
 		Enum = Enum,
-		TweenInfo = { new = function() return {} end },
+		TweenInfo = {
+			new = function()
+				return {}
+			end,
+		},
 		Random = Random,
-		RaycastParams = { new = function() return {} end },
+		RaycastParams = {
+			new = function()
+				return {}
+			end,
+		},
 		script = scriptInstance,
 		typeof = function(v)
 			if type(v) == "table" and rawget(v, "_type") then

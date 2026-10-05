@@ -56,15 +56,21 @@ return function(test, expect)
 
 	test("momentum fills when fast and drains when slow", function()
 		local s = Momentum.new()
-		for _ = 1, 20 do Momentum.Update(s, 0.1, 20, 20) end
+		for _ = 1, 20 do
+			Momentum.Update(s, 0.1, 20, 20)
+		end
 		expect(math.abs(s.Value - 50) < 1e-6)
 		expect(math.abs(Momentum.Multiplier(s) - 1.5) < 1e-6)
-		for _ = 1, 10 do Momentum.Update(s, 0.1, 5, 20) end
+		for _ = 1, 10 do
+			Momentum.Update(s, 0.1, 5, 20)
+		end
 		expect(s.Value == 0)
 	end)
 	test("momentum caps at 100 and cap raises multiplier", function()
 		local s = Momentum.new()
-		for _ = 1, 100 do Momentum.Update(s, 0.1, 20, 20) end
+		for _ = 1, 100 do
+			Momentum.Update(s, 0.1, 20, 20)
+		end
 		expect(s.Value == 100 and Momentum.Multiplier(s) == 2 and Momentum.Multiplier(s, 5) == 5)
 	end)
 	test("speed cheat resets momentum", function()
@@ -81,7 +87,9 @@ return function(test, expect)
 		expect(s.Combo == 2)
 		Momentum.Pickup(s, 4)
 		expect(s.Combo == 1)
-		for i = 1, 200 do Momentum.Pickup(s, 4 + i * 0.1) end
+		for i = 1, 200 do
+			Momentum.Pickup(s, 4 + i * 0.1)
+		end
 		expect(Momentum.ComboMultiplier(s) == 3)
 		Momentum.Tick(s, 100)
 		expect(s.Combo == 0)
@@ -93,7 +101,7 @@ return function(test, expect)
 		expect(run(20, 0, 0, 0, ground, 0.12) == 0)
 	end)
 	test("surge raises top speed", function()
-		local surged = MovementMath.ParamsFor("Plain", "Balanced", true, 1, false, 16)
+		local surged = MovementMath.ParamsFor("Plain", "Balanced", true, 1, 16)
 		expect(math.abs(run(0, 0, 1, 0, surged, 1) - 36) < 1e-6)
 	end)
 	test("slide state machine: needs speed, ground and no cooldown; ends on release, air or decay", function()
@@ -196,7 +204,9 @@ return function(test, expect)
 		expect(SurgeMath.Current(s, 0) == 5)
 		SurgeMath.Add(s, 0.2) -- 5 * (1 - 0.2/1.6) = 4.375, plus 5
 		expect(math.abs(SurgeMath.Current(s, 0.2) - 9.375) < 1e-9)
-		for i = 1, 20 do SurgeMath.Add(s, 0.2 + i * 0.1) end
+		for i = 1, 20 do
+			SurgeMath.Add(s, 0.2 + i * 0.1)
+		end
 		expect(SurgeMath.Current(s, 2.2) == 16) -- capped
 		expect(math.abs(SurgeMath.Current(s, 2.2 + 0.8) - 8) < 1e-6) -- half-way through the fade
 		expect(SurgeMath.Current(s, 10) == 0)

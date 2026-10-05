@@ -90,7 +90,9 @@ local function refreshRound()
 	local activeTrial = ClientState.Trials.ActiveId
 	if activeTrial then
 		local trial = Config.TrialsById[activeTrial]
-		labels.Trial.Text = if trial then string.format("TRIAL: %s  (reach Depth %d)", trial.Name, trial.Target) else "WEEKLY TRIAL: go as deep as you can"
+		labels.Trial.Text = if trial
+			then string.format("TRIAL: %s  (reach Depth %d)", trial.Name, trial.Target)
+			else "WEEKLY TRIAL: go as deep as you can"
 	else
 		labels.Trial.Text = ""
 	end

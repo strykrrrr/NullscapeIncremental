@@ -73,7 +73,13 @@ local function renderItems()
 		local def = TrialMath.ItemDef(baseDef, trialFx) -- trial rewards raise stack caps
 		local level = ClientState.Items[def.Id] or 0
 		local unlocked = ItemMath.IsUnlocked(def, highest)
-		text(content, string.format("%s  %d/%d", def.Name, level, def.MaxLevel), 15, if unlocked then Palette.Text else Palette.Subtext, UDim2.fromOffset(8, y))
+		text(
+			content,
+			string.format("%s  %d/%d", def.Name, level, def.MaxLevel),
+			15,
+			if unlocked then Palette.Text else Palette.Subtext,
+			UDim2.fromOffset(8, y)
+		)
 		if not unlocked then
 			text(content, "Unlocks at Depth " .. def.UnlockDepth, 12, Palette.Subtext, UDim2.fromOffset(8, y + 19))
 		elseif level >= def.MaxLevel then
@@ -82,9 +88,16 @@ local function renderItems()
 			local cost = UpgradeMath.Cost(def, level)
 			text(content, "Cost " .. fmt(cost) .. " Gold", 12, Palette.Subtext, UDim2.fromOffset(8, y + 19))
 			local can = BigNum.atLeast(gold, cost)
-			button(content, "Buy", UDim2.fromOffset(250, y + 2), UDim2.fromOffset(60, 30), if can then Palette.Gold else Palette.VoidHaze, function()
-				Remotes.PurchaseItem:FireServer(def.Id, 1)
-			end)
+			button(
+				content,
+				"Buy",
+				UDim2.fromOffset(250, y + 2),
+				UDim2.fromOffset(60, 30),
+				if can then Palette.Gold else Palette.VoidHaze,
+				function()
+					Remotes.PurchaseItem:FireServer(def.Id, 1)
+				end
+			)
 		end
 		y += 40
 	end
@@ -131,10 +144,24 @@ local function renderEmbers()
 	local gain = PrestigeMath.EmbersGain(ClientState.TotalGifts)
 	text(content, "Embers: " .. fmt(embers), 16, Palette.EmberCore, UDim2.fromOffset(8, 0))
 	local can = PrestigeMath.CanIgnite(ClientState.TotalGifts)
-	text(content, if can then "Ignite now for +" .. fmt(gain) .. " Embers" else "Ignite needs 1e10 total Gifts", 13, Palette.Subtext, UDim2.fromOffset(8, 22), 230)
-	button(content, "Ignite", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), if can then Palette.EmberCore else Palette.VoidHaze, function()
-		Remotes.Ignite:FireServer()
-	end)
+	text(
+		content,
+		if can then "Ignite now for +" .. fmt(gain) .. " Embers" else "Ignite needs 1e10 total Gifts",
+		13,
+		Palette.Subtext,
+		UDim2.fromOffset(8, 22),
+		230
+	)
+	button(
+		content,
+		"Ignite",
+		UDim2.fromOffset(240, 4),
+		UDim2.fromOffset(70, 32),
+		if can then Palette.EmberCore else Palette.VoidHaze,
+		function()
+			Remotes.Ignite:FireServer()
+		end
+	)
 	local y = 48
 	local nodes = table.clone(Config.EmberTree)
 	table.insert(nodes, { Id = "Blaze", Name = "Blaze (repeatable)" })
@@ -146,10 +173,23 @@ local function renderEmbers()
 		if isBlaze or level == 0 then
 			local okBuy, reason = PrestigeMath.CanBuyNode(node.Id, owned, embers)
 			local cost = PrestigeMath.NodeCost(node.Id, owned)
-			text(content, "Cost " .. fmt(cost) .. (if reason and not okBuy and BigNum.atLeast(embers, cost) then "  - " .. reason else ""), 12, Palette.Subtext, UDim2.fromOffset(8, y + 18))
-			button(content, "Buy", UDim2.fromOffset(250, y + 2), UDim2.fromOffset(60, 28), if okBuy then Palette.EmberCore else Palette.VoidHaze, function()
-				Remotes.BuyTreeNode:FireServer(node.Id)
-			end)
+			text(
+				content,
+				"Cost " .. fmt(cost) .. (if reason and not okBuy and BigNum.atLeast(embers, cost) then "  - " .. reason else ""),
+				12,
+				Palette.Subtext,
+				UDim2.fromOffset(8, y + 18)
+			)
+			button(
+				content,
+				"Buy",
+				UDim2.fromOffset(250, y + 2),
+				UDim2.fromOffset(60, 28),
+				if okBuy then Palette.EmberCore else Palette.VoidHaze,
+				function()
+					Remotes.BuyTreeNode:FireServer(node.Id)
+				end
+			)
 		end
 		y += 38
 	end
@@ -213,9 +253,23 @@ local function renderHazards()
 	end
 	text(content, "Offers appear after you bank a round:", 13, Palette.Subtext, UDim2.fromOffset(8, y), 320)
 	y += 20
-	text(content, string.format("Enemy offer at Depth %d  (pick 1 of 2)", enemies.NextOfferDepth or 5), 14, Palette.Text, UDim2.fromOffset(8, y), 320)
+	text(
+		content,
+		string.format("Enemy offer at Depth %d  (pick 1 of 2)", enemies.NextOfferDepth or 5),
+		14,
+		Palette.Text,
+		UDim2.fromOffset(8, y),
+		320
+	)
 	y += 20
-	text(content, string.format("Curse offer at Depth %d  (pick 1 of 3, or skip)", curses.NextOfferDepth or 5), 14, Palette.Text, UDim2.fromOffset(8, y), 320)
+	text(
+		content,
+		string.format("Curse offer at Depth %d  (pick 1 of 3, or skip)", curses.NextOfferDepth or 5),
+		14,
+		Palette.Text,
+		UDim2.fromOffset(8, y),
+		320
+	)
 	y += 20
 	text(content, string.format("Greater Curse at Depth %d", curses.NextGreaterDepth or 25), 14, Palette.Text, UDim2.fromOffset(8, y), 320)
 	y += 30
@@ -234,7 +288,13 @@ local function renderHazards()
 	for _, id in Config.EnemyOrder do
 		local def = Config.Enemies[id]
 		local unlocked = (ClientState.Highest or 1) >= def.UnlockDepth
-		text(content, string.format("%s  Depth %d%s", id, def.UnlockDepth, if table.find(enemies.Active, id) then "  (active)" else ""), 13, if unlocked then Palette.Text else Palette.Subtext, UDim2.fromOffset(16, y))
+		text(
+			content,
+			string.format("%s  Depth %d%s", id, def.UnlockDepth, if table.find(enemies.Active, id) then "  (active)" else ""),
+			13,
+			if unlocked then Palette.Text else Palette.Subtext,
+			UDim2.fromOffset(16, y)
+		)
 		y += 20
 	end
 	y += 8
@@ -261,7 +321,14 @@ local function renderTrials()
 		text(content, "Trials unlock with the Void Shard node Trialbound.", 13, Palette.Subtext, UDim2.fromOffset(8, y), 380)
 		y += 24
 	end
-	text(content, string.format("Permanent: gift gain ^%.3f   +%d item stack   +%d curse option", fx.GiftPow, fx.ItemCap, fx.CurseOptions), 12, Palette.Subtext, UDim2.fromOffset(8, y), 390)
+	text(
+		content,
+		string.format("Permanent: gift gain ^%.3f   +%d item stack   +%d curse option", fx.GiftPow, fx.ItemCap, fx.CurseOptions),
+		12,
+		Palette.Subtext,
+		UDim2.fromOffset(8, y),
+		390
+	)
 	y += 22
 	if active then
 		local trial = if active == "Weekly" then { Name = "Weekly Trial (no target - go as deep as you can)" } else TrialMath.Get(active)
@@ -281,7 +348,14 @@ local function renderTrials()
 		for _, curse in weekly.Curses do
 			table.insert(names, Config.Curses[curse].Name)
 		end
-		text(content, table.concat(names, ", ") .. "   |   your best: Depth " .. weekly.Best, 11, Palette.Subtext, UDim2.fromOffset(8, y + 17), 390)
+		text(
+			content,
+			table.concat(names, ", ") .. "   |   your best: Depth " .. weekly.Best,
+			11,
+			Palette.Subtext,
+			UDim2.fromOffset(8, y + 17),
+			390
+		)
 		if unlocked and not active then
 			button(content, "Play", UDim2.fromOffset(320, y), UDim2.fromOffset(60, 26), Palette.Gold, function()
 				Remotes.StartTrial:FireServer("Weekly")
@@ -298,16 +372,37 @@ local function renderTrials()
 	end
 	for _, trial in Config.Trials do
 		local done = ClientState.Trials.Done[trial.Id]
-		text(content, string.format("%s  (reach Depth %d)%s", trial.Name, trial.Target, if done then "  DONE" else ""), 14, if done then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y), 300)
+		text(
+			content,
+			string.format("%s  (reach Depth %d)%s", trial.Name, trial.Target, if done then "  DONE" else ""),
+			14,
+			if done then Palette.FrostTeal else Palette.Text,
+			UDim2.fromOffset(8, y),
+			300
+		)
 		local names = {}
 		for _, curse in trial.Curses do
 			table.insert(names, Config.Curses[curse].Name)
 		end
-		text(content, table.concat(names, ", ") .. "  |  " .. TrialMath.RewardText(trial.Reward), 11, Palette.Subtext, UDim2.fromOffset(8, y + 17), 390)
+		text(
+			content,
+			table.concat(names, ", ") .. "  |  " .. TrialMath.RewardText(trial.Reward),
+			11,
+			Palette.Subtext,
+			UDim2.fromOffset(8, y + 17),
+			390
+		)
 		if unlocked and not active then
-			button(content, "Start", UDim2.fromOffset(320, y), UDim2.fromOffset(60, 26), if done then Palette.VoidHaze else Palette.HexPlum, function()
-				Remotes.StartTrial:FireServer(trial.Id)
-			end)
+			button(
+				content,
+				"Start",
+				UDim2.fromOffset(320, y),
+				UDim2.fromOffset(60, 26),
+				if done then Palette.VoidHaze else Palette.HexPlum,
+				function()
+					Remotes.StartTrial:FireServer(trial.Id)
+				end
+			)
 		end
 		y += 40
 	end
@@ -322,7 +417,13 @@ local function renderDaily()
 	end
 	text(content, "Daily reward (streak " .. d.Streak .. ")", 16, Palette.Text, UDim2.fromOffset(8, 0))
 	if d.NextDay then
-		text(content, "Day " .. d.NextDay .. ": " .. Config.Daily.Rewards[d.NextDay] .. " Tokens", 13, Palette.Subtext, UDim2.fromOffset(8, 22))
+		text(
+			content,
+			"Day " .. d.NextDay .. ": " .. Config.Daily.Rewards[d.NextDay] .. " Tokens",
+			13,
+			Palette.Subtext,
+			UDim2.fromOffset(8, 22)
+		)
 		button(content, "Claim", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), Palette.Gold, function()
 			Remotes.ClaimDaily:FireServer()
 		end)
@@ -333,7 +434,14 @@ local function renderDaily()
 	text(content, "Daily quests", 16, Palette.Text, UDim2.fromOffset(8, y))
 	y += 26
 	for _, q in d.Quests do
-		text(content, string.format("%s  (%d/%d)%s", q.Text, q.Progress, q.Target, if q.Done then "  done" else ""), 13, if q.Done then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y), 300)
+		text(
+			content,
+			string.format("%s  (%d/%d)%s", q.Text, q.Progress, q.Target, if q.Done then "  done" else ""),
+			13,
+			if q.Done then Palette.FrostTeal else Palette.Text,
+			UDim2.fromOffset(8, y),
+			300
+		)
 		text(content, string.format("Reward: %d %s", q.Reward.Amount, q.Reward.Currency), 12, Palette.Subtext, UDim2.fromOffset(8, y + 16))
 		y += 40
 	end
@@ -346,28 +454,71 @@ local function renderShards()
 	local null = BigNum.toNumber(ClientState.Currencies.Null or BigNum.Zero)
 	local gain = PrestigeMath.ShardsGainWithNull(ClientState.AscendPeakLog or 0, null)
 	text(content, "Void Shards: " .. fmt(shards), 16, Palette.HexPlum, UDim2.fromOffset(8, 0))
-	text(content, if gain >= 1 then "Ascend now for +" .. gain .. " Shards" else "Ascend needs about e300 total Gifts", 13, Palette.Subtext, UDim2.fromOffset(8, 22), 230)
-	button(content, "Ascend", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), if gain >= 1 then Palette.HexPlum else Palette.VoidHaze, function()
-		Remotes.Ascend:FireServer()
-	end)
+	text(
+		content,
+		if gain >= 1 then "Ascend now for +" .. gain .. " Shards" else "Ascend needs about e300 total Gifts",
+		13,
+		Palette.Subtext,
+		UDim2.fromOffset(8, 22),
+		230
+	)
+	button(
+		content,
+		"Ascend",
+		UDim2.fromOffset(240, 4),
+		UDim2.fromOffset(70, 32),
+		if gain >= 1 then Palette.HexPlum else Palette.VoidHaze,
+		function()
+			Remotes.Ascend:FireServer()
+		end
+	)
 	local nullGain = PrestigeMath.NullGain(ClientState.RupturePeakLog or 0)
-	text(content, "Null: " .. fmt(ClientState.Currencies.Null or BigNum.Zero) .. (if nullGain >= 1 then "   Rupture gives +" .. nullGain else "   Rupture needs about e1e5 Gifts"), 13, Palette.Subtext, UDim2.fromOffset(8, 40), 230)
-	button(content, "Rupture", UDim2.fromOffset(240, 40), UDim2.fromOffset(70, 28), if nullGain >= 1 then Palette.SignalRed else Palette.VoidHaze, function()
-		Remotes.Rupture:FireServer()
-	end)
+	text(
+		content,
+		"Null: "
+			.. fmt(ClientState.Currencies.Null or BigNum.Zero)
+			.. (if nullGain >= 1 then "   Rupture gives +" .. nullGain else "   Rupture needs about e1e5 Gifts"),
+		13,
+		Palette.Subtext,
+		UDim2.fromOffset(8, 40),
+		230
+	)
+	button(
+		content,
+		"Rupture",
+		UDim2.fromOffset(240, 40),
+		UDim2.fromOffset(70, 28),
+		if nullGain >= 1 then Palette.SignalRed else Palette.VoidHaze,
+		function()
+			Remotes.Rupture:FireServer()
+		end
+	)
 	local y = 76
 	local nodes = table.clone(Config.ShardTree)
 	table.insert(nodes, { Id = "Fracture", Name = "Fracture (repeatable)" })
 	for _, node in nodes do
 		local level = owned[node.Id] or 0
 		local repeatable = node.Id == "Fracture"
-		text(content, node.Name .. (if repeatable then "  Lv " .. level elseif level > 0 then "  (owned)" else ""), 14, if level > 0 and not repeatable then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y))
+		text(
+			content,
+			node.Name .. (if repeatable then "  Lv " .. level elseif level > 0 then "  (owned)" else ""),
+			14,
+			if level > 0 and not repeatable then Palette.FrostTeal else Palette.Text,
+			UDim2.fromOffset(8, y)
+		)
 		if repeatable or level == 0 then
 			local okBuy = PrestigeMath.CanBuyShardNode(node.Id, owned, shards)
 			text(content, "Cost " .. fmt(PrestigeMath.ShardNodeCost(node.Id, owned)), 12, Palette.Subtext, UDim2.fromOffset(8, y + 18))
-			button(content, "Buy", UDim2.fromOffset(250, y + 2), UDim2.fromOffset(60, 28), if okBuy then Palette.HexPlum else Palette.VoidHaze, function()
-				Remotes.BuyShardNode:FireServer(node.Id)
-			end)
+			button(
+				content,
+				"Buy",
+				UDim2.fromOffset(250, y + 2),
+				UDim2.fromOffset(60, 28),
+				if okBuy then Palette.HexPlum else Palette.VoidHaze,
+				function()
+					Remotes.BuyShardNode:FireServer(node.Id)
+				end
+			)
 		end
 		y += 38
 	end
@@ -394,7 +545,14 @@ local function renderSettings()
 	toggle("AutoBuy", "Auto-buy")
 	local order = { "Grip", "Balanced", "Slide" }
 	local nextStance = order[(table.find(order, s.Stance or "Balanced") or 2) % 3 + 1]
-	text(content, "Stance: " .. tostring(s.Stance) .. (if (ClientState.Highest or 1) < 8 then " (unlocks at Depth 8)" else ""), 15, Palette.Text, UDim2.fromOffset(8, y), 220)
+	text(
+		content,
+		"Stance: " .. tostring(s.Stance) .. (if (ClientState.Highest or 1) < 8 then " (unlocks at Depth 8)" else ""),
+		15,
+		Palette.Text,
+		UDim2.fromOffset(8, y),
+		220
+	)
 	button(content, "Cycle", UDim2.fromOffset(230, y - 2), UDim2.fromOffset(80, 28), Palette.FrostTeal, function()
 		Remotes.SetSetting:FireServer("Stance", nextStance)
 	end)
@@ -402,7 +560,14 @@ local function renderSettings()
 	local presets = { 0, 10, 100, 1000, 10000 }
 	local current = s.AutoIgniteAt or 0
 	local nextPreset = presets[(table.find(presets, current) or 0) % #presets + 1]
-	text(content, "Auto-Ignite at: " .. (if current == 0 then "Off" else current .. " Embers") .. " (needs Auto-Ignite node)", 13, Palette.Text, UDim2.fromOffset(8, y), 220)
+	text(
+		content,
+		"Auto-Ignite at: " .. (if current == 0 then "Off" else current .. " Embers") .. " (needs Auto-Ignite node)",
+		13,
+		Palette.Text,
+		UDim2.fromOffset(8, y),
+		220
+	)
 	button(content, "Cycle", UDim2.fromOffset(230, y - 2), UDim2.fromOffset(80, 28), Palette.FrostTeal, function()
 		Remotes.SetSetting:FireServer("AutoIgniteAt", nextPreset)
 	end)

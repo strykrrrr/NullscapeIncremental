@@ -46,7 +46,6 @@ export type Plot = {
 }
 
 local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
-local THICK = Config.TileGen.Thickness
 
 -- ===== Tile types =====
 
@@ -276,7 +275,8 @@ local function makeIsland(rng: Random, depth: number, weights: { [string]: numbe
 		local width = if wide and rng:NextNumber() < 0.7 then cfg.ArmWide else cfg.ArmNarrow
 		local alongX = d[1] ~= 0
 		local centre = size / 2 + length / 2
-		local arm = newPiece("Arm", "Flat", d[1] * centre, d[2] * centre, if alongX then length else width, if alongX then width else length, 0)
+		local arm =
+			newPiece("Arm", "Flat", d[1] * centre, d[2] * centre, if alongX then length else width, if alongX then width else length, 0)
 		arm.Axis, arm.Sign = if alongX then "X" else "Z", d[1] + d[2]
 		if depth >= cfg.Unlocks.Ramps and length >= cfg.SlopeMinLength and rng:NextNumber() < cfg.SlopeChance then
 			arm.Style = if rng:NextNumber() < 0.5 then "Ramp" else "Steps"
@@ -411,8 +411,19 @@ local function makeLauncher(lower: Piece, higher: Piece, kind: string): Piece?
 		isFinite(lx0, lx1, lz0, lz1, hx0, hx1, hz0, hz1, size),
 		string.format(
 			"TileGen.makeLauncher: non-finite input lower=%s(%s %s %s %s top %s) higher=%s(%s %s %s %s top %s) size=%s",
-			lower.Kind, tostring(lower.X), tostring(lower.Z), tostring(lower.SizeX), tostring(lower.SizeZ), tostring(lower.TopA),
-			higher.Kind, tostring(higher.X), tostring(higher.Z), tostring(higher.SizeX), tostring(higher.SizeZ), tostring(higher.TopA), tostring(size)
+			lower.Kind,
+			tostring(lower.X),
+			tostring(lower.Z),
+			tostring(lower.SizeX),
+			tostring(lower.SizeZ),
+			tostring(lower.TopA),
+			higher.Kind,
+			tostring(higher.X),
+			tostring(higher.Z),
+			tostring(higher.SizeX),
+			tostring(higher.SizeZ),
+			tostring(higher.TopA),
+			tostring(size)
 		)
 	)
 	if size < cfg.LauncherMin then
@@ -520,7 +531,14 @@ local function finalize(plot: Plot)
 end
 
 -- Last resort for the starter island: a bare pad straight out from the hub, always clear because nothing else is placed yet.
-local function addStarterFallback(rng: Random, weights: { [string]: number }, hub: Piece, islands: { { Piece } }, islandTier: { number }, pieces: { Piece })
+local function addStarterFallback(
+	rng: Random,
+	weights: { [string]: number },
+	hub: Piece,
+	islands: { { Piece } },
+	islandTier: { number },
+	pieces: { Piece }
+)
 	local cfg = Config.TileGen
 	local size = cfg.PadNarrow
 	local pad = newPiece("Pad", "Flat", hub.SizeX / 2 + cfg.GapMin + size / 2, 0, size, size, hub.TopA)
@@ -638,7 +656,9 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			for _ = 1, math.min(cfg.MaxSpires, 1 + (depth - cfg.Unlocks.Spires) // cfg.SpiresPerDepth) do
 				if addIsland(makeIsland(rng, depth, weights, cfg.SpireTiers[1]), islandsOfTier(0), 0, nil, false) then
 					for step = 2, #cfg.SpireTiers do
-						if not addIsland(makeIsland(rng, depth, weights, cfg.SpireTiers[step]), { #islands }, 0, cfg.SpireTierRise, true) then
+						if
+							not addIsland(makeIsland(rng, depth, weights, cfg.SpireTiers[step]), { #islands }, 0, cfg.SpireTierRise, true)
+						then
 							break
 						end
 					end

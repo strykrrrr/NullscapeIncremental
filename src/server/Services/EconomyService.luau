@@ -117,10 +117,7 @@ local function rebuild(player: Player)
 	for source, value in EconomyService.ExtraMults(player, data) do
 		mults[source] = value
 	end
-	local pows = {}
-	for source, value in EconomyService.ExtraPows(player, data) do
-		pows[source] = value
-	end
+	local pows = table.clone(EconomyService.ExtraPows(player, data))
 	pipelines[player] = EconomyMath.BuildGiftPipeline(data.GiftUpgrades, data.Stats.Depth, { Mults = mults, Pows = pows })
 end
 

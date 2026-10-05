@@ -234,7 +234,7 @@ function handlers.Daily(info)
 	end
 end
 
-function handlers.Badge(id, name, tokens)
+function handlers.Badge(_id, name, tokens)
 	if type(name) == "string" then
 		toastEvent:Fire(string.format("Badge: %s%s", name, if tokens and tokens > 0 then string.format("  (+%d Tokens)", tokens) else ""))
 	end

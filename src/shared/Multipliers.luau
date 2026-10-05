@@ -82,11 +82,7 @@ end
 
 -- Source names and values, for debug UIs ("1.2e45 -> 1.8e45, x1.5").
 function Multipliers.Breakdown(self: Pipeline): { [string]: any }
-	local out = {}
-	for source, value in self.mults do
-		out[source] = value
-	end
-	return out
+	return table.clone(self.mults)
 end
 
 return Multipliers

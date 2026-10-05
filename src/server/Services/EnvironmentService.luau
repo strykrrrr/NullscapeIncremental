@@ -104,8 +104,11 @@ local function scatterDebris()
 		part.Size = Vector3.new(size, size * (0.4 + rng:NextNumber() * 0.8), size * (0.6 + rng:NextNumber() * 0.8))
 		part.Color = DEBRIS_COLORS[rng:NextInteger(1, #DEBRIS_COLORS)]
 		part.Material = VisualStyle.Materials.Stone
-		part.CFrame = CFrame.new(math.cos(angle) * radius, cfg.DebrisMinY + rng:NextNumber() * (topY - cfg.DebrisMinY), math.sin(angle) * radius)
-			* CFrame.Angles(rng:NextNumber() * math.pi, rng:NextNumber() * math.pi, rng:NextNumber() * math.pi)
+		part.CFrame = CFrame.new(
+			math.cos(angle) * radius,
+			cfg.DebrisMinY + rng:NextNumber() * (topY - cfg.DebrisMinY),
+			math.sin(angle) * radius
+		) * CFrame.Angles(rng:NextNumber() * math.pi, rng:NextNumber() * math.pi, rng:NextNumber() * math.pi)
 		part.Parent = folder
 	end
 	folder.Parent = Workspace

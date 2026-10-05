@@ -130,7 +130,13 @@ local function buildPiece(piece, origin: CFrame, parent: Instance): Part
 	local color = VisualStyle.TileColors[piece.Type] or VisualStyle.Palette.StoneBase
 	local part
 	if piece.TopA == piece.TopB then
-		part = newSlab("Tile_" .. piece.Key, Vector3.new(piece.SizeX, THICK, piece.SizeZ), origin * CFrame.new(piece.X, piece.TopA - THICK / 2, piece.Z), color, parent)
+		part = newSlab(
+			"Tile_" .. piece.Key,
+			Vector3.new(piece.SizeX, THICK, piece.SizeZ),
+			origin * CFrame.new(piece.X, piece.TopA - THICK / 2, piece.Z),
+			color,
+			parent
+		)
 	elseif piece.Style == "Steps" then
 		part = buildSteps(piece, origin, color, parent)
 	else

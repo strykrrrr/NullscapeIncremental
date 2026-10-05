@@ -20,8 +20,8 @@ local function length(x: number, z: number): number
 end
 
 -- Parameters for the surface under the player. `tileType` may be nil (air or unknown).
--- `surge` adds studs/s of top speed (gifts, see SurgeMath). `sliding` is kept for callers; sliding has its own mover.
-function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: boolean, speedMult: number?, sliding: boolean?, surge: number?): Params
+-- `surge` adds studs/s of top speed (gifts, see SurgeMath). Sliding has its own mover (SlideStep).
+function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: boolean, speedMult: number?, surge: number?): Params
 	local m = Config.Movement
 	local st = Config.Stances[stance or "Balanced"] or Config.Stances.Balanced
 	local friction = m.Friction * m.FrictionScale * st.Friction
@@ -44,7 +44,14 @@ end
 
 -- Slide state machine. You start a slide while grounded, off cooldown, already moving at StartFraction of top speed.
 -- It ends when you let go, leave the ground, or the speed decays below EndSpeed. Returns (sliding, justStarted).
-function MovementMath.SlideStep(sliding: boolean, wantSlide: boolean, speed: number, grounded: boolean, ready: boolean?, top: number?): (boolean, boolean)
+function MovementMath.SlideStep(
+	sliding: boolean,
+	wantSlide: boolean,
+	speed: number,
+	grounded: boolean,
+	ready: boolean?,
+	top: number?
+): (boolean, boolean)
 	local slide = Config.Slide
 	if sliding then
 		if not wantSlide or not grounded or speed < slide.EndSpeed then

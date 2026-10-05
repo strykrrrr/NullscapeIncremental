@@ -310,7 +310,10 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
-	part.Color = if golden then VisualStyle.Palette.Gold elseif variant then VisualStyle.VariantColors[variant] else VisualStyle.Palette.GiftCream
+	part.Color = if golden
+		then VisualStyle.Palette.Gold
+		elseif variant then VisualStyle.VariantColors[variant]
+		else VisualStyle.Palette.GiftCream
 	part.Material = VisualStyle.Materials.Painted
 	local room = Vector3.new(math.max(0, tile.Size.X - GIFT_MARGIN), 0, math.max(0, tile.Size.Z - GIFT_MARGIN))
 	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * room.X, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * room.Z)
@@ -651,7 +654,11 @@ local function die(state: PlotState, player: Player, reason: string)
 		r.PendingGold = BigNum.Zero
 	end
 	AnalyticsLog.Event(player, "Death", 1, { Reason = reason, Phase = state.Round.Phase })
-	StateSync:FireClient(player, "Death", { Seconds = lockout, Reason = reason, Streak = r.DeathStreak, QuotaLost = lost, GoldLost = goldLost })
+	StateSync:FireClient(
+		player,
+		"Death",
+		{ Seconds = lockout, Reason = reason, Streak = r.DeathStreak, QuotaLost = lost, GoldLost = goldLost }
+	)
 	syncRound(state)
 	task.delay(lockout, function()
 		r.Falling = false
@@ -935,10 +942,16 @@ end
 local function tileUnder(state: PlotState, position: Vector3): (Part?, string?, number?)
 	local origin = state.Origin.Position
 	local feet = position.Y - origin.Y - STAND_HEIGHT
-	local piece, surface = TileGen.PieceAt(state.Plot, position.X - origin.X, position.Z - origin.Z, feet + STEP_UP_REACH, function(candidate)
-		local part = state.TileParts[candidate.Key]
-		return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
-	end)
+	local piece, surface = TileGen.PieceAt(
+		state.Plot,
+		position.X - origin.X,
+		position.Z - origin.Z,
+		feet + STEP_UP_REACH,
+		function(candidate)
+			local part = state.TileParts[candidate.Key]
+			return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
+		end
+	)
 	if not piece then
 		return nil, nil, nil
 	end
@@ -1106,7 +1119,11 @@ local function collect(player: Player, giftId)
 			r.PendingGold = BigNum.add(r.PendingGold, goldValue)
 		end
 		DailyService.Progress(player, "Golden", 1)
-		StateSync:FireClient(player, "Pickup", { Pos = giftPosition, Value = BigNum.toString(goldValue), Golden = true, Gold = true, AtRisk = not gift.Instant, Combo = 0 })
+		StateSync:FireClient(
+			player,
+			"Pickup",
+			{ Pos = giftPosition, Value = BigNum.toString(goldValue), Golden = true, Gold = true, AtRisk = not gift.Instant, Combo = 0 }
+		)
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
 		local meters = rt(player).Meters
@@ -1116,7 +1133,11 @@ local function collect(player: Player, giftId)
 		local earned = EconomyService.GrantGifts(player, 1, gift.Mult * skill)
 		SurgeMath.Add(runtime.Surge, os.clock())
 		runtime.RoundGifts = BigNum.add(runtime.RoundGifts, earned)
-		StateSync:FireClient(player, "Pickup", { Pos = giftPosition, Value = BigNum.toString(earned), Golden = false, Variant = gift.Variant, Combo = meters.Combo })
+		StateSync:FireClient(
+			player,
+			"Pickup",
+			{ Pos = giftPosition, Value = BigNum.toString(earned), Golden = false, Variant = gift.Variant, Combo = meters.Combo }
+		)
 		if gift.Variant == "Void" then
 			-- Void gift: raises gift gain to ^1.01 for 30 s.
 			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)
@@ -1235,7 +1256,11 @@ end
 -- Golden Rush: a golden gift drops on a plot (paid instantly) while the rush is on.
 -- Like every golden gift, they only appear once the beacon is open (never while still gathering), and only a few at a time.
 function PlotService.SpawnRushGift(state: PlotState)
-	if state.Plot and (state.Round.Phase == "BeaconLit" or state.Round.Phase == "Collapsing") and countLooseGolden(state) < Config.Gifts.MaxRushGolden then
+	if
+		state.Plot
+		and (state.Round.Phase == "BeaconLit" or state.Round.Phase == "Collapsing")
+		and countLooseGolden(state) < Config.Gifts.MaxRushGolden
+	then
 		spawnGift(state, true, true)
 	end
 end
@@ -1406,9 +1431,12 @@ function PlotService.SampleMeters(player: Player, dt: number)
 		-- Fastest this player can legitimately go right now: gear and class, ice, the Surge from recent pickups and a
 		-- slide's kick. Anything beyond SpeedCheat x this is flagged and costs their Momentum.
 		local profile = DataService.GetProfile(player)
-		local gear = if profile then ItemMath.SpeedMult(profile.Data.Items) * (Config.Classes[profile.Data.Classes.Equipped].Passive.SpeedMult or 1) else 1
+		local gear = if profile
+			then ItemMath.SpeedMult(profile.Data.Items) * (Config.Classes[profile.Data.Classes.Equipped].Passive.SpeedMult or 1)
+			else 1
 		local slideAllowed = r.Sliding or os.clock() < r.SlideGraceUntil -- a slide (and a slide-hop) can exceed top speed
-		local possibleMax = (m.MaxSpeed * gear * m.IceSpeed + SurgeMath.Current(r.Surge, os.clock())) * (if slideAllowed then Config.Slide.CapMult else 1)
+		local possibleMax = (m.MaxSpeed * gear * m.IceSpeed + SurgeMath.Current(r.Surge, os.clock()))
+			* (if slideAllowed then Config.Slide.CapMult else 1)
 		if not Momentum.CheckSpeed(r.Meters, speed, possibleMax * (r.SpeedAllowance or 1)) then
 			Momentum.Update(r.Meters, dt, speed, m.MaxSpeed, if r.Sliding then Config.Slide.MomentumMult else 1)
 		end
@@ -1498,7 +1526,8 @@ function PlotService.Start()
 				if state.Player == player and profile and state.Plot then
 					if state.Round.Phase == "Gathering" then
 						accumulators[player] = (accumulators[player] or 0) + dt
-						local interval = EconomyMath.SpawnInterval(profile.Data.GiftUpgrades) * CurseMath.SpawnIntervalMult(profile.Data.Curses.Active)
+						local interval = EconomyMath.SpawnInterval(profile.Data.GiftUpgrades)
+							* CurseMath.SpawnIntervalMult(profile.Data.Curses.Active)
 						while accumulators[player] >= interval do
 							accumulators[player] -= interval
 							spawnNormal(state)

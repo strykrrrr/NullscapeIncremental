@@ -161,20 +161,21 @@ local function animateTileWarnings()
 				end
 			else
 				local progress = math.clamp((now - info.Start) / info.Seconds, 0, 1)
-				local flash = 0.5 + 0.5 * math.sin(now * (8 + 18 * progress))
+				local pulse = 0.5 + 0.5 * math.sin(now * (8 + 18 * progress))
 				-- Red gets stronger and flashes faster as the drop gets closer. Reduce-effects keeps a steady tint, no shake.
-				local amount = if soft then 0.55 else 0.25 + 0.55 * flash * (0.4 + 0.6 * progress)
+				local amount = if soft then 0.55 else 0.25 + 0.55 * pulse * (0.4 + 0.6 * progress)
 				tile.Color = info.Color:Lerp(Palette.SignalRed, amount)
 				if not soft then
 					local shake = 0.05 + 0.35 * progress
-					tile.CFrame = info.Base + Vector3.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake * 0.4, (math.random() - 0.5) * shake)
+					tile.CFrame = info.Base
+						+ Vector3.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake * 0.4, (math.random() - 0.5) * shake)
 				end
 				if progress > 0.3 then
 					if not info.Marker then
 						info.Marker, info.MarkerLabel = makeMarker(tile)
 					end
 					if info.MarkerLabel then
-						info.MarkerLabel.TextTransparency = 0.5 - 0.5 * flash
+						info.MarkerLabel.TextTransparency = 0.5 - 0.5 * pulse
 					end
 				end
 			end
@@ -440,10 +441,14 @@ function FeedbackController.Start()
 		local surge = SurgeMath.Current(ClientState.Surge, os.clock())
 		surgeFill.Size = UDim2.fromScale(math.clamp(surge / Config.Surge.Cap, 0, 1), 1)
 		local slideState, cooldown = MovementController.GetSlideStatus()
-		surgeLabel.Text = if slideState == "sliding" then "SLIDING - steer to carve, jump to hop, release to end"
+		surgeLabel.Text = if slideState == "sliding"
+			then "SLIDING - steer to carve, jump to hop, release to end"
 			elseif slideState == "cooldown" then string.format("slide ready in %.1fs", cooldown)
 			else "SURGE: chain gifts   |   run fast, then hold SHIFT / C / B to SLIDE"
-		surgeLabel.TextColor3 = if slideState == "sliding" then Palette.Amber elseif slideState == "ready" then Palette.Subtext else Palette.Subtext
+		surgeLabel.TextColor3 = if slideState == "sliding"
+			then Palette.Amber
+			elseif slideState == "ready" then Palette.Subtext
+			else Palette.Subtext
 	end)
 
 	-- Knocked-out characters fade while they wait; they come back solid.

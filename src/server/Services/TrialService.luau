@@ -159,7 +159,16 @@ local function finishWeekly(player: Player, profile): number
 		DataService.AddCurrency(player, "Tokens", BigNum.new(TrialMath.WeeklyTokens(score)))
 		submitScore(player, week, score)
 	end
-	StateSync:FireClient(player, "Toast", string.format("Weekly Trial over: cleared Depth %d%s  (+%d Tokens)", score, if improved then " - new personal best!" else "", TrialMath.WeeklyTokens(score)))
+	StateSync:FireClient(
+		player,
+		"Toast",
+		string.format(
+			"Weekly Trial over: cleared Depth %d%s  (+%d Tokens)",
+			score,
+			if improved then " - new personal best!" else "",
+			TrialMath.WeeklyTokens(score)
+		)
+	)
 	return score
 end
 
@@ -212,7 +221,11 @@ function TrialService.OnDepth(player: Player, depth: number): boolean
 	StateSync:FireClient(
 		player,
 		"Toast",
-		string.format("TRIAL COMPLETE: %s! %s", trial.Name, if first then "Reward: " .. TrialMath.RewardText(trial.Reward) else "(reward already earned)")
+		string.format(
+			"TRIAL COMPLETE: %s! %s",
+			trial.Name,
+			if first then "Reward: " .. TrialMath.RewardText(trial.Reward) else "(reward already earned)"
+		)
 	)
 	return true
 end

@@ -20,7 +20,8 @@ local function describe(kind: string, id: string): (string, string)
 	if kind == "Curse" or kind == "Greater" then
 		local c = Config.Curses[id]
 		local reward = c.Reward
-		local text = if reward.Gifts then string.format("x%.2f gifts", reward.Gifts)
+		local text = if reward.Gifts
+			then string.format("x%.2f gifts", reward.Gifts)
 			elseif reward.Gold then string.format("x%.2f Gold", reward.Gold)
 			else string.format("x%.2f all", reward.All)
 		return c.Name, string.format("%s\n\nReward: %s\nWeight %d", c.Desc, text, c.Weight)
@@ -55,7 +56,8 @@ local function show(offer)
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 24
 	title.TextColor3 = Palette.Text
-	title.Text = if offer.Kind == "Curse" then "Choose a curse (or skip)"
+	title.Text = if offer.Kind == "Curse"
+		then "Choose a curse (or skip)"
 		elseif offer.Kind == "Greater" then "GREATER CURSE - brutal, x10 reward (skipping costs Gold)"
 		else "A new hazard joins your plot - pick one"
 	title.Size = UDim2.new(1, 0, 0, 40)

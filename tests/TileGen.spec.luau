@@ -30,7 +30,15 @@ return function(test, expect)
 		expect(#a.Pieces == #b.Pieces)
 		for i, p in a.Pieces do
 			local q = b.Pieces[i]
-			expect(p.Key == q.Key and p.X == q.X and p.Z == q.Z and p.TopA == q.TopA and p.TopB == q.TopB and p.Type == q.Type and p.Kind == q.Kind)
+			expect(
+				p.Key == q.Key
+					and p.X == q.X
+					and p.Z == q.Z
+					and p.TopA == q.TopA
+					and p.TopB == q.TopB
+					and p.Type == q.Type
+					and p.Kind == q.Kind
+			)
 		end
 		expect(TileGen.Generate(43, 6, 20, 0, 2, false).Radius ~= a.Radius or #TileGen.Generate(43, 6, 20, 0, 2, false).Pieces ~= #a.Pieces)
 	end)
@@ -57,7 +65,10 @@ return function(test, expect)
 		forEachPlot(10, function(plot, width, depth, tiers, seed)
 			local ok, bad = TileGen.Reachability(plot)
 			expect(ok, string.format("w%d d%d t%d s%d unreachable: %s", width, depth, tiers, seed, table.concat(bad, ",")))
-			expect(plot.Removed == 0, string.format("w%d d%d t%d s%d: the safety net dropped %d islands", width, depth, tiers, seed, plot.Removed))
+			expect(
+				plot.Removed == 0,
+				string.format("w%d d%d t%d s%d: the safety net dropped %d islands", width, depth, tiers, seed, plot.Removed)
+			)
 		end)
 	end)
 
@@ -66,9 +77,16 @@ return function(test, expect)
 			for i, a in plot.Pieces do
 				for j = i + 1, #plot.Pieces do
 					local b = plot.Pieces[j]
-					local joined = a.Island == b.Island or a.Kind == "Bridge" or b.Kind == "Bridge" or a.Kind == "Launcher" or b.Kind == "Launcher"
+					local joined = a.Island == b.Island
+						or a.Kind == "Bridge"
+						or b.Kind == "Bridge"
+						or a.Kind == "Launcher"
+						or b.Kind == "Launcher"
 					if not joined then
-						expect(rectGap(a, b) >= Config.TileGen.Clearance - 1e-6, string.format("%s and %s are %.2f apart", a.Key, b.Key, rectGap(a, b)))
+						expect(
+							rectGap(a, b) >= Config.TileGen.Clearance - 1e-6,
+							string.format("%s and %s are %.2f apart", a.Key, b.Key, rectGap(a, b))
+						)
 					end
 				end
 			end
@@ -141,7 +159,10 @@ return function(test, expect)
 			for _, p in plot.Pieces do
 				highest = math.max(highest, p.Tier)
 				if p.Tier > 0 then
-					expect(p.TopA >= Config.TileGen.HubTop + Config.TileGen.MinTop + Config.Vertical.TierHeight - 1e-6, "upper tier island sits too low")
+					expect(
+						p.TopA >= Config.TileGen.HubTop + Config.TileGen.MinTop + Config.Vertical.TierHeight - 1e-6,
+						"upper tier island sits too low"
+					)
 				end
 			end
 		end
@@ -181,7 +202,9 @@ return function(test, expect)
 		local plot = { Pieces = { low, high } }
 		expect(TileGen.PieceAt(plot, 0, 0, 20).Key == "high")
 		expect(TileGen.PieceAt(plot, 0, 0, 5).Key == "low", "a piece above the limit is not underfoot")
-		expect(TileGen.PieceAt(plot, 0, 0, 20, function(p) return p.Key ~= "high" end).Key == "low", "fallen pieces are skipped")
+		expect(TileGen.PieceAt(plot, 0, 0, 20, function(p)
+			return p.Key ~= "high"
+		end).Key == "low", "fallen pieces are skipped")
 		expect(TileGen.PieceAt(plot, 50, 0, 20) == nil)
 	end)
 
@@ -190,8 +213,14 @@ return function(test, expect)
 		expect(flat > up and down > flat, "reach: down > flat > up")
 		expect(TileGen.JumpReach(Config.TileGen.JumpRise) >= Config.TileGen.GapMax + 0.5, "a normal jump covers the biggest placed gap")
 		expect(TileGen.JumpReach(30) < 0, "above the apex is out of reach")
-		expect(TileGen.JumpReach(Config.TileGen.BounceRise, Config.Gifts.BounceVelocity) >= Config.TileGen.GapMax + 0.5, "a bounce pad clears its rise")
-		expect(TileGen.JumpReach(Config.Vertical.TierHeight, Config.Vertical.PadVelocity) >= Config.TileGen.GapMax + 0.5, "a lift pad clears a tier")
+		expect(
+			TileGen.JumpReach(Config.TileGen.BounceRise, Config.Gifts.BounceVelocity) >= Config.TileGen.GapMax + 0.5,
+			"a bounce pad clears its rise"
+		)
+		expect(
+			TileGen.JumpReach(Config.Vertical.TierHeight, Config.Vertical.PadVelocity) >= Config.TileGen.GapMax + 0.5,
+			"a lift pad clears a tier"
+		)
 	end)
 
 	test("reachability reports an island that is too far to jump to", function()
