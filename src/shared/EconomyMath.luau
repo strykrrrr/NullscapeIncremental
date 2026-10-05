@@ -46,9 +46,9 @@ function EconomyMath.SpawnInterval(levels: { [string]: number }): number
 	return math.max(Balance.SpawnIntervalMin, Balance.SpawnIntervalStart * 0.95 ^ level(levels, "QuickSpawn"))
 end
 
--- Bigger Piles: +1 max gifts per tile per level.
-function EconomyMath.MaxGiftsPerTile(levels: { [string]: number }): number
-	return Balance.StartGiftsPerTile + level(levels, "BiggerPiles")
+-- Bigger Piles: more gifts already waiting when a round starts (the plot never holds more than the round still needs).
+function EconomyMath.StartingGifts(levels: { [string]: number }): number
+	return Balance.StartGifts + Balance.BiggerPilesGifts * level(levels, "BiggerPiles")
 end
 
 -- Better Odds: +2% rare tile chance per level.

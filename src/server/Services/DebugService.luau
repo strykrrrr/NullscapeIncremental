@@ -18,6 +18,11 @@ local DebugCommand = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Deb
 
 local restartRound: ((Player) -> ())? = nil
 local landHit: ((Player, string) -> ())? = nil
+local setMod: ((Player, string) -> ())? = nil
+
+function DebugService.SetModHandler(handler: (Player, string) -> ())
+	setMod = handler
+end
 
 function DebugService.SetHitHandler(handler: (Player, string) -> ())
 	landHit = handler
@@ -94,6 +99,8 @@ local function run(player: Player, command: string, arg: any)
 		if restartRound then
 			restartRound(player)
 		end
+	elseif command == "OpenPassage" and setMod then
+		setMod(player, "Passage")
 	elseif command == "KnockOut" and landHit then
 		landHit(player, "Echo") -- a heavy hit: lockout, lost progress, daze
 	elseif command == "Stagger" and landHit then

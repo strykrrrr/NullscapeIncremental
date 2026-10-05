@@ -64,7 +64,7 @@ type PlotState = {
 	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
 	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers
 	Decoys: { Part }, -- False Beacons curse decoys
-	Mods: { GoldMult: number, EnemySpeed: number }, -- round modifiers from altars
+	Mods: { GoldMult: number, EnemySpeed: number, Passage: boolean }, -- round modifiers from altars (Passage: golden gifts may appear while gathering)
 	RoundStart: number, -- os.clock() when this round began
 	WardenLeft: number, -- seconds left to survive in a Warden round
 	WardenFailed: boolean,
@@ -229,6 +229,17 @@ local function clearGifts(state: PlotState)
 	table.clear(state.Gifts)
 end
 
+-- Instant (rare / rush) golden gifts currently lying on the plot.
+local function countLooseGolden(state: PlotState): number
+	local n = 0
+	for _, gift in state.Gifts do
+		if gift.Golden and gift.Instant then
+			n += 1
+		end
+	end
+	return n
+end
+
 -- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
 -- being held at risk until banking like collapse golden gifts.
 local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
@@ -243,10 +254,12 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 		return
 	end
 	local tile = solid[GiftMath.Pick(weights, math.random())]
-	-- Rare golden: a small share of normal spawns turn golden (Golden Touch and Ignites raise it).
-	if not golden then
+	-- Golden gifts do not appear among the normal gifts unless an Altar of Passage is open this round (otherwise they
+	-- only come once the beacon opens). With the passage open a share of spawns turn golden, up to a few waiting at once.
+	if not golden and state.Mods.Passage and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
 		local data = DataService.GetProfile(state.Player).Data
 		local chance = GiftMath.RareGoldenChance(PrestigeService.GetEffects(state.Player).GoldenChanceMult, data.Stats.Ignites)
+			* Config.AltarRules.PassageChanceMult
 		if math.random() < chance then
 			golden, instant = true, true
 		end
@@ -302,15 +315,33 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	end
 end
 
-local function giftCap(state: PlotState): number
-	local levels = DataService.GetProfile(state.Player).Data.GiftUpgrades
-	local solid = 0
-	for _, part in state.TileParts do
-		if part:GetAttribute("Solid") then
-			solid += 1
+-- The plot never holds more normal gifts than the round still needs: quota minus what you have already collected. So
+-- standing around does not stockpile gifts to sweep up later; waiting just means waiting.
+local function countNormal(state: PlotState): number
+	local n = 0
+	for _, gift in state.Gifts do
+		if not gift.Golden then
+			n += 1
 		end
 	end
-	return EconomyMath.MaxGiftsPerTile(levels) * solid
+	return n
+end
+
+local function spawnNormal(state: PlotState): boolean
+	if countNormal(state) >= state.Round.Quota - state.Round.Collected then
+		-- Normal gifts are capped, but an open passage still lets gold turn up (it does not count against the cap).
+		if state.Mods.Passage and state.Round.Phase == "Gathering" and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
+			local data = DataService.GetProfile(state.Player).Data
+			local chance = GiftMath.RareGoldenChance(PrestigeService.GetEffects(state.Player).GoldenChanceMult, data.Stats.Ignites)
+				* Config.AltarRules.PassageChanceMult
+			if math.random() < chance then
+				spawnGift(state, true, true)
+			end
+		end
+		return false
+	end
+	spawnGift(state, false)
+	return true
 end
 
 local buildPlot -- forward declaration
@@ -320,7 +351,7 @@ local function beginRound(state: PlotState)
 	state.GenerationId += 1
 	clearGifts(state)
 	state.GoldenCollected = 0
-	state.Mods = { GoldMult = 1, EnemySpeed = 1 }
+	state.Mods = { GoldMult = 1, EnemySpeed = 1, Passage = false }
 	state.AltarUsed = false
 	for _, marker in state.Markers do
 		marker.Part:Destroy()
@@ -363,8 +394,8 @@ local function beginRound(state: PlotState)
 	PlotService.StartWarden(state)
 	-- A few gifts are already waiting so the round starts moving immediately.
 	if state.Round.Phase == "Gathering" then
-		for _ = 1, Config.Balance.StartGifts do
-			spawnGift(state, false)
+		for _ = 1, EconomyMath.StartingGifts(DataService.GetProfile(state.Player).Data.GiftUpgrades) do
+			spawnNormal(state)
 		end
 	end
 	state.RoundStart = os.clock()
@@ -804,6 +835,9 @@ function PlotService.UseAltar(state: PlotState, player: Player, altar: string, s
 	elseif resolved == "Ward" then
 		r.Shields += 1
 		StateSync:FireClient(player, "Shield", r.Shields)
+	elseif resolved == "Passage" then
+		state.Mods.Passage = true
+		StateSync:FireClient(player, "Toast", "The passage opens: golden gifts will now appear among the gifts this round")
 	elseif resolved == "Greed" then
 		state.Mods.GoldMult *= 3
 		state.Mods.EnemySpeed *= 2
@@ -1092,7 +1126,7 @@ local function onProfileLoaded(player: Player)
 		Members = { [player] = true },
 		Markers = {},
 		Decoys = {},
-		Mods = { GoldMult = 1, EnemySpeed = 1 },
+		Mods = { GoldMult = 1, EnemySpeed = 1, Passage = false },
 		AltarUsed = false,
 		WardenLeft = 0,
 		WardenFailed = false,
@@ -1156,9 +1190,18 @@ function PlotService.SpriteCollect(state: PlotState, giftId: number)
 end
 
 -- Golden Rush: a golden gift drops on a plot (paid instantly) while the rush is on.
+-- Like every golden gift, they only appear once the beacon is open (never while still gathering), and only a few at a time.
 function PlotService.SpawnRushGift(state: PlotState)
-	if state.Plot and (state.Round.Phase == "Gathering" or state.Round.Phase == "BeaconLit") then
+	if state.Plot and (state.Round.Phase == "BeaconLit" or state.Round.Phase == "Collapsing") and countLooseGolden(state) < Config.Gifts.MaxRushGolden then
 		spawnGift(state, true, true)
+	end
+end
+
+-- Studio debug: flip a round modifier ("Passage" opens golden gifts while gathering).
+function PlotService.DebugMod(player: Player, mod: string)
+	local state = plots[player]
+	if state and mod == "Passage" then
+		state.Mods.Passage = true
 	end
 end
 
@@ -1428,15 +1471,7 @@ function PlotService.Start()
 						local interval = EconomyMath.SpawnInterval(profile.Data.GiftUpgrades) * CurseMath.SpawnIntervalMult(profile.Data.Curses.Active)
 						while accumulators[player] >= interval do
 							accumulators[player] -= interval
-							local normal = 0
-							for _, gift in state.Gifts do
-								if not gift.Golden then
-									normal += 1
-								end
-							end
-							if normal < giftCap(state) then
-								spawnGift(state, false)
-							end
+							spawnNormal(state)
 						end
 					end
 					refreshBeacon(state)

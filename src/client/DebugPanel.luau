@@ -23,6 +23,7 @@ local COMMANDS = {
 	{ "+1e9 Gold", "GiveGold" },
 	{ "+1000 Embers", "GiveEmbers" },
 	{ "Clear curses + enemies", "ClearHazards" },
+	{ "Open Altar of Passage", "OpenPassage" },
 	{ "Get knocked out (heavy hit)", "KnockOut" },
 	{ "Get staggered (light hit)", "Stagger" },
 	{ "Restart round", "RestartRound" },

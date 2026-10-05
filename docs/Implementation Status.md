@@ -96,3 +96,8 @@ Sentry "line of sight" is just range because plots have no walls (tiered plots c
   a later optimal Ignite point or stronger early Ember nodes — tune `Config.Prestige` / `Config.EmberTree`.
 - Placeholder numbers (marked in `Config.luau`): Gold item prices, softcap level (200), mastery XP curve, altar
   costs, per-Ignite golden bonus, sprite rates, Greater Curse skip cost, tile gift cap.
+
+## Gift cap and golden-gift rules
+- Normal gifts on a plot are capped at what the round still needs (`Quota - Collected`), so standing idle can no longer stockpile gifts. Bigger Piles now raises how many gifts are waiting when a round starts.
+- Golden gifts do not spawn among normal gifts while gathering. They appear once the beacon opens (Golden Rush, capped at `Gifts.MaxRushGolden`), or earlier if an Altar of Passage is opened that round (`Altars.Passage`; boosted chance, at most `Gifts.MaxLooseGolden` loose at once, outside the normal cap).
+- Covered by the integration "Ninth phase" and the Passage altar unit test.

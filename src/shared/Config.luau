@@ -28,8 +28,6 @@ Config.Balance = {
 	SpawnIntervalMin = 0.1,
 	StartPlotWidth = 3,
 	MaxPlotWidth = 9,
-	-- The design doc does not give a starting cap per tile; placeholder until Phase 2 tuning.
-	StartGiftsPerTile = 3,
 	CollapseBase = 15, -- collapse length = 15 s + 0.1 s per Depth, max 25 s
 	CollapsePerDepth = 0.1,
 	CollapseMax = 25,
@@ -40,7 +38,8 @@ Config.Balance = {
 	CollectSlack = 4,
 	RespawnDelay = 2, -- seconds (legacy; see Config.Death)
 	BankDelay = 3.5, -- seconds the round summary stays up before the next plot builds
-	StartGifts = 5, -- gifts already on the plot when a round begins
+	StartGifts = 5, -- gifts already on the plot when a round begins (Bigger Piles adds more; never above the round quota)
+	BiggerPilesGifts = 2, -- extra gifts waiting at round start per Bigger Piles level
 	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
 }
 
@@ -354,7 +353,9 @@ Config.Offline = {
 
 -- Golden gift sources. Rare spawn base chance is from the doc (0.5%); the per-Ignite bonus is a placeholder.
 Config.Gifts = {
-	RareGoldenChance = 0.005,
+	RareGoldenChance = 0.005, -- only while an Altar of Passage is open: golden gifts otherwise appear only once the beacon opens
+	MaxLooseGolden = 3, -- golden gifts waiting on the plot at once (so standing idle never stockpiles them)
+	MaxRushGolden = 8,
 	IgniteGoldenBonus = 0.1, -- each Ignite raises golden chance by 10% of base (permanent)
 	GildedCollapseWeight = 3, -- gilded tiles are 3x as likely to hold golden gifts during a collapse
 	BrittleDropDelay = 3, -- seconds after a step before a brittle tile falls
@@ -449,15 +450,18 @@ Config.Party = {
 Config.Altars = {
 	Fortune = { Name = "Altar of Fortune", Desc = "Free: a random boon or bane for this round" },
 	Greed = { Name = "Altar of Greed", Desc = "10% of your Gold: x3 golden gifts this collapse, enemies twice as fast" },
+	Passage = { Name = "Altar of Passage", Desc = "Gold: golden gifts start appearing among the gifts this round (until then they only appear once the beacon opens)" },
 	Ward = { Name = "Altar of Ward", Desc = "Gold: one shield that blocks a hit or a fall" },
 	Cleansing = { Name = "Altar of Cleansing", Desc = "Gold: remove one active curse" },
 	Mirror = { Name = "Mirror Shrine", Desc = "Free: repeat the last altar you used" },
 }
-Config.AltarOrder = { "Fortune", "Greed", "Ward", "Cleansing", "Mirror" }
+Config.AltarOrder = { "Fortune", "Greed", "Passage", "Ward", "Cleansing", "Mirror" }
 Config.AltarRules = {
 	MinDepth = 10,
 	Chance = 0.25,
 	GreedGoldFraction = 0.1,
+	PassageGoldenGifts = 10, -- placeholder cost: this many golden gifts of Gold
+	PassageChanceMult = 10, -- with the passage open, golden gifts are this x the rare-golden chance among normal spawns
 	WardGoldenGifts = 5, -- placeholder: Ward costs this many golden gifts' worth of Gold, scaling with Depth
 	CleansingGoldenGifts = 40, -- placeholder ("Gold (large)")
 	FortuneOutcomes = { "DoubleGold", "ExtraEnemy", "FreeShield" },

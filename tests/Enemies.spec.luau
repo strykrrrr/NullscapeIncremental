@@ -139,4 +139,17 @@ return function(test, expect)
 		expect(AltarLogic.Resolve("Mirror", "Greed") == "Greed" and AltarLogic.Resolve("Mirror", "") == nil)
 		expect(AltarLogic.Resolve("Ward", "Greed") == "Ward")
 	end)
+
+	test("altar of passage exists, costs gold that scales with depth, and can be mirrored", function()
+		expect(Config.Altars.Passage and table.find(Config.AltarOrder, "Passage"))
+		local gv = BigNum.new(100)
+		expect(AltarLogic.Cost("Passage", BigNum.new(1e6), gv, 10) == BigNum.new(1000)) -- 10 golden gifts
+		expect(AltarLogic.Cost("Passage", BigNum.new(1e6), gv, 50) == BigNum.new(3000)) -- scales with Depth
+		expect(AltarLogic.Resolve("Mirror", "Passage") == "Passage")
+		local seen = false
+		for i = 1, 600 do
+			if AltarLogic.Roll(Random.new(i), 30, "") == "Passage" then seen = true end
+		end
+		expect(seen, "passage should be rollable")
+	end)
 end

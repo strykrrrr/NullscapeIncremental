@@ -518,8 +518,10 @@ do
 		end
 		return Vector3.new(0, 0, -1)
 	end
-	-- Movement is measured on solid ground: no random holes in the plot for this part of the test.
+	-- Movement is measured on solid ground: no random holes in the plot, and no gifts to pick up mid-measurement.
 	Config.TileGen.EmptyChance = 0
+	local savedBalance = { Start = Config.Balance.SpawnIntervalStart, Min = Config.Balance.SpawnIntervalMin, Gifts = Config.Balance.StartGifts }
+	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts = 1e9, 1e9, 0
 
 	-- Our own controller has taken over from the Humanoid.
 	assert(humanoid.PlatformStand == true, "Humanoid walking is still active (PlatformStand is off)")
@@ -699,6 +701,7 @@ do
 	end
 	humanoid.MoveDirection = Vector3.zero
 	assert(lowest < groundY - 20, string.format("walked off the edge but never fell (lowest y %.1f)", lowest))
+	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts = savedBalance.Start, savedBalance.Min, savedBalance.Gifts
 	print(string.format("  movement: walk %.1f studs/s, stop %.1f studs | slide burst %.1f studs/s, %.1f vs run %.1f studs, coast %.1f | surge %.1f -> %.1f", walking, stopDrift, slideSpeedNow, slideDist, runDist, slideCarry, baseSpeed, surgedSpeed))
 end
 
@@ -765,7 +768,7 @@ do
 				end
 			end
 		end
-		if Mock.Sched.time >= nextBuy5 then
+		if Mock.Sched.time >= nextBuy5 and ClientState.Trials.ActiveId ~= nil then -- never buy once the trial has ended (that would spend real progress)
 			nextBuy5 = Mock.Sched.time + 3
 			for _, id in { "WrappingPaper", "RibbonPress", "QuickSpawn" } do
 				Remotes:FindFirstChild("PurchaseUpgrade"):FireServer(id, "Max")
@@ -780,7 +783,7 @@ do
 	assert(ClientState.Trials.ActiveId == nil, "the trial never finished (depth " .. tostring(profile5.Data.Stats.Depth) .. ")")
 	assert(profile5.Data.Trials.Done.Trial1, "the win was not recorded")
 	assert(profile5.Data.Stats.Depth == realDepth and profile5.Data.Stats.HighestDepth == realHighest, "real Depth not restored")
-	assert(profile5.Data.GiftUpgrades.WrappingPaper == 12 and profile5.Data.Items.StrideBand == 2, "real upgrades not restored")
+	assert(profile5.Data.GiftUpgrades.WrappingPaper == 12 and profile5.Data.Items.StrideBand == 2, "real upgrades not restored: WP=" .. tostring(profile5.Data.GiftUpgrades.WrappingPaper) .. " stride=" .. tostring(profile5.Data.Items.StrideBand))
 	assert(profile5.Data.Currencies.Gifts == realGifts, "real Gifts not restored")
 	assert(#profile5.Data.Curses.Active == 0, "trial curses were not removed")
 	local fx = TrialMath.Effects(ClientState.Trials.Done)
@@ -1032,6 +1035,61 @@ do
 	Mock.removePlayer(arriveGuest)
 	Mock.removePlayer(arriveHost)
 	Mock.step(2)
+end
+
+-- ===== Ninth phase: standing around must not stockpile gifts, and golden gifts need an open passage (or an open beacon) =====
+do
+	local prof = DataService.GetProfile(player)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	prof.Data.GiftUpgrades.QuickSpawn = 53 -- spawns as fast as possible, so any missing cap would show at once
+	serverModule("Services/EconomyService").Refresh(player)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
+	Mock.step(5)
+	local function census()
+		local normal, golden = 0, 0
+		for _, child in plotModel():GetChildren() do
+			if child:GetAttribute("GiftId") then
+				if child:GetAttribute("Golden") then golden += 1 else normal += 1 end
+			end
+		end
+		return normal, golden
+	end
+	local worstOver, maxGoldenWhileGathering, maxNormal = 0, 0, 0
+	-- (a) idle for a long while: the plot never holds more than the round still needs, and no gold appears.
+	for _ = 1, 240 do -- 120 s
+		Mock.step(0.5)
+		local r = ClientState.Round
+		if r.Phase == "Gathering" then
+			local normal, golden = census()
+			maxNormal = math.max(maxNormal, normal)
+			maxGoldenWhileGathering = math.max(maxGoldenWhileGathering, golden)
+			worstOver = math.max(worstOver, normal - (r.Quota - r.Collected))
+		end
+		if r.Phase == "BeaconLit" then
+			break -- the idle player's own pickups lit the beacon: the cap held all the way there
+		end
+	end
+	assert(worstOver <= 1, string.format("the plot held %d more gifts than the round still needs", worstOver))
+	assert(maxGoldenWhileGathering == 0, "golden gifts appeared while gathering without an altar")
+	-- (b) with the passage open, golden gifts do appear, but only a few at a time, and the normal cap still holds.
+	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+	Mock.step(4)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("OpenPassage")
+	local sawGolden, maxLoose = false, 0
+	for _ = 1, 160 do
+		Mock.step(0.5)
+		local r = ClientState.Round
+		if r.Phase ~= "Gathering" then break end
+		local normal, golden = census()
+		sawGolden = sawGolden or golden > 0
+		maxLoose = math.max(maxLoose, golden)
+		assert(normal - (r.Quota - r.Collected) <= 1, "the normal-gift cap broke with the passage open")
+	end
+	assert(sawGolden, "the passage was open but no golden gift ever appeared")
+	assert(maxLoose <= sharedModule("Config").Gifts.MaxLooseGolden, "too many golden gifts piled up: " .. maxLoose)
+	print(string.format("  gift cap: never more than quota-collected on the plot (peak %d), no gold without the passage, %d loose gold max with it", maxNormal, maxLoose))
+	prof.Data.GiftUpgrades.QuickSpawn = nil
+	Mock.step(1)
 end
 
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.

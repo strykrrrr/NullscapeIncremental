@@ -26,6 +26,8 @@ function AltarLogic.Cost(altar: string, gold, goldenValue, depth: number)
 	local rules = Config.AltarRules
 	if altar == "Greed" then
 		return BigNum.mul(gold, rules.GreedGoldFraction)
+	elseif altar == "Passage" then
+		return BigNum.mul(goldenValue, rules.PassageGoldenGifts * (1 + math.floor(depth / 25)))
 	elseif altar == "Ward" then
 		return BigNum.mul(goldenValue, rules.WardGoldenGifts * (1 + math.floor(depth / 25)))
 	elseif altar == "Cleansing" then
