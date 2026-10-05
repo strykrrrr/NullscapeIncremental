@@ -1,0 +1,158 @@
+# Architecture
+
+A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
+modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
+update it in the same commit when you add, move or split a module.
+
+## Shape of the game
+
+Rojo maps `src/` into Studio (`default.project.json`):
+
+| Folder | Lives in Studio at | Runs on |
+| --- | --- | --- |
+| `src/shared` | `ReplicatedStorage/Shared` | both |
+| `src/remotes` | `ReplicatedStorage/Remotes` (29 RemoteEvents/Functions) | both |
+| `src/server` | `ServerScriptService/Server` (`Main.server.luau` + `Services/`) | server |
+| `src/client` | `StarterPlayerScripts/Client` (`ClientMain.client.luau` + controllers) | client |
+
+**Server-authoritative.** The server owns currencies, rewards, purchases, progression and damage. The client sends intent
+(`CollectGift`, `UseAbility`, `PurchaseUpgrade`...), the server validates type, range, rate and ownership, applies it and
+mirrors state back through one remote, `StateSync`. The client reads that mirror (`ClientState`) and only draws.
+
+**Three layers inside each side:**
+
+1. **Math / logic** (`shared/*Math`, `*Logic`, `BigNum`, `TileGen`, `CharacterController`): pure functions and state
+   machines. No Roblox services, no instances. Unit-tested with the standalone Luau CLI.
+2. **Services / controllers** (`server/Services/*`, `client/*Controller`): own Roblox instances, remotes, DataStores and
+   timers; call down into layer 1 for every decision.
+3. **Entry points** (`Main.server`, `ClientMain.client`): start modules in dependency order; each client controller starts
+   in its own `pcall` so one bug cannot take the rest down.
+
+## The round loop (where the modules meet)
+
+```
+beginRound (PlotService)
+  TileGen.Generate  ->  PlotBuilder.Build  ->  EnemyService.OnRoundStart / SpriteService.OnRoundStart / altar, unlock toast
+gather:   client CollectController -> CollectGift remote -> PlotService.collect (validates range, plot membership)
+          -> EconomyService.GrantGifts (pipeline: Multipliers) -> RoundLogic.AddCollected
+quota reached -> onQuotaReached: Auto-Bank ? bank : startCollapse
+collapse: golden gifts burst, RoundLogic.CollapseOrder -> TileCrumble (warn, then drop), beacon rises (raiseBeacon)
+bank:     player touches the beacon (TickTriggers reads positions) -> bank -> payout, Depth+1, OfferService, TrialService
+          -> beginRound after Config.Balance.BankDelay
+```
+
+## Module map
+
+"Called by" lists the direct requirers (from the real `require` graph). Pure modules are marked **pure**.
+
+### `src/shared` (both sides)
+
+| Module | Owns | Called by |
+| --- | --- | --- |
+| `Config` | Every tuning number and table (balance, tiles, movement, items, curses, enemies...). No logic. | almost everything |
+| `VisualStyle` | The only place colours, materials and lighting values are written (**never type a hex elsewhere**). | builders, controllers |
+| `BigNum`, `Formatter` | Numbers of any size (mantissa;exponent strings) and their short text. **pure** | economy, UI |
+| `Multipliers`, `EconomyMath`, `UpgradeMath`, `ItemMath` | Gift pipeline `(base * prod(mult)) ^ prod(pow)`, costs and bulk-buy, item effects. **pure** | EconomyService, UIs |
+| `PrestigeMath`, `OfflineMath`, `ClassMath`, `CurseMath`, `TrialMath`, `PartyMath`, `EventMath`, `BadgeLogic`, `AltarLogic`, `OfferLogic`, `GiftMath`, `WardenLogic`, `EnemyLogic`, `DeathLogic` | Rules for one system each. **pure** | their Service, sometimes a controller |
+| `RoundLogic` | Round phase machine (Gathering, BeaconLit, Collapsing, Banked), collect checks, collapse order. **pure** | PlotService |
+| `TileGen` | Deterministic plot layout: hub, plus-shaped islands, launchers, slopes, bridges, spires; reachability proof. **pure** | PlotService, PlotBuilder (via pieces) |
+| `MovementMath`, `Momentum`, `SurgeMath`, `CharacterController` | Speed, skill meters, our own character physics. **pure** | MovementController, PlotService (server mirrors Surge/Momentum for anti-cheat) |
+| `PoseMath` | Procedural R15 joint targets. **pure** | PoseController |
+| `TutorialSteps` | The first-minutes script as data. **pure** | TutorialController, SettingsService |
+
+### `src/server/Services`
+
+| Module | Owns | Calls (main) | Called by |
+| --- | --- | --- | --- |
+| `DataService` | Load, session lock, autosave, replication of player data; `ProfileLoaded` / `ClientReady` signals | Config | almost every service |
+| `AnalyticsLog` | pcall wrapper over AnalyticsService | - | many |
+| `EconomyService` | Gift pipeline per player, gift grants, purchases, timed pow sources | DataService, math | most services |
+| `SettingsService` | Validated player settings | DataService | - |
+| `PrestigeService` | Ignite, Ember/Shard trees, Ascend, Rupture, offline earnings, idle rate | Economy, Data | PlotService, DebugService |
+| `ClassService` | Equipped class, unlocks, ability cooldowns, mastery XP | Economy, Data | Main, PlotService |
+| `OfferService` | Curse and enemy offers (one pending per player) | Economy, Data | PlotService, TrialService |
+| `TrialService` | Trials and the Weekly Trial: snapshot/restore real progress | Economy, Data | PlotService (via handlers) |
+| `PartyService` | Party invites and membership, private servers | Data, Economy | Main (wires PlotService handlers) |
+| `DailyService`, `BadgeService`, `LeaderboardService`, `EventService`, `PassService` | Daily reward and quests, badges, leaderstats/OrderedDataStore, server-wide events, gamepass multipliers | Data, Economy | PlotService |
+| `EnvironmentService` | Template cleanup, lighting, sky, void debris | Config, VisualStyle | Main |
+| `PlotBuilder` | Turns a TileGen plot into Parts (slabs, slopes, stairs, pillars, hub emblem) | Config, VisualStyle | PlotService |
+| `TileCrumble` | The only way a tile breaks: warn, then drop | Config | PlotService, EnemyService |
+| `EnemyService` | Plot hazards as server parts driven by `EnemyLogic` state machines | Data, EnemyLogic, TileCrumble | PlotService |
+| `SpriteService` | Gift Sprites (idle collectors) | Config, EnemyLogic | PlotService |
+| `PlotService` | **Everything about a plot at runtime** (see "Oversized modules") | ~30 modules | Main |
+| `DebugService` | Studio-only playtest commands (`RunService:IsStudio()` guard) | Data, Economy, Offer | Main |
+
+Services never require `PlotService`; it injects handlers into them (`SetHitHandler`, `SetCollectHandler`,
+`SetRushHandler`, `SetRestartHandler`, `SetPlotHandlers`) so dependencies stay one-directional.
+
+### `src/client`
+
+| Module | Owns |
+| --- | --- |
+| `ClientState` | Read-only mirror of server state + BindableEvents (`RoundChanged`, `Pickup`, `Died`...). Handles `StateSync`. |
+| `MovementController` | Our character controller: input, floor raycasts, writes the root part; reports slide state. |
+| `PoseController` | Drives R15 joints from `PoseMath`; disables Roblox animations. |
+| `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). |
+| `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |
+| `FeedbackController` | Juice: gift bob, pickup pops, tile warnings, death screen, surge meter. |
+| `EnvironmentController` | Depth-band fog and void tint. |
+| `PlotLocator`, `ArrowGuide`, `UIScaler` | Which plot am I on, gift arrow, viewport scaling and safe insets. |
+
+### Remotes (`src/remotes`)
+
+`StateSync` is the only server-to-client channel (state snapshots and events). Everything else is client-to-server
+intent and is validated: `CollectGift`, `SlideState` (a flag only), `UseAbility`, `PurchaseUpgrade`, `PurchaseItem`,
+`BuyTreeNode`, `BuyShardNode`, `Ignite`, `Ascend`, `Rupture`, `EquipClass`, `UnlockClass`, `ChooseOffer`, `ClaimDaily`,
+`ClaimOffline`, `SetSetting`, `TutorialDone`, `ClientReady`, party remotes (`PartyInvite`, `PartyRespond`, `PartyLeave`,
+`StartPrivateParty`), trial remotes (`StartTrial`, `AbandonTrial`, `RequestWeekly`) and Studio-only `DebugCommand`.
+Banking, collapsing and any currency change have **no** remote: they happen from server-side state.
+
+## Dependency rules
+
+1. **`shared` requires only `shared`.** No client or server module, and no Roblox services or instances in the pure layer
+   (`VisualStyle` and `Config` hold plain data and Roblox value types such as `Color3`, nothing else).
+2. **`client` requires `shared` and `client`.** Never `server`.
+3. **`server` requires `shared` and `server`.** Never `client`.
+4. **Server services form layers and only call down:** `DataService` / `AnalyticsLog` -> `EconomyService` -> feature
+   services (Prestige, Class, Offer, Trial, Party, Daily, Badge, Event, Pass, Leaderboard) -> world services (`TileCrumble`,
+   `PlotBuilder`, `EnemyService`, `SpriteService`) -> `PlotService` -> `Main`. To call *up*, inject a handler.
+5. **Decisions live in the pure layer.** A service reads state, asks a `*Math` / `*Logic` function, and applies the result.
+   If you are writing an `if` about game rules inside a service, it probably belongs in `shared` with a test.
+6. **Numbers in `Config`, colours and materials in `VisualStyle`.** No magic numbers, no hex values in scripts.
+7. **Never trust the client.** Every remote validates type, range, rate and ownership on the server; anything that affects
+   money, progress or damage is computed on the server (Momentum and Surge are mirrored there for anti-cheat).
+8. **Currencies are `BigNum` strings,** never plain numbers.
+9. **Studio-only code stays behind `RunService:IsStudio()`** (`DebugService`, `DebugPanel`).
+10. **No leaks:** connections are disconnected, temporary instances destroyed, loops are event-driven (the one 0.1 s
+    plot tick is the deliberate exception).
+
+## Oversized modules and proposed splits
+
+`tools/check-size.sh` fails on any module over **600 lines** that is not in `tools/size-baseline.txt`, and a baselined
+module may only shrink. Modules over 400 lines:
+
+| Module | Lines | Problem | Proposed split |
+| --- | --- | --- | --- |
+| `server/Services/PlotService` | ~1550 | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
+| `shared/TileGen` | ~700 | Layout generation and the geometry/reachability queries (`SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) live together. | `TileGeometry` (rects, `SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) + `TileGen` (islands, placement, features) |
+| `shared/Config` | ~680 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
+| `client/MenuController` | ~680 | Every menu tab built in one file. | One module per tab (`UpgradesTab`, `ItemsTab`, `ClassesTab`, `EmbersTab`, `ShardsTab`, `TrialsTab`) + a small shell for open/close and tab switching. |
+| `client/FeedbackController` | ~475 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
+
+## Known structure issues (for the next structure audit)
+
+- `PlotService` is the only module that knows the whole round; splitting it is the highest-value refactor.
+- `PlotService.TickTriggers` is called from the tick loop but exported on the module table, and `EnemyService` repeats the
+  "solid, GiftSpot tile" filter that `PlotService` and altars also use: a shared `PlotQueries` helper would remove it.
+- Gifts are one Part today; the style guide's 3-part gifts would break the 600-part plot budget at high quotas (quota caps
+  at 300 waiting gifts). Decide on a gift LOD or a lower waiting-gift cap before adding detail.
+
+## Working agreements
+
+- **One branch per phase or feature**, small commits with clear messages, merge to `main` only when `tools/check.sh --tests`
+  passes (the integration run too for anything touching `src/server` or `src/client`: `tools/check.sh --all`).
+- **Before every commit:** the pre-commit hook runs StyLua (format check), Selene (lint) and the size check. Run
+  `tools/check.sh --fix` to apply formatting.
+- **Structure audit every 2-3 phases**, separate from the bug audit: duplicated systems, modules with mixed
+  responsibilities, dependency-rule violations, oversized files. Propose refactors, do not add features.
+- **Update this file** when a module is added, moved or split, and lower `tools/size-baseline.txt` when a file shrinks.

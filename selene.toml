@@ -1,0 +1,4 @@
+std = "roblox"
+
+[lints]
+# Roblox tables of {a, b, c} are fine as multi-line literals; keep the rest at selene defaults.
