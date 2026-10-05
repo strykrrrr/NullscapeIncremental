@@ -50,7 +50,8 @@ local function refresh()
 	end
 	if prompt.Complete then
 		markDone(prompt.Id)
-		return refresh()
+		refresh()
+		return
 	end
 	label.Text = prompt.Text or ""
 	label.Visible = true

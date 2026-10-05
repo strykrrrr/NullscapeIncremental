@@ -60,6 +60,8 @@ local function button(parent: Instance, str: string, pos: UDim2, size: UDim2, co
 	return b
 end
 
+local render -- forward declaration: some views re-render after a click
+
 local function renderItems()
 	local gold = ClientState.Currencies.Gold or BigNum.Zero
 	local highest = ClientState.Highest or 1
@@ -150,6 +152,49 @@ local function renderEmbers()
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
+local function renderParty()
+	local party = ClientState.Party
+	local y = 0
+	if ClientState.PartyInvite then
+		text(content, ClientState.PartyInvite.From .. " invited you", 15, Palette.Gold, UDim2.fromOffset(8, y))
+		button(content, "Accept", UDim2.fromOffset(170, y), UDim2.fromOffset(64, 26), Palette.FrostTeal, function()
+			Remotes.PartyRespond:FireServer(true)
+			ClientState.PartyInvite = nil
+			render()
+		end)
+		button(content, "Decline", UDim2.fromOffset(240, y), UDim2.fromOffset(64, 26), Palette.VoidHaze, function()
+			Remotes.PartyRespond:FireServer(false)
+			ClientState.PartyInvite = nil
+			render()
+		end)
+		y += 36
+	end
+	if #party.Members > 0 then
+		text(content, "Party (" .. #party.Members .. "/" .. Config.Party.MaxMembers .. ")", 16, Palette.Text, UDim2.fromOffset(8, y))
+		button(content, "Leave", UDim2.fromOffset(240, y), UDim2.fromOffset(64, 26), Palette.SignalRed, function()
+			Remotes.PartyLeave:FireServer()
+		end)
+		y += 26
+		for _, name in party.Members do
+			text(content, (if name == party.Host then "[host] " else "") .. name, 14, Palette.Subtext, UDim2.fromOffset(16, y))
+			y += 20
+		end
+		y += 10
+	end
+	text(content, "Invite a player", 16, Palette.Text, UDim2.fromOffset(8, y))
+	y += 26
+	for _, other in Players:GetPlayers() do
+		if other ~= Players.LocalPlayer then
+			text(content, other.Name, 14, Palette.Text, UDim2.fromOffset(8, y + 4))
+			button(content, "Invite", UDim2.fromOffset(240, y), UDim2.fromOffset(64, 26), Palette.Gold, function()
+				Remotes.PartyInvite:FireServer(other.UserId)
+			end)
+			y += 32
+		end
+	end
+	content.CanvasSize = UDim2.fromOffset(0, y)
+end
+
 local function renderDaily()
 	local d = ClientState.Daily
 	if not d then
@@ -204,7 +249,7 @@ local function renderSettings()
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
-local function render()
+function render()
 	for _, child in content:GetChildren() do
 		child:Destroy()
 	end
@@ -216,6 +261,8 @@ local function render()
 		renderEmbers()
 	elseif tab == "Daily" then
 		renderDaily()
+	elseif tab == "Party" then
+		renderParty()
 	else
 		renderSettings()
 	end
@@ -252,8 +299,8 @@ function MenuController.Start()
 	corner.Parent = frame
 	frame.Parent = gui
 
-	for i, name in { "Items", "Classes", "Embers", "Daily", "Settings" } do
-		button(frame, name, UDim2.fromOffset(6 + (i - 1) * 64, 8), UDim2.fromOffset(62, 28), Palette.VoidHaze, function()
+	for i, name in { "Items", "Classes", "Embers", "Daily", "Party", "Settings" } do
+		button(frame, name, UDim2.fromOffset(4 + (i - 1) * 54, 8), UDim2.fromOffset(52, 28), Palette.VoidHaze, function()
 			tab = name
 			render()
 		end)

@@ -26,10 +26,10 @@ type Enemy = {
 }
 
 local active: { [any]: { Enemies: { Enemy }, Generation: number } } = {} -- keyed by plot state
-local hitHandler: ((any, string, Vector3) -> ())? = nil
+local hitHandler: ((any, string, Vector3, Player) -> ())? = nil
 
 -- PlotService registers how a hit is applied (shield, combo, respawn, knockback).
-function EnemyService.SetHitHandler(handler: (any, string, Vector3) -> ())
+function EnemyService.SetHitHandler(handler: (any, string, Vector3, Player) -> ())
 	hitHandler = handler
 end
 
@@ -124,14 +124,37 @@ local function horizontal(a: Vector3, b: Vector3): (number, number)
 	return b.X - a.X, b.Z - a.Z
 end
 
+local function rootOf(player: Player): BasePart?
+	return player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
 local function step(state, runtime, dt: number)
-	local player = state.Player
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root or state.Falling then
+	-- Everyone playing on this plot (the host plus any party guests) can be targeted and hit.
+	local roots: { [Player]: BasePart } = {}
+	local anyRoot: BasePart? = nil
+	for member in state.Members do
+		local root = rootOf(member)
+		if root then
+			roots[member] = root
+			anyRoot = anyRoot or root
+		end
+	end
+	if not anyRoot then
 		return
 	end
 	local speedMult = EnemyLogic.SpeedMult(state.Round.Depth)
 	local now = os.clock()
+
+	local function nearest(pos: Vector3): BasePart
+		local best, bestDist = anyRoot :: BasePart, math.huge
+		for _, root in roots do
+			local d = (root.Position - pos).Magnitude
+			if d < bestDist then
+				best, bestDist = root, d
+			end
+		end
+		return best
+	end
 
 	for _, enemy in runtime.Enemies do
 		local def = Config.Enemies[enemy.Id]
@@ -141,36 +164,49 @@ local function step(state, runtime, dt: number)
 		end
 		enemy.Cooling = math.max(0, enemy.Cooling - dt)
 		local pos = part.Position
-		local hit = false
+		-- `strikes(root)` says whether this enemy currently hits a given player; set per type below.
+		local strikes: (BasePart) -> boolean = function()
+			return false
+		end
 
 		if enemy.Id == "Wisp" then
-			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, root.Position.X, root.Position.Z, def.Speed * speedMult, dt)
+			local target = nearest(pos)
+			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed * speedMult, dt)
 			part.Position = Vector3.new(x, pos.Y, z)
-			local dx, dz = horizontal(part.Position, root.Position)
-			hit = EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
+			strikes = function(root)
+				local dx, dz = horizontal(part.Position, root.Position)
+				return EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
+			end
 		elseif enemy.Id == "Mine" then
 			local armed = EnemyLogic.MineArmed(now - enemy.Born)
 			part.Transparency = if armed then 0 else 0.6
-			local dx, dz = horizontal(pos, root.Position)
-			hit = armed and EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
+			strikes = function(root)
+				local dx, dz = horizontal(pos, root.Position)
+				return armed and EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
+			end
 		elseif enemy.Id == "Echo" then
+			-- Echo retraces the host's path (or the nearest member's) a few seconds behind.
+			local followed = roots[state.Player] or anyRoot
 			local rec = enemy.Recorder :: EnemyLogic.Recorder
-			EnemyLogic.Record(rec, now, root.Position.X, root.Position.Z)
+			EnemyLogic.Record(rec, now, followed.Position.X, followed.Position.Z)
 			local x, z = EnemyLogic.Replay(rec, now)
 			if x and z then
 				part.Position = Vector3.new(x, pos.Y, z)
-				local dx, dz = horizontal(part.Position, root.Position)
-				hit = EnemyLogic.InRange(dx, dz, def.Radius)
+				strikes = function(root)
+					local dx, dz = horizontal(part.Position, root.Position)
+					return EnemyLogic.InRange(dx, dz, def.Radius)
+				end
 			end
 		elseif enemy.Id == "Hopper" then
 			local machine = enemy.Machine :: EnemyLogic.Machine
-			local dx, dz = horizontal(pos, root.Position)
+			local target = nearest(pos)
+			local dx, dz = horizontal(pos, target.Position)
 			local changed = EnemyLogic.Update(machine, dt, EnemyLogic.InRange(dx, dz, 45))
 			if changed == "Telegraph" then
-				-- Aim at the nearest solid tile in the player's direction; the telegraph glow shows it.
+				-- Aim at the nearest solid tile in the target's direction; the telegraph glow shows it.
 				local best, bestDist = nil, math.huge
 				for _, tile in solidTiles(state) do
-					local d = (tile.Position - root.Position).Magnitude
+					local d = (tile.Position - target.Position).Magnitude
 					if d < bestDist then
 						best, bestDist = tile, d
 					end
@@ -180,15 +216,23 @@ local function step(state, runtime, dt: number)
 			elseif changed == "Act" and enemy.Target then
 				part.Position = enemy.Target
 				part.Transparency = 0
-				local sx, sz = horizontal(part.Position, root.Position)
-				hit = EnemyLogic.InRange(sx, sz, def.Radius) -- landing shockwave
+				-- Landing shockwave: only this frame counts.
+				strikes = function(root)
+					local sx, sz = horizontal(part.Position, root.Position)
+					return EnemyLogic.InRange(sx, sz, def.Radius)
+				end
 			end
 		end
 
-		if hit and enemy.Cooling <= 0 and hitHandler then
-			enemy.Cooling = 1.5
-			local away = Vector3.new(root.Position.X - part.Position.X, 0, root.Position.Z - part.Position.Z)
-			hitHandler(state, enemy.Id, if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis)
+		if enemy.Cooling <= 0 and hitHandler then
+			for member, root in roots do
+				if strikes(root) then
+					enemy.Cooling = 1.5
+					local away = Vector3.new(root.Position.X - part.Position.X, 0, root.Position.Z - part.Position.Z)
+					hitHandler(state, enemy.Id, if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis, member)
+					break
+				end
+			end
 		end
 	end
 end

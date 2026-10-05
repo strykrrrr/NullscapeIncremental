@@ -107,10 +107,24 @@ function EconomyService.GrantGifts(player: Player, count: number, mult: number?)
 	return earned
 end
 
+-- Extra Gold multipliers (party bonus, ...). Each returns a plain number >= 1.
+local goldMultProviders: { (Player) -> number } = {}
+
+function EconomyService.RegisterGoldMult(provider: (Player) -> number)
+	table.insert(goldMultProviders, provider)
+end
+
 -- Gold from golden gifts: gift value x the golden multiplier (starts x25). Returns the amount.
 function EconomyService.GoldenValue(player: Player)
 	local data = assert(DataService.GetProfile(player)).Data
 	local gold = ItemMath.GoldMult(data.Items)
+		* (function()
+			local m = 1
+			for _, provider in goldMultProviders do
+				m *= provider(player)
+			end
+			return m
+		end)()
 		* ClassMath.Passives(data.Classes.Equipped).Gold
 		* CurseMath.Multipliers(data.Curses.Active).Gold
 	return BigNum.mul(EconomyService.GetGiftValue(player), Config.Balance.GoldenMultiplier * gold)

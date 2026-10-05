@@ -22,6 +22,8 @@ local ClientState = {
 	Event = nil :: { [string]: any }?, -- server-wide: { RushLeft, NextRush, GoalsDone, GoalProgress, GoalTarget, BoostLeft }
 	Daily = nil :: { [string]: any }?, -- { NextDay, Streak, Quests }
 	Tutorial = {} :: { [string]: boolean },
+	Party = { Host = "", Members = {} } :: { [string]: any },
+	PartyInvite = nil :: { From: string }?,
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -211,6 +213,21 @@ end
 function handlers.Launch(speed)
 	if type(speed) == "number" then
 		launchEvent:Fire(math.min(speed, 120))
+	end
+end
+
+function handlers.Party(info)
+	if type(info) == "table" then
+		ClientState.Party = info
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.PartyInvite(info)
+	if type(info) == "table" and type(info.From) == "string" then
+		ClientState.PartyInvite = info
+		toastEvent:Fire(info.From .. " invited you to a party - press Q > Party")
+		classEvent:Fire(ClientState.Classes)
 	end
 end
 
