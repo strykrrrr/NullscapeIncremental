@@ -1,0 +1,83 @@
+local BigNum = require("../shared/BigNum")
+local Config = require("../shared/Config")
+local OfflineMath = require("../shared/OfflineMath")
+local PrestigeMath = require("../shared/PrestigeMath")
+
+return function(test, expect)
+	test("ember gain formula", function()
+		expect(PrestigeMath.EmbersGain("9e9") == BigNum.Zero)
+		expect(PrestigeMath.EmbersGain("1e10") == BigNum.new(1))
+		expect(PrestigeMath.EmbersGain("1.6e11") == BigNum.new(2)) -- 16^0.25 = 2
+		expect(PrestigeMath.EmbersGain("1e50") == BigNum.new("1e10")) -- (1e40)^0.25
+		expect(PrestigeMath.CanIgnite("1e10") and not PrestigeMath.CanIgnite("5e9"))
+	end)
+	test("ember effect is (1+E)^0.75", function()
+		local m = PrestigeMath.EmberMult(15)
+		expect(math.abs(BigNum.toNumber(m) - 8) < 1e-9) -- 16^0.75
+	end)
+	test("tree requirements and costs", function()
+		expect(PrestigeMath.CanBuyNode("Kindling", {}, 1))
+		expect(not PrestigeMath.CanBuyNode("SpriteSpark", {}, 100)) -- needs Kindling
+		expect(PrestigeMath.CanBuyNode("SpriteSpark", { Kindling = 1 }, 3))
+		expect(not PrestigeMath.CanBuyNode("SpriteSpark", { Kindling = 1 }, 2))
+		expect(not PrestigeMath.CanBuyNode("Kindling", { Kindling = 1 }, 100)) -- already owned
+		expect(not PrestigeMath.CanBuyNode("Nope", {}, 100))
+	end)
+	test("blaze is repeatable with scaling cost and needs Ember Echo", function()
+		expect(not PrestigeMath.CanBuyNode("Blaze", {}, 1e9))
+		local owned = { EmberEcho = 1 }
+		expect(PrestigeMath.BlazeCost(0) == BigNum.new(10))
+		expect(PrestigeMath.BlazeCost(3) == BigNum.new(270))
+		expect(PrestigeMath.CanBuyNode("Blaze", owned, 10))
+		expect(not PrestigeMath.CanBuyNode("Blaze", { EmberEcho = 1, Blaze = 3 }, 269))
+	end)
+	test("tree effects aggregate", function()
+		local owned = { Kindling = 1, SpriteSpark = 1, Swarm = 1, AutoBank = 1, WarmStart = 1, DeepStart = 1, LongNap = 1, Keepsake = 1, ComboCap = 1 }
+		local fx = PrestigeMath.TreeEffects(owned, BigNum.new(0))
+		expect(fx.Sprites == 4 and fx.AutoBank and fx.StartDepth == 15 and fx.OfflineHours == 12)
+		expect(fx.KeepItemStacks == 1 and fx.ComboCap == 5)
+		expect(fx.GiftMult == BigNum.new(2))
+		local echo = PrestigeMath.TreeEffects({ Kindling = 1, EmberEcho = 1, Blaze = 2 }, BigNum.new(1000))
+		-- 2 * 1000^0.3 * 1.5^2
+		expect(math.abs(BigNum.toNumber(echo.GiftMult) - 2 * 1000 ^ 0.3 * 2.25) < 1e-6)
+	end)
+	test("ignite resets the right things and keeps the rest", function()
+		local data = Config.NewData()
+		data.Currencies.Gifts = "5;12"
+		data.Currencies.Gold = "3;4"
+		data.Currencies.Tokens = "7;0"
+		data.GiftUpgrades = { WrappingPaper = 30 }
+		data.Items = { StrideBand = 3, Lodestone = 1 }
+		data.Curses.Active = { "Minefield" }
+		data.Enemies.Active = { "Wisp" }
+		data.Stats.Depth = 40
+		data.Stats.HighestDepth = 40
+		data.Stats.HighestCurseWeight = 12
+		data.Classes.Mastery.Runner = { Level = 5, Xp = 0 }
+		local fx = PrestigeMath.TreeEffects({ WarmStart = 1, Keepsake = 1 }, BigNum.Zero)
+		PrestigeMath.ApplyIgnite(data, BigNum.new(7), fx)
+		expect(data.Currencies.Gifts == "0;0" and data.Currencies.Gold == "0;0")
+		expect(BigNum.fromString(data.Currencies.Embers) == BigNum.new(7))
+		expect(data.Currencies.Tokens == "7;0")
+		expect(next(data.GiftUpgrades) == nil)
+		expect(data.Items.StrideBand == 1 and data.Items.Lodestone == 1)
+		expect(#data.Curses.Active == 0 and #data.Enemies.Active == 0)
+		expect(data.Stats.Depth == 5 and data.Stats.HighestDepth == 40 and data.Stats.HighestCurseWeight == 12)
+		expect(data.Classes.Mastery.Runner.Level == 5)
+		expect(data.Stats.Ignites == 1)
+	end)
+	test("offline earnings: 25% of idle rate, capped, with a minimum away time", function()
+		local rate = OfflineMath.IdleRate(BigNum.new(10), 4, true) -- 10 * 4 * 0.5 * 0.5 = 10/s
+		expect(rate == BigNum.new(10))
+		expect(OfflineMath.IdleRate(BigNum.new(10), 4, false) == BigNum.Zero)
+		expect(OfflineMath.IdleRate(BigNum.new(10), 0, true) == BigNum.Zero)
+		local cap = OfflineMath.CapSeconds(8, false)
+		local amount, paid = OfflineMath.Earnings(rate, 3600, cap)
+		expect(amount == BigNum.new(9000) and paid == 3600) -- 10 * 3600 * 0.25
+		amount, paid = OfflineMath.Earnings(rate, 100 * 3600, cap)
+		expect(paid == 8 * 3600)
+		expect(select(2, OfflineMath.Earnings(rate, 30, cap)) == 0)
+		expect(OfflineMath.CapSeconds(8, true) == 24 * 3600)
+		expect(OfflineMath.CapSeconds(12, false) == 12 * 3600)
+	end)
+end

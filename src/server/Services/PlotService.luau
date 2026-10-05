@@ -21,6 +21,8 @@ local EconomyService = require(script.Parent.EconomyService)
 local ClassService = require(script.Parent.ClassService)
 local EnemyService = require(script.Parent.EnemyService)
 local OfferService = require(script.Parent.OfferService)
+local PrestigeService = require(script.Parent.PrestigeService)
+local SpriteService = require(script.Parent.SpriteService)
 local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 
@@ -193,6 +195,7 @@ local function beginRound(state: PlotState)
 	buildPlot(state)
 	teleportToSpawn(state)
 	EnemyService.OnRoundStart(state)
+	SpriteService.OnRoundStart(state, PrestigeService.GetEffects(state.Player).Sprites)
 	PlotService.SpawnFalseBeacons(state)
 	syncRound(state)
 end
@@ -220,6 +223,7 @@ local function bank(state: PlotState)
 		DataService.AddCurrency(state.Player, "Gold", payout)
 	end
 	EnemyService.OnRoundEnd(state)
+	SpriteService.OnRoundEnd(state)
 	profile.Data.Stats.Depth = nextDepth
 	profile.Data.Stats.HighestDepth = math.max(profile.Data.Stats.HighestDepth, nextDepth)
 	EconomyService.Refresh(state.Player)
@@ -442,7 +446,8 @@ local function collect(player: Player, giftId)
 		state.PendingGold = BigNum.add(state.PendingGold, EconomyService.GoldenValue(player))
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
-		local combo = Momentum.Pickup(state.Meters, os.clock())
+		Momentum.Pickup(state.Meters, os.clock())
+		local combo = Momentum.ComboMultiplier(state.Meters, PrestigeService.GetEffects(player).ComboCap)
 		local skill = combo * Momentum.Multiplier(state.Meters)
 		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
 		ClassService.AddMasteryXp(player, 1)
@@ -497,6 +502,28 @@ local function onPlayerRemoving(player: Player)
 	plots[player] = nil
 	usedSlots[state.Slot] = nil
 	state.Model:Destroy()
+end
+
+-- Sprites collect at half value with no combo or Momentum, and never touch golden gifts.
+function PlotService.SpriteCollect(state: PlotState, giftId: number)
+	local gift = state.Gifts[giftId]
+	if not gift or gift.Golden then
+		return
+	end
+	state.Gifts[giftId] = nil
+	gift.Part:Destroy()
+	EconomyService.GrantGifts(state.Player, 1, gift.Mult * Config.Sprites.ValueMult)
+	RoundLogic.AddCollected(state.Round, 1)
+	refreshBeacon(state)
+	syncRound(state)
+end
+
+-- Rebuilds a player's plot from their saved Depth (used after Ignite).
+function PlotService.Restart(player: Player)
+	local state = plots[player]
+	if state then
+		beginRound(state)
+	end
 end
 
 -- Applies an enemy hit: invulnerability and shields first, then the penalty table.
@@ -621,6 +648,8 @@ function PlotService.Start()
 	end
 	started = true
 	EnemyService.SetHitHandler(PlotService.ApplyHit)
+	SpriteService.SetCollectHandler(PlotService.SpriteCollect)
+	PrestigeService.SetRestartHandler(PlotService.Restart)
 	EnemyService.Start(function()
 		return plots
 	end)
@@ -666,6 +695,11 @@ function PlotService.Start()
 						end
 					end
 					refreshBeacon(state)
+					SpriteService.Tick(state, dt)
+					-- Auto-Bank: with the node and the toggle on, the beacon banks itself (skips collapse Gold).
+					if state.Round.Phase == "BeaconLit" and profile.Data.Settings.AutoBank and PrestigeService.GetEffects(player).AutoBank then
+						bank(state)
+					end
 					PlotService.SampleMeters(state, dt)
 					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 					if root and root.Position.Y < state.Origin.Position.Y + VOID_Y then

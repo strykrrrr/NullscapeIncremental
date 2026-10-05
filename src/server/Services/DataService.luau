@@ -168,6 +168,9 @@ local function snapshot(profile: Profile)
 		Classes = deepCopy(data.Classes),
 		Curses = deepCopy(data.Curses),
 		Enemies = deepCopy(data.Enemies),
+		Trees = deepCopy(data.Trees),
+		OfflinePending = data.OfflinePending,
+		OfflineSeconds = data.OfflineSeconds,
 	}
 end
 
@@ -195,6 +198,14 @@ local function onPlayerRemoving(player: Player)
 	end
 	profiles[player] = nil
 	saveProfile(profile, true)
+end
+
+-- Re-sends the full snapshot (after a prestige reset, for example).
+function DataService.Resync(player: Player)
+	local profile = profiles[player]
+	if profile then
+		StateSync:FireClient(player, "Snapshot", snapshot(profile))
+	end
 end
 
 function DataService.GetProfile(player: Player): Profile?

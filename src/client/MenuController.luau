@@ -11,6 +11,7 @@ local ClassMath = require(Shared.ClassMath)
 local Config = require(Shared.Config)
 local Formatter = require(Shared.Formatter)
 local ItemMath = require(Shared.ItemMath)
+local PrestigeMath = require(Shared.PrestigeMath)
 local UpgradeMath = require(Shared.UpgradeMath)
 local VisualStyle = require(Shared.VisualStyle)
 local ClientState = require(script.Parent.ClientState)
@@ -119,14 +120,77 @@ local function renderClasses()
 	content.CanvasSize = UDim2.fromOffset(0, y)
 end
 
+local function renderEmbers()
+	local embers = ClientState.Currencies.Embers or BigNum.Zero
+	local owned = ClientState.Trees.Embers
+	local gain = PrestigeMath.EmbersGain(ClientState.TotalGifts)
+	text(content, "Embers: " .. fmt(embers), 16, Palette.EmberCore, UDim2.fromOffset(8, 0))
+	local can = PrestigeMath.CanIgnite(ClientState.TotalGifts)
+	text(content, if can then "Ignite now for +" .. fmt(gain) .. " Embers" else "Ignite needs 1e10 total Gifts", 13, Palette.Subtext, UDim2.fromOffset(8, 22), 230)
+	button(content, "Ignite", UDim2.fromOffset(240, 4), UDim2.fromOffset(70, 32), if can then Palette.EmberCore else Palette.VoidHaze, function()
+		Remotes.Ignite:FireServer()
+	end)
+	local y = 48
+	local nodes = table.clone(Config.EmberTree)
+	table.insert(nodes, { Id = "Blaze", Name = "Blaze (repeatable)" })
+	for _, node in nodes do
+		local level = owned[node.Id] or 0
+		local isBlaze = node.Id == "Blaze"
+		local label = node.Name .. (if isBlaze then "  Lv " .. level elseif level > 0 then "  (owned)" else "")
+		text(content, label, 14, if level > 0 and not isBlaze then Palette.FrostTeal else Palette.Text, UDim2.fromOffset(8, y))
+		if isBlaze or level == 0 then
+			local okBuy, reason = PrestigeMath.CanBuyNode(node.Id, owned, embers)
+			local cost = PrestigeMath.NodeCost(node.Id, owned)
+			text(content, "Cost " .. fmt(cost) .. (if reason and not okBuy and BigNum.atLeast(embers, cost) then "  - " .. reason else ""), 12, Palette.Subtext, UDim2.fromOffset(8, y + 18))
+			button(content, "Buy", UDim2.fromOffset(250, y + 2), UDim2.fromOffset(60, 28), if okBuy then Palette.EmberCore else Palette.VoidHaze, function()
+				Remotes.BuyTreeNode:FireServer(node.Id)
+			end)
+		end
+		y += 38
+	end
+	content.CanvasSize = UDim2.fromOffset(0, y)
+end
+
+local function renderSettings()
+	local s = ClientState.Settings
+	local y = 4
+	local function toggle(key: string, name: string)
+		text(content, name .. ": " .. (if s[key] then "On" else "Off"), 15, Palette.Text, UDim2.fromOffset(8, y))
+		button(content, "Toggle", UDim2.fromOffset(230, y - 2), UDim2.fromOffset(80, 28), Palette.FrostTeal, function()
+			Remotes.SetSetting:FireServer(key, not s[key])
+		end)
+		y += 38
+	end
+	text(content, "Number format: " .. tostring(s.NumberFormat), 15, Palette.Text, UDim2.fromOffset(8, y))
+	button(content, "Switch", UDim2.fromOffset(230, y - 2), UDim2.fromOffset(80, 28), Palette.FrostTeal, function()
+		Remotes.SetSetting:FireServer("NumberFormat", if s.NumberFormat == "Suffix" then "Scientific" else "Suffix")
+	end)
+	y += 38
+	toggle("ReduceEffects", "Reduce effects")
+	toggle("AutoBank", "Auto-bank")
+	toggle("AutoBuy", "Auto-buy")
+	local order = { "Grip", "Balanced", "Slide" }
+	local nextStance = order[(table.find(order, s.Stance or "Balanced") or 2) % 3 + 1]
+	text(content, "Stance: " .. tostring(s.Stance) .. (if (ClientState.Highest or 1) < 8 then " (unlocks at Depth 8)" else ""), 15, Palette.Text, UDim2.fromOffset(8, y), 220)
+	button(content, "Cycle", UDim2.fromOffset(230, y - 2), UDim2.fromOffset(80, 28), Palette.FrostTeal, function()
+		Remotes.SetSetting:FireServer("Stance", nextStance)
+	end)
+	y += 38
+	content.CanvasSize = UDim2.fromOffset(0, y)
+end
+
 local function render()
 	for _, child in content:GetChildren() do
 		child:Destroy()
 	end
 	if tab == "Items" then
 		renderItems()
-	else
+	elseif tab == "Classes" then
 		renderClasses()
+	elseif tab == "Embers" then
+		renderEmbers()
+	else
+		renderSettings()
 	end
 end
 
@@ -161,8 +225,8 @@ function MenuController.Start()
 	corner.Parent = frame
 	frame.Parent = gui
 
-	for i, name in { "Items", "Classes" } do
-		button(frame, name, UDim2.fromOffset(8 + (i - 1) * 100, 8), UDim2.fromOffset(92, 28), Palette.VoidHaze, function()
+	for i, name in { "Items", "Classes", "Embers", "Settings" } do
+		button(frame, name, UDim2.fromOffset(6 + (i - 1) * 80, 8), UDim2.fromOffset(76, 28), Palette.VoidHaze, function()
 			tab = name
 			render()
 		end)

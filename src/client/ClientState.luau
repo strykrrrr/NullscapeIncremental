@@ -16,6 +16,9 @@ local ClientState = {
 	Enemies = { Active = {}, NextOfferDepth = 4 } :: { [string]: any },
 	Offer = nil :: { [string]: any }?, -- pending { Kind, Options, Skippable, Depth }
 	Shields = 0,
+	Trees = { Embers = {}, Shards = {} } :: { [string]: any },
+	TotalGifts = BigNum.Zero,
+	Offline = nil :: { Amount: any, Seconds: number }?,
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -37,6 +40,8 @@ local knockbackEvent = Instance.new("BindableEvent")
 ClientState.Knockback = knockbackEvent.Event -- (Vector3 away)
 local stunEvent = Instance.new("BindableEvent")
 ClientState.Stunned = stunEvent.Event -- (seconds)
+local offlineEvent = Instance.new("BindableEvent")
+ClientState.OfflineChanged = offlineEvent.Event
 local classEvent = Instance.new("BindableEvent")
 ClientState.ClassesChanged = classEvent.Event -- (classes table)
 local metersEvent = Instance.new("BindableEvent")
@@ -60,6 +65,11 @@ function handlers.Snapshot(state)
 	ClientState.Classes = state.Classes or ClientState.Classes
 	ClientState.Curses = state.Curses or ClientState.Curses
 	ClientState.Enemies = state.Enemies or ClientState.Enemies
+	ClientState.Trees = state.Trees or ClientState.Trees
+	ClientState.TotalGifts = BigNum.fromString((state.Stats and state.Stats.TotalGifts) or "0;0")
+	if state.OfflinePending and BigNum.sign(BigNum.fromString(state.OfflinePending)) > 0 then
+		ClientState.Offline = { Amount = BigNum.fromString(state.OfflinePending), Seconds = state.OfflineSeconds or 0 }
+	end
 	ClientState.Highest = (state.Stats and state.Stats.HighestDepth) or 1
 	ClientState.Loaded = true
 	loadedEvent:Fire()
@@ -138,6 +148,36 @@ function handlers.Stun(seconds)
 	if type(seconds) == "number" then
 		stunEvent:Fire(math.min(seconds, 3))
 	end
+end
+
+function handlers.Tree(kind, owned)
+	if type(kind) == "string" and type(owned) == "table" then
+		ClientState.Trees[kind] = owned
+		classEvent:Fire(ClientState.Classes) -- reuse the generic "something changed" signal for menus
+	end
+end
+
+function handlers.TotalGifts(raw)
+	if type(raw) == "string" then
+		ClientState.TotalGifts = BigNum.fromString(raw)
+		currencyEvent:Fire("TotalGifts", ClientState.TotalGifts)
+	end
+end
+
+function handlers.Setting(key, value)
+	if type(key) == "string" then
+		ClientState.Settings[key] = value
+		classEvent:Fire(ClientState.Classes)
+	end
+end
+
+function handlers.Offline(raw, seconds)
+	if type(raw) == "string" and BigNum.sign(BigNum.fromString(raw)) > 0 then
+		ClientState.Offline = { Amount = BigNum.fromString(raw), Seconds = seconds }
+	else
+		ClientState.Offline = nil
+	end
+	offlineEvent:Fire(ClientState.Offline)
 end
 
 function handlers.Meters(meters)

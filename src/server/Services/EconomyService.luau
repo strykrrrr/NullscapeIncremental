@@ -27,6 +27,7 @@ local EconomyService = {}
 
 local pipelines: { [Player]: any } = {} -- cached gift pipeline per player
 local lastRequest: { [Player]: number } = {}
+local lastTotalSync: { [Player]: number } = {}
 
 -- Later systems (curses, prestige trees, passes) replace this hook to add their multipliers.
 local extraProviders: { (Player, any) -> { [string]: any } } = {}
@@ -96,6 +97,12 @@ function EconomyService.GrantGifts(player: Player, count: number, mult: number?)
 	local earned = BigNum.mul(EconomyService.GetGiftValue(player), count * (mult or 1))
 	DataService.AddCurrency(player, "Gifts", earned)
 	profile.Data.Stats.TotalGifts = BigNum.toString(BigNum.add(BigNum.fromString(profile.Data.Stats.TotalGifts), earned))
+	-- The client shows "You will gain X Embers" from this, so keep it fresh but throttled.
+	local now = os.clock()
+	if now - (lastTotalSync[player] or 0) >= 1 then
+		lastTotalSync[player] = now
+		StateSync:FireClient(player, "TotalGifts", profile.Data.Stats.TotalGifts)
+	end
 	return earned
 end
 
@@ -183,6 +190,7 @@ function EconomyService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		pipelines[player] = nil
 		lastRequest[player] = nil
+		lastTotalSync[player] = nil
 	end)
 
 	local function guarded(handler: (Player, string, any) -> number)

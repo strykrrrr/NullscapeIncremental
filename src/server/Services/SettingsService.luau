@@ -1,0 +1,56 @@
+-- SettingsService: validated player settings (number format, effects, auto toggles, stance).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local DataService = require(script.Parent.DataService)
+
+local SetSetting = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SetSetting") :: RemoteEvent
+
+local SettingsService = {}
+
+-- Every accepted key and how to validate its value.
+local validators: { [string]: (any, any) -> boolean } = {
+	NumberFormat = function(v)
+		return v == "Suffix" or v == "Scientific"
+	end,
+	ReduceEffects = function(v)
+		return type(v) == "boolean"
+	end,
+	AutoBank = function(v)
+		return type(v) == "boolean"
+	end,
+	AutoBuy = function(v)
+		return type(v) == "boolean"
+	end,
+	Stance = function(v, profile)
+		-- Stances unlock at Depth 8.
+		return Config.Stances[v] ~= nil and (v == "Balanced" or profile.Data.Stats.HighestDepth >= 8)
+	end,
+}
+
+function SettingsService.Set(player: Player, key: any, value: any): boolean
+	local profile = DataService.GetProfile(player)
+	local validate = type(key) == "string" and validators[key]
+	if not profile or not validate or not validate(value, profile) then
+		return false
+	end
+	profile.Data.Settings[key] = value
+	ReplicatedStorage.Remotes.StateSync:FireClient(player, "Setting", key, value)
+	return true
+end
+
+local started = false
+
+function SettingsService.Start()
+	if started then
+		return
+	end
+	started = true
+	SetSetting.OnServerEvent:Connect(function(player, key, value)
+		SettingsService.Set(player, key, value)
+	end)
+end
+
+return SettingsService

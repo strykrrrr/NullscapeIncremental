@@ -177,6 +177,50 @@ Config.CurseOfferEvery = 5 -- Depth between curse offers
 Config.CurseBonusBase = 1.1 -- permanent bonus = 1.1 ^ highest total Weight ever reached
 Config.CurseSkipsFree = true
 
+-- Ember tree (Ignite layer; resets on Ascend). Costs/effects/requirements from the design doc.
+-- Effect keys are read by PrestigeMath.TreeEffects.
+Config.EmberTree = {
+	{ Id = "WarmStart", Name = "Warm Start", Cost = 1, Effect = { StartDepth = 5 } },
+	{ Id = "Kindling", Name = "Kindling", Cost = 1, Effect = { GiftMult = 2 } },
+	{ Id = "SpriteSpark", Name = "Sprite Spark", Cost = 3, Requires = "Kindling", Effect = { Sprites = 1 } },
+	{ Id = "AutoBank", Name = "Auto-Bank", Cost = 5, Requires = "SpriteSpark", Effect = { AutoBank = true } },
+	{ Id = "AutoBuyI", Name = "Auto-Buy I", Cost = 10, Requires = "WarmStart", Effect = { AutoBuy = true } },
+	{ Id = "GoldenTouch", Name = "Golden Touch", Cost = 15, Requires = "Kindling", Effect = { GoldenChanceMult = 2 } },
+	{ Id = "Keepsake", Name = "Keepsake", Cost = 25, Requires = "AutoBuyI", Effect = { KeepItemStacks = 1 } },
+	{ Id = "ComboCap", Name = "Combo Cap", Cost = 40, Requires = "GoldenTouch", Effect = { ComboCap = 5 } },
+	{ Id = "DeepStart", Name = "Deep Start", Cost = 100, Requires = "WarmStart", Effect = { StartDepth = 15 } },
+	{ Id = "LongNap", Name = "Long Nap", Cost = 150, Requires = "AutoBank", Effect = { OfflineHours = 12 } },
+	{ Id = "Swarm", Name = "Swarm", Cost = 300, Requires = "SpriteSpark", Effect = { Sprites = 3 } },
+	{ Id = "EmberEcho", Name = "Ember Echo", Cost = 1000, Requires = "Kindling", Effect = { EmberEcho = 0.3 } },
+}
+-- Repeatable node: Blaze costs 10 x 3^n and gives Gifts x1.5 per level, requires Ember Echo.
+Config.Blaze = { Id = "Blaze", Name = "Blaze", BaseCost = 10, Scale = 3, GiftMultPerLevel = 1.5, Requires = "EmberEcho" }
+Config.EmberTreeById = {} :: { [string]: any }
+for _, node in Config.EmberTree do
+	Config.EmberTreeById[node.Id] = node
+end
+
+Config.Prestige = {
+	EmberDivisor = 1e10, -- Embers = floor((total Gifts / 1e10) ^ 0.25)
+	EmberExponent = 0.25,
+	EmberEffectExponent = 0.75, -- Gifts x (1 + Embers) ^ 0.75
+	StartDepth = 1,
+}
+
+Config.Sprites = {
+	ValueMult = 0.5, -- sprites collect at gift value x 0.5
+	Speed = 14, -- studs/s
+	CollectRange = 3,
+	RatePerSprite = 0.5, -- gifts per second one sprite averages (used for offline rate)
+}
+
+Config.Offline = {
+	Fraction = 0.25, -- pay 25% of the saved idle rate
+	BaseHours = 8,
+	MinSeconds = 60,
+	GamepassHours = 24,
+}
+
 Config.GiftUpgradesById = {} :: { [string]: any }
 for _, def in Config.GiftUpgrades do
 	Config.GiftUpgradesById[def.Id] = def
@@ -196,6 +240,9 @@ function Config.NewData()
 			HighestDepth = 1,
 			TotalGifts = "0;0",
 			HighestCurseWeight = 0,
+			Ignites = 0,
+			Ascensions = 0,
+			IdleRate = "0;0", -- Gifts per second while away (sprites + auto-bank), saved on leave
 		},
 		GiftUpgrades = {}, -- [upgradeId] = level
 		Items = {}, -- [itemId] = stacks
@@ -204,7 +251,9 @@ function Config.NewData()
 		Enemies = { Active = {}, NextOfferDepth = 4 },
 		Curses = { Active = {}, NextOfferDepth = 5 },
 		Badges = {},
-		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false },
+		Settings = { NumberFormat = "Suffix", ReduceEffects = false, AutoBank = false, AutoBuy = false, Stance = "Balanced" },
+		OfflinePending = "0;0", -- unclaimed offline Gifts
+		OfflineSeconds = 0,
 		LastOnline = 0,
 	}
 end
