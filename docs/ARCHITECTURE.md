@@ -1,5 +1,7 @@
 # Architecture
 
+**Updated:** 2026-10-05, commit `495de27` (round flow, tile generation v2, models, procedural animation and UI phases merged).
+
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
 update it in the same commit when you add, move or split a module.
@@ -49,7 +51,7 @@ bank:     player touches the beacon (TickTriggers reads positions) -> bank -> pa
 
 | Module | Owns | Called by |
 | --- | --- | --- |
-| `Config` | Every tuning number and table (balance, tiles, movement, items, curses, enemies...). No logic. | almost everything |
+| `Config`, `ConfigWorld` | Every tuning number and table (balance, movement, items, curses, classes...). `ConfigWorld` holds the world side (TileGen dimensions, Vertical, Props, Environment, Beacon, EnemyArt/Sprites, UnlockMessages) and is merged into `Config`, so callers still write `Config.X`. No logic. | almost everything |
 | `VisualStyle` | The only place colours, materials and lighting values are written (**never type a hex elsewhere**). | builders, controllers |
 | `BigNum`, `Formatter` | Numbers of any size (mantissa;exponent strings) and their short text. **pure** | economy, UI |
 | `Multipliers`, `EconomyMath`, `UpgradeMath`, `ItemMath` | Gift pipeline `(base * prod(mult)) ^ prod(pow)`, costs and bulk-buy, item effects. **pure** | EconomyService, UIs |
@@ -57,7 +59,8 @@ bank:     player touches the beacon (TickTriggers reads positions) -> bank -> pa
 | `RoundLogic` | Round phase machine (Gathering, BeaconLit, Collapsing, Banked), collect checks, collapse order. **pure** | PlotService |
 | `TileGen` | Deterministic plot layout: hub, plus-shaped islands, launchers, slopes, bridges, spires; reachability proof. **pure** | PlotService, PlotBuilder (via pieces) |
 | `MovementMath`, `Momentum`, `SurgeMath`, `CharacterController` | Speed, skill meters, our own character physics. **pure** | MovementController, PlotService (server mirrors Surge/Momentum for anti-cheat) |
-| `PoseMath` | Procedural R15 joint targets. **pure** | PoseController |
+| `PoseMath` | Procedural R15 joint targets, state and blending (12 fps stepped by the caller). **pure** | PoseController |
+| `SpriteShapes` | Pixel shapes (signed-distance) for the five placeholder enemy sprites and their frames. **pure** | SpriteSheet |
 | `TutorialSteps` | The first-minutes script as data. **pure** | TutorialController, SettingsService |
 
 ### `src/server/Services`
@@ -138,19 +141,21 @@ module may only shrink. Modules over 400 lines:
 
 | Module | Lines | Problem | Proposed split |
 | --- | --- | --- | --- |
-| `server/Services/PlotService` | ~1550 | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
-| `shared/TileGen` | ~700 | Layout generation and the geometry/reachability queries (`SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) live together. | `TileGeometry` (rects, `SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) + `TileGen` (islands, placement, features) |
-| `shared/Config` | ~680 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
-| `client/MenuController` | ~680 | Every menu tab built in one file. | One module per tab (`UpgradesTab`, `ItemsTab`, `ClassesTab`, `EmbersTab`, `ShardsTab`, `TrialsTab`) + a small shell for open/close and tab switching. |
-| `client/FeedbackController` | ~475 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
+| `server/Services/PlotService` | 1510 | One module runs the plot lifecycle, party membership, the round state machine, gift spawning and collection, collapse, beacon, banking, altars, False Beacons, the Warden boss, knock-outs and falls, per-player skill meters and anti-cheat sampling, trigger checks and unlock messages. 30+ requires. | `PlotState` (types, per-player runtime store, plot registries) <- `RoundService` (beginRound, bank, quota, collapse, beacon) · `GiftService` (spawn, collect, sprite collect, rush) · `PlayerHazardService` (die, fall, hits, shields, meters, trigger checks) · `AltarService` (altars, False Beacons) · `WardenService` (boss round) · `PlotService` (lifecycle, membership, the tick loop) |
+| `shared/TileGen` | 704 | Layout generation and the geometry/reachability queries (`SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) live together. | `TileGeometry` (rects, `SurfaceY`, `PieceAt`, `JumpReach`, `Reachability`) + `TileGen` (islands, placement, features) |
+| `shared/Config` | 598 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
+| `client/MenuController` | 677 | Every menu tab built in one file. | One module per tab (`UpgradesTab`, `ItemsTab`, `ClassesTab`, `EmbersTab`, `ShardsTab`, `TrialsTab`) + a small shell for open/close and tab switching. |
+| `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
 ## Known structure issues (for the next structure audit)
 
 - `PlotService` is the only module that knows the whole round; splitting it is the highest-value refactor.
 - `PlotService.TickTriggers` is called from the tick loop but exported on the module table, and `EnemyService` repeats the
   "solid, GiftSpot tile" filter that `PlotService` and altars also use: a shared `PlotQueries` helper would remove it.
-- Gifts are one Part today; the style guide's 3-part gifts would break the 600-part plot budget at high quotas (quota caps
-  at 300 waiting gifts). Decide on a gift LOD or a lower waiting-gift cap before adding detail.
+- Gifts are three parts (cube, ribbon, bow) up to `Config.Props` detail limits, then a plain cube beyond 60 waiting gifts;
+  golden gifts add a light up to 12. Plot part count was 142 at Depth 1 (budget 600): re-measure at high Depth.
+- `EnemyService` (413) is on the watch list; the sprite hitbox and 3D enemy code could split into `SpriteEnemies` and `Enemies3D`.
+- Tile layout polish pass pending (see `docs/HANDOFF.md`).
 
 ## Working agreements
 

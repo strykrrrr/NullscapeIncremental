@@ -1,0 +1,60 @@
+# Place map (Roblox Studio, `Place1.rbxl`)
+
+**Updated:** 2026-10-05. Walked from the Edit DataModel with Studio connected over Rojo (depth 3, repeated siblings collapsed).
+
+Rojo syncs only `src/`. Everything marked **[Studio-only]** exists solely in `Place1.rbxl`.
+
+## Summary
+
+The place is almost empty on purpose: the game is built by code at runtime. **There are no hand-built models, maps, UI or
+sounds in the place.** Plots, props, enemies, the void floor, debris, lighting values and all UI are created by scripts, so
+losing the place file loses very little (see "Studio-only assets" at the end).
+
+## Workspace
+
+| Instance | Notes |
+| --- | --- |
+| `Camera`, `Terrain` | Defaults, empty terrain. **[Studio-only]** (nothing to preserve) |
+| *(at runtime)* `Plots/<name>_Plot` | One Model per player plot, built by `PlotService` / `PlotBuilder` (about 140 parts at Depth 1). |
+| *(at runtime)* `VoidFloor`, `VoidDebris` | Created by `EnvironmentService`. |
+
+## ReplicatedStorage
+
+| Instance | Class | Source |
+| --- | --- | --- |
+| `Shared` | Folder, 32 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
+| `Remotes` | Folder, 27 RemoteEvents (`StateSync`, `CollectGift`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
+
+## ServerScriptService / ServerStorage
+
+| Instance | Notes |
+| --- | --- |
+| `ServerScriptService/Server` | Folder: `Main` (Script) and `Services` (24 ModuleScripts) **[Rojo]** `src/server` |
+| `ServerStorage` | Empty |
+
+## StarterPlayer / StarterGui / StarterPack
+
+| Instance | Notes |
+| --- | --- |
+| `StarterPlayer/StarterPlayerScripts/Client` | Folder: `ClientMain` (LocalScript) and 21 controller ModuleScripts **[Rojo]** `src/client` |
+| `StarterPlayer/StarterCharacterScripts` | Empty |
+| `StarterGui`, `StarterPack` | Empty. All UI is built in code by the controllers. |
+
+## Lighting
+
+| Instance | Notes |
+| --- | --- |
+| `Sky`, `SunRays`, `Atmosphere`, `Bloom`, `DepthOfField` | Template leftovers **[Studio-only]**. `EnvironmentService.Start` removes template scenery and reconfigures lighting from `VisualStyle` at runtime (it creates `VoidAtmosphere`, `VoidBloom`, `VoidColor`, `VoidSky`), so these values are not the ones players see. |
+| Saved values | `Brightness 3`, `Ambient` and `OutdoorAmbient` 70,70,70, `ClockTime 14.5`. The in-game values come from `VisualStyle.Lighting` (Ambient 110,124,168; OutdoorAmbient 150,166,214; Atmosphere density 0.38). |
+
+## SoundService, Teams
+
+Empty. Sounds are placeholders created in code (`EnemySprites` cue tones); there are no audio assets yet.
+
+## Studio-only assets (must survive in the place file)
+
+1. The template `Lighting` children above (disposable; the code replaces them).
+2. `Terrain` (empty).
+
+Nothing else. If art assets are imported later (meshes, textures, sounds, a `VoidStone` MaterialVariant), list them here and
+prefer storing them as Rojo-managed files.
