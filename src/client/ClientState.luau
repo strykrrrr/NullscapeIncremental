@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BigNum = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BigNum"))
+local SurgeMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SurgeMath"))
 local StateSync = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("StateSync") :: RemoteEvent
 
 local ClientState = {
@@ -26,6 +27,9 @@ local ClientState = {
 	PartyInvite = nil :: { From: string }?,
 	AscendPeakLog = 0,
 	RupturePeakLog = 0,
+	Surge = SurgeMath.new(), -- mirrors the server's Surge from the same pickup times (movement speed)
+	DeadUntil = 0, -- os.clock() until which the player is knocked out
+	DazeUntil = 0,
 	Highest = 1, -- highest Depth reached, gates item unlocks
 	Items = {} :: { [string]: number },
 	Classes = { Owned = {}, Equipped = "Runner", Mastery = {} } :: { [string]: any },
@@ -51,6 +55,16 @@ local toastEvent = Instance.new("BindableEvent")
 ClientState.Toast = toastEvent.Event -- (text)
 local launchEvent = Instance.new("BindableEvent")
 ClientState.Launch = launchEvent.Event -- (upward speed)
+local deathEvent = Instance.new("BindableEvent")
+ClientState.Died = deathEvent.Event -- ({ Seconds, Reason, Streak, QuotaLost, GoldLost })
+local pickupEvent = Instance.new("BindableEvent")
+ClientState.Pickup = pickupEvent.Event -- ({ Pos, Value, Golden, Variant, Combo })
+local introEvent = Instance.new("BindableEvent")
+ClientState.RoundIntro = introEvent.Event -- ({ Depth, Quota, Warden, Party })
+local summaryEvent = Instance.new("BindableEvent")
+ClientState.RoundSummary = summaryEvent.Event -- ({ Depth, Gifts, Gold, Seconds, Collapsed, Perfect, Deaths })
+local collapseEvent = Instance.new("BindableEvent")
+ClientState.CollapseStarted = collapseEvent.Event -- ({ Seconds, Golden })
 local offlineEvent = Instance.new("BindableEvent")
 ClientState.OfflineChanged = offlineEvent.Event
 local classEvent = Instance.new("BindableEvent")
@@ -242,6 +256,57 @@ end
 function handlers.Toast(text)
 	if type(text) == "string" then
 		toastEvent:Fire(text)
+	end
+end
+
+function handlers.Death(info)
+	if type(info) == "table" and type(info.Seconds) == "number" then
+		ClientState.DeadUntil = os.clock() + info.Seconds
+		SurgeMath.Reset(ClientState.Surge)
+		deathEvent:Fire(info)
+	end
+end
+
+function handlers.Daze(seconds)
+	if type(seconds) == "number" then
+		ClientState.DazeUntil = os.clock() + math.min(seconds, 10)
+	end
+end
+
+function handlers.Pickup(info)
+	if type(info) ~= "table" then
+		return
+	end
+	if type(info.Value) == "string" then
+		info.Value = BigNum.fromString(info.Value)
+	end
+	if not info.Golden then
+		SurgeMath.Add(ClientState.Surge, os.clock()) -- same pickup time as the server, so both agree on the speed boost
+	end
+	pickupEvent:Fire(info)
+end
+
+function handlers.RoundIntro(info)
+	if type(info) == "table" then
+		introEvent:Fire(info)
+	end
+end
+
+function handlers.RoundSummary(info)
+	if type(info) ~= "table" then
+		return
+	end
+	for _, key in { "Gifts", "Gold" } do
+		if type(info[key]) == "string" then
+			info[key] = BigNum.fromString(info[key])
+		end
+	end
+	summaryEvent:Fire(info)
+end
+
+function handlers.Collapse(info)
+	if type(info) == "table" then
+		collapseEvent:Fire(info)
 	end
 end
 

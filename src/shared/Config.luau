@@ -38,7 +38,9 @@ Config.Balance = {
 	GoldenMax = 40,
 	CollectRadius = 6, -- studs; server accepts a collect within radius + CollectSlack
 	CollectSlack = 4,
-	RespawnDelay = 2, -- seconds
+	RespawnDelay = 2, -- seconds (legacy; see Config.Death)
+	BankDelay = 3.5, -- seconds the round summary stays up before the next plot builds
+	StartGifts = 5, -- gifts already on the plot when a round begins
 	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
 }
 
@@ -55,14 +57,16 @@ Config.TileTypes = {
 
 -- Movement tuning (design doc "Movement"). All starting values; keep every feel number here.
 Config.Movement = {
+	-- Feel: SNAPPY by default (you stop and turn when you mean to), and speed is something you EARN:
+	-- gifts give a Surge, sliding gives carry. See SurgeMath and MovementMath.SlideStep.
 	MaxSpeed = 20, -- studs/s
-	Accel = 60, -- studs/s^2
+	Accel = 140, -- studs/s^2 (reaches full speed in ~0.15 s)
 	Friction = 8, -- decel = Friction * FrictionScale studs/s^2 when there is no input
-	FrictionScale = 4, -- placeholder conversion; tune for feel
-	TurnPenalty = 0.3, -- fraction of speed lost on a 90 degree turn
-	AirControl = 0.3,
-	IceFriction = 0.15, -- friction multiplier on ice
-	IceSpeed = 1.25,
+	FrictionScale = 22, -- 176 studs/s^2: you stop in ~0.12 s unless you are sliding
+	TurnPenalty = 0.12, -- fraction of speed lost on a 90 degree turn
+	AirControl = 0.55,
+	IceFriction = 0.5, -- ice is a modest glide lane now, not the default feel
+	IceSpeed = 1.15,
 	IceMomentum = 2,
 	MomentumThreshold = 0.7, -- fraction of max speed needed to fill
 	MomentumFill = 25, -- per second
@@ -72,6 +76,41 @@ Config.Movement = {
 	ComboWindow = 2, -- seconds between pickups
 	ComboStep = 0.02,
 	ComboCap = 3, -- value multiplier cap (combo 100)
+}
+
+-- Surge: every gift you collect kicks your top speed up, and a chain of pickups stacks it. It fades in ~1.6 s, so
+-- the best routes string gifts together without stopping. (Studs/s added on top of max speed.)
+Config.Surge = {
+	PerGift = 5,
+	Cap = 16,
+	Seconds = 1.6,
+}
+
+-- Slide (hold Shift / C / B): an active carve, not the default. Needs speed to start; keeps your momentum with
+-- almost no friction but steers lazily; fills Momentum twice as fast and scoops gifts from a wider reach.
+Config.Slide = {
+	MinSpeed = 12, -- to start
+	EndSpeed = 5, -- below this the slide ends on its own
+	Friction = 0.12, -- friction multiplier while sliding
+	Steer = 0.3, -- acceleration multiplier while sliding (lazy steering)
+	Boost = 3, -- studs/s kick when a slide starts
+	MomentumMult = 2,
+	CollectBonus = 3, -- studs of extra collect radius
+}
+
+-- Death: enemy KOs and falls cost TIME. You are out for a lockout that grows with deaths in a row, lose a slice of the
+-- round's progress while gathering, and come back dazed. Saved progress is never touched.
+Config.Death = {
+	BaseSeconds = 3,
+	PerStreak = 1, -- extra seconds for each death in a row
+	MaxSeconds = 8,
+	StreakResetSeconds = 30, -- a quiet half-minute clears the streak
+	QuotaLoss = 0.15, -- share of this round's collected gifts you drop (gathering only)
+	DazeSeconds = 4,
+	DazeSpeed = 0.6, -- speed multiplier while dazed
+	RespawnInvuln = 1.5,
+	StaggerSeconds = 0.6, -- light hits (Wisp, Sentry) stagger you briefly
+	MomentumKeptOnHit = 0.5,
 }
 
 -- Stances unlock at Depth 8: friction / turn penalty / Momentum gain multipliers.

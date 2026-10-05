@@ -16,8 +16,11 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local ItemMath = require(Shared.ItemMath)
+local SurgeMath = require(Shared.SurgeMath)
 local MovementMath = require(Shared.MovementMath)
 local ClientState = require(script.Parent.ClientState)
+local SlideState = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SlideState") :: RemoteEvent
+local ContextActionService = game:GetService("ContextActionService")
 
 local MovementController = {}
 
@@ -27,6 +30,8 @@ local STEP_NAME = "MomentumMove"
 
 local stunnedUntil = 0
 local pendingBurst: Vector3? = nil
+local slideHeld = false
+local sliding = false
 local controls: any = nil -- PlayerModule controls, nil if unavailable (then default walking is left alone)
 
 -- Temporary effects set by AbilityController.
@@ -85,6 +90,7 @@ local function bind(character: Model)
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
 	local vx, vz = 0, 0
+	sliding = false
 	-- Bound just after the default controls so our Move() call is the one that sticks each frame.
 	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Character.Value + 1, function(dt)
 		if not controls or humanoid.Health <= 0 then
@@ -95,12 +101,34 @@ local function bind(character: Model)
 		local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 		local class = Config.Classes[ClientState.Classes.Equipped]
 		local speedMult = ItemMath.SpeedMult(ClientState.Items) * (class.Passive.SpeedMult or 1) * MovementController.AbilitySpeedMult
-		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, grounded, speedMult)
+		local now = os.clock()
+		local dead = now < ClientState.DeadUntil
+		if now < ClientState.DazeUntil then
+			speedMult *= Config.Death.DazeSpeed -- dazed after a respawn
+		end
+
+		-- Slide: an active carve. Hold it while moving fast; it keeps your speed but steers lazily.
+		local speedNow = math.sqrt(vx * vx + vz * vz)
+		local nowSliding, justStarted = MovementMath.SlideStep(sliding, slideHeld and not dead, speedNow, grounded)
+		if justStarted and speedNow > 0.5 then
+			vx += vx / speedNow * Config.Slide.Boost
+			vz += vz / speedNow * Config.Slide.Boost
+		end
+		if nowSliding ~= sliding then
+			sliding = nowSliding
+			SlideState:FireServer(sliding)
+		end
+
+		local surge = SurgeMath.Current(ClientState.Surge, now)
+		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, grounded, speedMult, sliding, surge)
 		params.AirControl = ItemMath.AirControl(ClientState.Items)
 
 		local input = readInput()
-		if os.clock() < stunnedUntil then
-			input = Vector3.zero -- stunned by a false beacon: no input
+		if now < stunnedUntil or dead then
+			input = Vector3.zero -- stunned or knocked out: no input
+		end
+		if dead then
+			vx, vz = 0, 0 -- frozen where you fell until the respawn
 		end
 		-- Heavy Air curse: lower gravity (harder to land).
 		Workspace.Gravity = if table.find(ClientState.Curses.Active, "HeavyAir") then BASE_GRAVITY * 0.6 else BASE_GRAVITY
@@ -112,6 +140,13 @@ local function bind(character: Model)
 		vx, vz = MovementMath.Step(vx, vz, input.X, input.Z, params, dt)
 
 		local speed = math.sqrt(vx * vx + vz * vz)
+		-- Camera FOV opens up with speed so going fast feels fast (and slowing down is felt too).
+		local camera = Workspace.CurrentCamera
+		if camera and not ClientState.Settings.ReduceEffects then
+			local top = Config.Movement.MaxSpeed + Config.Surge.Cap
+			local target = 70 + 14 * math.clamp((speed - 10) / (top - 10), 0, 1)
+			camera.FieldOfView += (target - camera.FieldOfView) * math.min(1, dt * 6)
+		end
 		if speed > 0.5 then
 			humanoid.WalkSpeed = speed
 			humanoid:Move(Vector3.new(vx, 0, vz) / speed, false)
@@ -142,6 +177,13 @@ function MovementController.Start()
 	else
 		warn("[MovementController] PlayerModule unavailable, using default walking:", result)
 	end
+
+	-- Slide: hold Shift / C / controller B (and an on-screen button on touch devices).
+	ContextActionService:BindAction("Slide", function(_, state)
+		slideHeld = state == Enum.UserInputState.Begin
+		return Enum.ContextActionResult.Pass
+	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.C, Enum.KeyCode.ButtonB)
+	ContextActionService:SetTitle("Slide", "Slide")
 
 	ClientState.Stunned:Connect(function(seconds)
 		stunnedUntil = os.clock() + seconds

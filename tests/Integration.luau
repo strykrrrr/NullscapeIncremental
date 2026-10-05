@@ -31,6 +31,15 @@ local ClientState = Mock.loadModule(clientFolder:FindFirstChild("ClientState"))
 local Remotes = Mock.ReplicatedStorage:FindFirstChild("Remotes")
 local Workspace = Mock.Workspace
 
+local events = { Pickups = 0, Intros = 0, Summaries = 0, Deaths = 0, Dazes = 0, CollapseTimers = 0 }
+ClientState.Pickup:Connect(function() events.Pickups += 1 end)
+ClientState.RoundIntro:Connect(function() events.Intros += 1 end)
+ClientState.RoundSummary:Connect(function() events.Summaries += 1 end)
+ClientState.Died:Connect(function() events.Deaths += 1 end)
+ClientState.CollapseStarted:Connect(function() events.CollapseTimers += 1 end)
+local slideEvents = {}
+Remotes:FindFirstChild("SlideState").OnServerEvent:Connect(function(_, on) table.insert(slideEvents, on) end)
+
 local seen = {
 	Offers = {},
 	Phases = {},
@@ -309,6 +318,110 @@ expectOffer("OfferCurse", "Curse")
 expectOffer("OfferGreater", "Greater")
 assert(ClientState.Loaded, "client never received its first snapshot")
 assert(#ClientState.Enemies.Active >= 1 and #ClientState.Curses.Active >= 1, "picked hazards were not reflected on the client")
+
+-- ===== Fourth phase: death penalties, pickup feedback and the movement feel =====
+do
+	assert(events.Pickups > 0, "no Pickup events reached the client")
+	assert(events.Intros > 0 and events.Summaries > 0, "round intro / summary events never arrived")
+	assert(seen.Collapses == 0 or events.CollapseTimers > 0, "a collapse ran but no collapse timer event arrived")
+	print(string.format("  feedback events: %d pickups, %d intros, %d summaries, %d collapse timers", events.Pickups, events.Intros, events.Summaries, events.CollapseTimers))
+
+	-- Clean slate: no hazards, a normal gathering round.
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	Mock.step(34) -- long enough for any earlier death streak to reset
+	local guiRoot = player:FindFirstChild("PlayerGui")
+	local roundBefore = ClientState.Round
+	assert(roundBefore and roundBefore.Phase == "Gathering", "expected a gathering round, got " .. tostring(roundBefore and roundBefore.Phase))
+
+	-- Let the bot grab a few gifts so there is progress to lose.
+	for _ = 1, 40 do
+		local model = plotModel()
+		local r = root()
+		for _, child in model:GetChildren() do
+			if child:GetAttribute("GiftId") then
+				r.Position = child.Position
+				break
+			end
+		end
+		Mock.step(0.2)
+	end
+	local collectedBefore = ClientState.Round.Collected
+	local hadProgress = collectedBefore >= 2
+
+	-- A heavy hit knocks you out: lockout, dropped progress, no collecting, then a dazed respawn.
+	events.Deaths = 0
+	Remotes:FindFirstChild("DebugCommand"):FireServer("KnockOut")
+	Mock.step(0.3)
+	assert(events.Deaths == 1, "heavy hit did not knock the player out")
+	assert(ClientState.DeadUntil > Mock.Sched.time, "client does not know it is dead")
+	local firstLockout = ClientState.DeadUntil - Mock.Sched.time
+	assert(math.abs(firstLockout - 3) < 0.6, "first death should lock you out for about 3 s, got " .. firstLockout)
+	local deathFrame
+	for _, d in guiRoot:FindFirstChild("Feedback"):GetDescendants() do
+		if d.ClassName == "TextLabel" and d.Text:find("Respawning") then deathFrame = d end
+	end
+	assert(deathFrame, "death screen never showed the respawn countdown")
+	if hadProgress then
+		assert(ClientState.Round.Collected < collectedBefore, "knock-out did not cost round progress")
+	end
+	local giftsBeforeDead = ClientState.Currencies.Gifts and BigNum.toString(ClientState.Currencies.Gifts)
+	for _ = 1, 20 do -- stand on gifts while dead: nothing may be collected
+		local model = plotModel()
+		for _, child in model:GetChildren() do
+			if child:GetAttribute("GiftId") then
+				root().Position = child.Position
+				break
+			end
+		end
+		Mock.step(0.1)
+	end
+	assert(ClientState.Currencies.Gifts and BigNum.toString(ClientState.Currencies.Gifts) == giftsBeforeDead, "collected gifts while knocked out")
+	Mock.step(2.0) -- lockout (3 s) ends
+	assert(ClientState.DeadUntil <= Mock.Sched.time and ClientState.DazeUntil > Mock.Sched.time, "respawn did not leave the player dazed")
+	-- A second death soon after waits longer.
+	Mock.step(1.7) -- past the respawn invulnerability
+	Remotes:FindFirstChild("DebugCommand"):FireServer("KnockOut")
+	Mock.step(0.3)
+	assert(ClientState.DeadUntil - Mock.Sched.time > firstLockout + 0.5, "second death in a row should wait longer than the first")
+	Mock.step(5)
+
+	-- A light hit only staggers: no death.
+	local deathsBefore = events.Deaths
+	Mock.step(2)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("Stagger")
+	Mock.step(0.3)
+	assert(events.Deaths == deathsBefore, "a light hit must not knock you out")
+
+	-- Movement feel: snappy by default, Surge from pickups, sliding reports to the server.
+	local Config = sharedModule("Config")
+	Mock.step(2)
+	local character = player.Character
+	local humanoid = character:FindFirstChild("Humanoid")
+	Mock.moveVector = Vector3.new(0, 0, -1)
+	Mock.step(0.5)
+	local base = humanoid.WalkSpeed
+	local expected = Config.Movement.MaxSpeed * sharedModule("ItemMath").SpeedMult(ClientState.Items) * (Config.Classes[ClientState.Classes.Equipped].Passive.SpeedMult or 1)
+	assert(math.abs(base - expected) < 1.5, string.format("expected about full speed (%.1f) after half a second, got %.1f", expected, base))
+	for _ = 1, 4 do
+		Remotes:FindFirstChild("StateSync").OnClientEvent:Fire("Pickup", { Pos = root().Position, Value = "1;0", Golden = false, Combo = 3 })
+	end
+	Mock.step(0.15)
+	local surged = humanoid.WalkSpeed
+	assert(surged > base + 10, string.format("pickups should surge speed: %.1f -> %.1f", base, surged))
+	Mock.step(2.5)
+	assert(math.abs(humanoid.WalkSpeed - base) < 2, "surge should fade back to normal speed")
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	Mock.step(0.3)
+	assert(slideEvents[#slideEvents] == true, "sliding was not reported to the server")
+	Mock.moveVector = Vector3.zero
+	Mock.step(0.25)
+	assert(humanoid.WalkSpeed > 8, "slide should keep carrying you after you let go of the stick, got " .. humanoid.WalkSpeed)
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	Mock.step(0.5)
+	assert(slideEvents[#slideEvents] == false, "ending the slide was not reported")
+	print(string.format("  movement: %.1f studs/s walking, %.1f with a pickup surge", base, surged))
+end
+
 local errors = #Mock.Sched.errors
 print("")
 print("Integration run: " .. DURATION .. " s of play")

@@ -12,6 +12,8 @@ local ORDER = {
 	"OfferController",
 	"OfflineController",
 	"EventController",
+	"FeedbackController",
+	"RoundController",
 	"TutorialController",
 	"DebugPanel",
 }

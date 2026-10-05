@@ -127,6 +127,9 @@ end
 Vector3.__tostring = function(v)
 	return string.format("(%.1f, %.1f, %.1f)", v.X, v.Y, v.Z)
 end
+function Vector3.Lerp(a, b, t: number)
+	return Vector3.new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t)
+end
 function Vector3.new(x: number?, y: number?, z: number?)
 	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0, _type = "Vector3" }, Vector3)
 end
@@ -156,6 +159,9 @@ CFrame.__mul = function(a, b)
 end
 CFrame.VectorToWorldSpace = function(_, v)
 	return v
+end
+function CFrame.Angles()
+	return CFrame.new(0, 0, 0)
 end
 function CFrame.new(x, y, z)
 	local pos
@@ -224,7 +230,7 @@ Instance.__index = function(self, key)
 	-- Event properties are created on first use.
 	if key == "Touched" or key == "Triggered" or key == "Activated" or key == "Event" or key == "OnServerEvent"
 		or key == "OnClientEvent" or key == "StateChanged" or key == "Changed" or key == "Died" or key == "CharacterAdded"
-		or key == "JumpRequest" or key == "PreSimulation" or key == "Heartbeat" or key == "ChildAdded" then
+		or key == "JumpRequest" or key == "PreSimulation" or key == "Heartbeat" or key == "RenderStepped" or key == "ChildAdded" then
 		local signal = Signal.new()
 		rawset(self, key, signal)
 		return signal
@@ -451,7 +457,7 @@ Workspace.Gravity = 196.2
 function Workspace:Raycast()
 	return nil
 end
-Workspace.CurrentCamera = { CFrame = CFrame.new(0, 0, 0) }
+Workspace.CurrentCamera = { CFrame = CFrame.new(0, 0, 0), FieldOfView = 70 }
 
 local Players = makeService("Players")
 Players.PlayerAdded = Signal.new()
@@ -509,6 +515,7 @@ end
 local RunService = makeService("RunService")
 RunService.PreSimulation = Signal.new()
 RunService.Heartbeat = Signal.new()
+RunService.RenderStepped = Signal.new()
 function RunService:IsStudio()
 	return true
 end
@@ -576,7 +583,7 @@ function Mock.newPlayer(name: string)
 	local module = newInstance("ModuleScript")
 	module.Name = "PlayerModule"
 	module._path = "PlayerModule"
-	module._source = "return { GetControls = function() return { GetMoveVector = function() return Vector3.zero end } end }"
+	module._source = "return { GetControls = function() return { GetMoveVector = function() return Mock_moveVector() end } end }"
 	module.Parent = scripts
 	function player:Kick(message: string)
 		report("KICK", name .. ": " .. tostring(message))
@@ -623,6 +630,9 @@ local globalsBase
 
 local function buildEnv(scriptInstance)
 	local env = setmetatable({
+		Mock_moveVector = function()
+			return Mock.moveVector or Vector3.zero
+		end,
 		task = task,
 		game = game,
 		Instance = Instance,
@@ -764,6 +774,7 @@ function Mock.step(dt: number)
 	end
 	RunService.PreSimulation:Fire(dt)
 	RunService.Heartbeat:Fire(dt)
+	RunService.RenderStepped:Fire(dt)
 end
 
 Mock.Players = Players

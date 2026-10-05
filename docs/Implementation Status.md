@@ -7,6 +7,21 @@ Roblox-facing code (`src/server/Services/*`, `src/client/*`) also runs end to en
 (`tools/run-tests.sh --integration`), which found real wiring bugs, but it cannot judge movement feel, physics or
 visuals, so **real Studio playtests are still the source of truth**.
 
+## Feel pass (after first playtest feedback)
+- **Movement identity: Stride, Surge, Slide.** Default movement is snappy (full speed in ~0.15 s, stop in ~0.12 s) instead
+  of always-icy. Speed is *earned*: every gift gives a **Surge** (+5 studs/s, stacking to +16, fading in 1.6 s), so routes
+  that chain pickups stay fast; **Slide** (hold Shift / C / B) is an active carve that keeps speed, steers lazily, scoops
+  gifts from a wider reach and doubles Momentum fill. Ice is now a modest glide lane. Tuning: `Config.Movement`,
+  `Config.Surge`, `Config.Slide`. Logic: `MovementMath`, `SurgeMath` (server mirrors Surge for anti-cheat).
+- **Death costs time.** Heavy hits (Echo, Blinker, Warden) and falls knock you out: 3 s lockout, +1 s per death in a row
+  (max 8 s, streak resets after 30 quiet seconds), you drop 15% of the round's gathering progress, lose combo, Momentum,
+  Surge and any collapse Gold at risk, and respawn dazed (-40% speed for 4 s). Light hits stagger and halve Momentum.
+  Shields and Void Anchor still prevent it. Tuning: `Config.Death`; logic: `DeathLogic`.
+- **Game loop polish:** round intro banner, 5 gifts waiting at round start, pickup pops (floating numbers, sparks, bobbing
+  gifts), surge meter, collapse countdown with golden-gift counter and danger border, round summary card (gifts, gold,
+  time, knock-outs), 3.5 s before the next plot, FOV that opens with speed. Controllers: `FeedbackController`,
+  `RoundController`.
+
 ## Phase 1 — Foundation: done
 BigNum + Formatter, string-stored currencies, session-locked saving with `Version` + migrations, multiplier pipeline
 (`Multipliers`, mult and pow sources), gift upgrades on the new system, economy simulator (`tools/Simulator.luau`).

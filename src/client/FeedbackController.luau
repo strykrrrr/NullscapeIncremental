@@ -1,0 +1,353 @@
+-- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers and sparks), the knocked-out screen with
+-- its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it reads server events and never decides outcomes.
+-- "Reduce effects" (Settings) turns off sparks, flashes and the bob.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Formatter = require(Shared.Formatter)
+local SurgeMath = require(Shared.SurgeMath)
+local VisualStyle = require(Shared.VisualStyle)
+local ClientState = require(script.Parent.ClientState)
+
+local Palette = VisualStyle.Palette
+local FeedbackController = {}
+
+local player = Players.LocalPlayer
+local gui: ScreenGui
+local deathFrame: Frame
+local deathTitle: TextLabel
+local deathBody: TextLabel
+local flash: Frame
+local dazeLabel: TextLabel
+local surgeBar: Frame
+local surgeFill: Frame
+local surgeLabel: TextLabel
+
+type Anim = { Kind: string, Part: Part, Age: number, Life: number, From: Vector3?, Label: TextLabel? }
+local anims: { Anim } = {}
+local giftBase: { [Instance]: Vector3 } = {}
+
+local function fmt(value): string
+	return Formatter.format(value, ClientState.Settings.NumberFormat)
+end
+
+local function reduced(): boolean
+	return ClientState.Settings.ReduceEffects == true
+end
+
+local function rootPart(): BasePart?
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- ===== Pickup pops =====
+
+local function floatingText(position: Vector3, text: string, color: Color3, size: number)
+	local part = Instance.new("Part")
+	part.Name = "PickupPop"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.new(0.2, 0.2, 0.2)
+	part.Position = position + Vector3.new(0, 2, 0)
+	part.Parent = Workspace
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = UDim2.fromOffset(160, 40)
+	billboard.AlwaysOnTop = true
+	billboard.Adornee = part
+	billboard.Parent = part
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBlack
+	label.TextSize = size
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.4
+	label.Text = text
+	label.Parent = billboard
+
+	table.insert(anims, { Kind = "text", Part = part, Age = 0, Life = 0.85, Label = label })
+end
+
+local function spark(from: Vector3)
+	local part = Instance.new("Part")
+	part.Name = "PickupSpark"
+	part.Shape = Enum.PartType.Ball
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.Size = Vector3.new(0.7, 0.7, 0.7)
+	part.Color = Palette.Gold
+	part.Material = VisualStyle.Materials.Emissive
+	part.Position = from
+	part.Parent = Workspace
+	table.insert(anims, { Kind = "spark", Part = part, Age = 0, Life = 0.22, From = from })
+end
+
+local function onPickup(info)
+	local variantColor = if info.Variant then VisualStyle.VariantColors[info.Variant] else nil
+	local color = if info.Golden then Palette.Gold elseif variantColor then variantColor else Palette.Text
+	local text = "+" .. fmt(info.Value)
+	if info.Golden then
+		text ..= if info.AtRisk then " Gold (bank it!)" else " Gold"
+	end
+	local size = if info.Golden or info.Variant then 26 else math.clamp(18 + (info.Combo or 0) * 0.15, 18, 26)
+	floatingText(info.Pos, text, color, size)
+	if not reduced() then
+		spark(info.Pos)
+	end
+end
+
+-- ===== Gifts: gentle bob and spin so they read as pickups =====
+
+local function animateGifts(dt: number)
+	if reduced() then
+		return
+	end
+	local plots = Workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild(player.Name .. "_Plot")
+	if not plot then
+		return
+	end
+	local t = os.clock()
+	for _, child in plot:GetChildren() do
+		local id = child:GetAttribute("GiftId")
+		if id and child:IsA("BasePart") then
+			local base = giftBase[child]
+			if not base then
+				base = child.Position
+				giftBase[child] = base
+			end
+			local bob = math.sin(t * 3 + id) * 0.35
+			child.CFrame = CFrame.new(base + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * 2.2 + id, 0)
+		end
+	end
+	-- Forget gifts that have been collected.
+	for part in giftBase do
+		if not part.Parent then
+			giftBase[part] = nil
+		end
+	end
+	_ = dt
+end
+
+local function stepAnims(dt: number)
+	local root = rootPart()
+	for i = #anims, 1, -1 do
+		local a = anims[i]
+		a.Age += dt
+		local f = math.min(1, a.Age / a.Life)
+		if a.Kind == "text" then
+			a.Part.Position += Vector3.new(0, 6 * dt, 0)
+			if a.Label then
+				a.Label.TextTransparency = f * f
+				a.Label.TextStrokeTransparency = 0.4 + 0.6 * f
+			end
+		elseif a.Kind == "spark" and root and a.From then
+			a.Part.Position = a.From:Lerp(root.Position, f)
+			a.Part.Transparency = f
+		end
+		if f >= 1 or not a.Part.Parent then
+			a.Part:Destroy()
+			table.remove(anims, i)
+		end
+	end
+end
+
+-- ===== Getting knocked out =====
+
+local deathUntil = 0
+local deathInfo: { [string]: any }? = nil
+
+local REASONS = {
+	Fell = "YOU FELL",
+	Echo = "THE ECHO CAUGHT YOU",
+	Blinker = "THE BLINKER GOT YOU",
+	Warden = "THE WARDEN STRUCK",
+}
+
+local function onDeath(info)
+	deathInfo = info
+	deathUntil = os.clock() + info.Seconds
+	deathTitle.Text = REASONS[info.Reason] or "KNOCKED OUT"
+	deathFrame.Visible = true
+end
+
+local function refreshDeath()
+	if not deathInfo then
+		return
+	end
+	local left = deathUntil - os.clock()
+	if left <= 0 then
+		deathFrame.Visible = false
+		deathInfo = nil
+		return
+	end
+	local info = deathInfo
+	local lines = { string.format("Respawning in %.1f s", left) }
+	if info.Streak and info.Streak > 1 then
+		table.insert(lines, string.format("Deaths in a row: %d  (longer wait each time)", info.Streak))
+	end
+	if info.QuotaLost and info.QuotaLost > 0 then
+		table.insert(lines, string.format("Dropped %d gifts of this round's progress", info.QuotaLost))
+	end
+	if info.GoldLost then
+		table.insert(lines, "Collapse Gold lost")
+	end
+	table.insert(lines, "You will be dazed for a few seconds")
+	deathBody.Text = table.concat(lines, "\n")
+	deathFrame.BackgroundTransparency = 0.55 + 0.1 * math.sin(os.clock() * 6)
+end
+
+-- ===== Hit flash and daze tag =====
+
+local function flashScreen(color: Color3)
+	if reduced() then
+		return
+	end
+	flash.BackgroundColor3 = color
+	flash.BackgroundTransparency = 0.45
+	flash.Visible = true
+	task.delay(0.18, function()
+		flash.Visible = false
+	end)
+end
+
+local started = false
+
+function FeedbackController.Start()
+	if started then
+		return
+	end
+	started = true
+
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Feedback"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 20
+
+	flash = Instance.new("Frame")
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BorderSizePixel = 0
+	flash.Visible = false
+	flash.Parent = gui
+
+	deathFrame = Instance.new("Frame")
+	deathFrame.Size = UDim2.fromScale(1, 1)
+	deathFrame.BackgroundColor3 = Palette.SignalRed
+	deathFrame.BackgroundTransparency = 0.55
+	deathFrame.BorderSizePixel = 0
+	deathFrame.Visible = false
+	deathFrame.Parent = gui
+
+	deathTitle = Instance.new("TextLabel")
+	deathTitle.BackgroundTransparency = 1
+	deathTitle.Font = Enum.Font.GothamBlack
+	deathTitle.TextSize = 54
+	deathTitle.TextColor3 = Palette.Text
+	deathTitle.TextStrokeTransparency = 0.3
+	deathTitle.AnchorPoint = Vector2.new(0.5, 0.5)
+	deathTitle.Position = UDim2.fromScale(0.5, 0.4)
+	deathTitle.Size = UDim2.fromOffset(900, 70)
+	deathTitle.Parent = deathFrame
+
+	deathBody = Instance.new("TextLabel")
+	deathBody.BackgroundTransparency = 1
+	deathBody.Font = Enum.Font.GothamMedium
+	deathBody.TextSize = 22
+	deathBody.TextColor3 = Palette.Text
+	deathBody.TextWrapped = true
+	deathBody.AnchorPoint = Vector2.new(0.5, 0)
+	deathBody.Position = UDim2.fromScale(0.5, 0.48)
+	deathBody.Size = UDim2.fromOffset(700, 140)
+	deathBody.Parent = deathFrame
+
+	dazeLabel = Instance.new("TextLabel")
+	dazeLabel.BackgroundTransparency = 1
+	dazeLabel.Font = Enum.Font.GothamBold
+	dazeLabel.TextSize = 22
+	dazeLabel.TextColor3 = Palette.Amber
+	dazeLabel.Text = "DAZED - slowed for a moment"
+	dazeLabel.AnchorPoint = Vector2.new(0.5, 0)
+	dazeLabel.Position = UDim2.fromScale(0.5, 0.62)
+	dazeLabel.Size = UDim2.fromOffset(500, 30)
+	dazeLabel.Visible = false
+	dazeLabel.Parent = gui
+
+	-- Surge meter above the beacon hint: chain gifts to keep it full. Slide hint underneath.
+	surgeBar = Instance.new("Frame")
+	surgeBar.BackgroundColor3 = Palette.VoidMist
+	surgeBar.BorderSizePixel = 0
+	surgeBar.AnchorPoint = Vector2.new(0.5, 1)
+	surgeBar.Position = UDim2.new(0.5, 0, 1, -86)
+	surgeBar.Size = UDim2.fromOffset(240, 10)
+	surgeBar.Parent = gui
+	surgeFill = Instance.new("Frame")
+	surgeFill.BackgroundColor3 = Palette.Amber
+	surgeFill.BorderSizePixel = 0
+	surgeFill.Size = UDim2.fromScale(0, 1)
+	surgeFill.Parent = surgeBar
+	surgeLabel = Instance.new("TextLabel")
+	surgeLabel.BackgroundTransparency = 1
+	surgeLabel.Font = Enum.Font.GothamBold
+	surgeLabel.TextSize = 13
+	surgeLabel.TextColor3 = Palette.Subtext
+	surgeLabel.Text = "SURGE - chain gifts to go faster      hold SHIFT / C / B to slide"
+	surgeLabel.AnchorPoint = Vector2.new(0.5, 1)
+	surgeLabel.Position = UDim2.new(0.5, 0, 1, -98)
+	surgeLabel.Size = UDim2.fromOffset(460, 16)
+	surgeLabel.Parent = gui
+
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	ClientState.Pickup:Connect(onPickup)
+	ClientState.Died:Connect(function(info)
+		onDeath(info)
+		flashScreen(Palette.SignalRed)
+	end)
+	ClientState.Stunned:Connect(function()
+		flashScreen(Palette.SignalRed)
+	end)
+	ClientState.Knockback:Connect(function()
+		flashScreen(Palette.Amber)
+	end)
+
+	RunService.RenderStepped:Connect(function(dt)
+		animateGifts(dt)
+		stepAnims(dt)
+		refreshDeath()
+		dazeLabel.Visible = os.clock() < ClientState.DazeUntil and os.clock() >= ClientState.DeadUntil
+		local surge = SurgeMath.Current(ClientState.Surge, os.clock())
+		surgeFill.Size = UDim2.fromScale(math.clamp(surge / Config.Surge.Cap, 0, 1), 1)
+	end)
+
+	-- Knocked-out characters fade while they wait; they come back solid.
+	task.spawn(function()
+		local wasDead = false
+		while true do
+			task.wait(0.1)
+			local dead = os.clock() < ClientState.DeadUntil
+			if dead ~= wasDead then
+				wasDead = dead
+				local character = player.Character
+				if character then
+					for _, d in character:GetDescendants() do
+						if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+							d.Transparency = if dead then 0.65 else 0
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+return FeedbackController

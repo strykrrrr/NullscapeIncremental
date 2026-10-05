@@ -17,6 +17,11 @@ local StateSync = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("StateS
 local DebugCommand = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DebugCommand") :: RemoteEvent
 
 local restartRound: ((Player) -> ())? = nil
+local landHit: ((Player, string) -> ())? = nil
+
+function DebugService.SetHitHandler(handler: (Player, string) -> ())
+	landHit = handler
+end
 
 function DebugService.SetRestartHandler(handler: (Player) -> ())
 	restartRound = handler
@@ -89,6 +94,10 @@ local function run(player: Player, command: string, arg: any)
 		if restartRound then
 			restartRound(player)
 		end
+	elseif command == "KnockOut" and landHit then
+		landHit(player, "Echo") -- a heavy hit: lockout, lost progress, daze
+	elseif command == "Stagger" and landHit then
+		landHit(player, "Wisp") -- a light hit: combo and Momentum, short stagger
 	elseif command == "RestartRound" and restartRound then
 		restartRound(player)
 	end

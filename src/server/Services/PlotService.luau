@@ -33,11 +33,14 @@ local EnemyLogic = require(Shared.EnemyLogic)
 local PartyMath = require(Shared.PartyMath)
 local AltarLogic = require(Shared.AltarLogic)
 local WardenLogic = require(Shared.WardenLogic)
+local DeathLogic = require(Shared.DeathLogic)
+local SurgeMath = require(Shared.SurgeMath)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 local CollectGift = Remotes:WaitForChild("CollectGift") :: RemoteEvent
 local RoundAction = Remotes:WaitForChild("RoundAction") :: RemoteEvent
+local SlideState = Remotes:WaitForChild("SlideState") :: RemoteEvent
 
 local SLOTS = 8
 local RING_RADIUS = 240
@@ -58,6 +61,7 @@ type PlotState = {
 	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
 	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers
 	Mods: { GoldMult: number, EnemySpeed: number }, -- round modifiers from altars
+	RoundStart: number, -- os.clock() when this round began
 	WardenLeft: number, -- seconds left to survive in a Warden round
 	WardenFailed: boolean,
 	AltarUsed: boolean,
@@ -84,6 +88,13 @@ type Runtime = {
 	RadiusBonus: number, -- extra collect radius (Hookshot after a grapple)
 	RadiusUntil: number,
 	GhostUntil: number, -- Phantom ghost form: collect radius widens to the tether
+	Surge: SurgeMath.State, -- gift pickups kick your top speed up (see SurgeMath)
+	Sliding: boolean, -- client-reported; only grants Momentum gain and collect reach, both bounded
+	DeathStreak: number, -- deaths in a row; lengthens the respawn lockout
+	LastDeathAt: number,
+	DeadUntil: number,
+	Deaths: number, -- deaths this round (shown in the summary)
+	RoundGifts: any, -- BigNum of Gifts earned this round (shown in the summary)
 }
 
 local PlotService = {}
@@ -106,6 +117,13 @@ local function rt(player: Player): Runtime
 			RadiusBonus = 0,
 			RadiusUntil = 0,
 			GhostUntil = 0,
+			Surge = SurgeMath.new(),
+			Sliding = false,
+			DeathStreak = 0,
+			LastDeathAt = -math.huge,
+			DeadUntil = 0,
+			Deaths = 0,
+			RoundGifts = BigNum.Zero,
 		}
 		runtimes[player] = r
 	end
@@ -255,6 +273,7 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	part.Material = VisualStyle.Materials.Painted
 	part.Position = tile.Position + Vector3.new((math.random() - 0.5) * 10, TILE_HEIGHT / 2 + 2, (math.random() - 0.5) * 10)
 	part:SetAttribute("GiftId", id)
+	part:SetAttribute("Golden", golden)
 	part.Parent = state.Model
 	if variant == "Prism" then
 		mult *= Config.GiftVariants.Prism.ValueMult
@@ -322,6 +341,8 @@ local function beginRound(state: PlotState)
 			r.Shields += 1
 		end
 		r.RadiusBonus, r.RadiusUntil, r.GhostUntil = 0, 0, 0
+		r.Deaths, r.RoundGifts = 0, BigNum.Zero
+		SurgeMath.Reset(r.Surge)
 	end
 	buildPlot(state)
 	teleportAll(state)
@@ -331,6 +352,21 @@ local function beginRound(state: PlotState)
 	PlotService.StartGatherFall(state)
 	PlotService.SpawnAltar(state)
 	PlotService.StartWarden(state)
+	-- A few gifts are already waiting so the round starts moving immediately.
+	if state.Round.Phase == "Gathering" then
+		for _ = 1, Config.Balance.StartGifts do
+			spawnGift(state, false)
+		end
+	end
+	state.RoundStart = os.clock()
+	for member in state.Members do
+		StateSync:FireClient(member, "RoundIntro", {
+			Depth = state.Round.Depth,
+			Quota = state.Round.Quota,
+			Warden = state.Round.Phase == "Warden",
+			Party = memberCount(state),
+		})
+	end
 	syncRound(state)
 end
 
@@ -378,6 +414,16 @@ local function bank(state: PlotState)
 			DataService.AddCurrency(member, "Gold", payout)
 		end
 		r.PendingGold = BigNum.Zero
+		StateSync:FireClient(member, "RoundSummary", {
+			Depth = hostDepth,
+			Gifts = BigNum.toString(r.RoundGifts),
+			Gold = BigNum.toString(payout),
+			Seconds = math.floor(os.clock() - state.RoundStart),
+			Collapsed = wasCollapse,
+			Perfect = wasCollapse and state.Round.GoldenSpawned > 0 and state.GoldenCollected >= state.Round.GoldenSpawned,
+			Deaths = r.Deaths,
+			Warden = WardenLogic.IsWardenDepth(hostDepth),
+		})
 
 		-- The host always advances; a guest only gains Depth on their own save if the host is within 10 of them.
 		if member == state.Player or PartyMath.GuestGainsDepth(hostDepth, stats.Depth) then
@@ -392,7 +438,7 @@ local function bank(state: PlotState)
 	EnemyService.OnRoundEnd(state)
 	SpriteService.OnRoundEnd(state)
 	OfferService.CheckOffers(state.Player, nextDepth) -- the host picks offers for the party
-	task.delay(1.5, function()
+	task.delay(Config.Balance.BankDelay, function()
 		if ownPlots[state.Player] == state then
 			beginRound(state)
 		end
@@ -425,6 +471,9 @@ local function startCollapse(state: PlotState)
 	end)
 	local interval = RoundLogic.DropInterval(state.Round.Depth, #order)
 		* CurseMath.CollapseTimeMult(DataService.GetProfile(state.Player).Data.Curses.Active)
+	for member in state.Members do
+		StateSync:FireClient(member, "Collapse", { Seconds = interval * #order, Golden = state.Round.GoldenSpawned })
+	end
 	task.spawn(function()
 		for _, cell in order do
 			task.wait(interval)
@@ -465,49 +514,76 @@ local function dropMarker(state: PlotState, player: Player, gold)
 	table.insert(state.Markers, { Part = part, Owner = player, Gold = gold, At = os.clock() })
 end
 
+-- Knocked out or fell. The cost is TIME and round progress, never saved progress: you are out for a lockout that
+-- grows with deaths in a row, you drop a slice of this round's gathering progress, lose your combo, Momentum and
+-- Surge (and any collapse Gold at risk), and come back dazed.
+local function die(state: PlotState, player: Player, reason: string)
+	local r = rt(player)
+	local now = os.clock()
+	local data = DataService.GetProfile(player).Data
+	r.DeathStreak = DeathLogic.NextStreak(r.DeathStreak, now - r.LastDeathAt)
+	r.LastDeathAt = now
+	r.Deaths += 1
+	local lockout = DeathLogic.Lockout(r.DeathStreak)
+	r.Falling = true
+	r.DeadUntil = now + lockout
+	r.Sliding = false
+	Momentum.Reset(r.Meters)
+	Momentum.BreakCombo(r.Meters)
+	SurgeMath.Reset(r.Surge)
+	data.Stats.CollapseStreak = 0
+	if state.Round.Phase == "Warden" then
+		state.WardenFailed = true
+	end
+	local lost = DeathLogic.QuotaLoss(state.Round.Collected, state.Round.Phase == "Gathering")
+	state.Round.Collected -= lost
+	local goldLost = false
+	if state.Round.Phase == "Collapsing" then
+		goldLost = BigNum.sign(r.PendingGold) > 0
+		dropMarker(state, player, r.PendingGold)
+		r.PendingGold = BigNum.Zero
+	end
+	AnalyticsLog.Event(player, "Death", 1, { Reason = reason, Phase = state.Round.Phase })
+	StateSync:FireClient(player, "Death", { Seconds = lockout, Reason = reason, Streak = r.DeathStreak, QuotaLost = lost, GoldLost = goldLost })
+	syncRound(state)
+	task.delay(lockout, function()
+		r.Falling = false
+		if plots[player] == state then
+			teleportToSpawn(state, player)
+			r.InvulnUntil = os.clock() + Config.Death.RespawnInvuln
+			StateSync:FireClient(player, "Daze", Config.Death.DazeSeconds)
+		end
+	end)
+end
+
 local function onFall(state: PlotState, player: Player)
 	local r = rt(player)
 	if r.Falling then
 		return
 	end
-	r.Falling = true
-	local function respawn()
+	local glass = CurseMath.OneHitKills(DataService.GetProfile(player).Data.Curses.Active)
+	-- A shield absorbs one fall: no penalty, just a quick respawn (Glass Soul disables shields).
+	if r.Shields > 0 and not glass then
+		r.Shields -= 1
+		r.Falling = true
+		StateSync:FireClient(player, "Shield", r.Shields)
 		task.delay(Config.Balance.RespawnDelay, function()
 			r.Falling = false
 			if plots[player] == state then
 				teleportToSpawn(state, player)
 			end
 		end)
-	end
-	local glass = CurseMath.OneHitKills(DataService.GetProfile(player).Data.Curses.Active)
-	-- A shield absorbs one fall: no lost Gold, no lost combo, just a respawn (Glass Soul disables shields).
-	if r.Shields > 0 and not glass then
-		r.Shields -= 1
-		respawn()
 		return
 	end
 	-- Void Anchor: once per round a fall teleports you back instead of costing anything.
 	local data = DataService.GetProfile(player).Data
 	if ItemMath.HasVoidAnchor(data.Items) and not r.AnchorUsed and not glass then
 		r.AnchorUsed = true
-		r.Falling = false
 		teleportToSpawn(state, player)
 		return
 	end
-	if state.Round.Phase == "Warden" then
-		state.WardenFailed = true
-	end
-	-- Falling loses this collapse's Gold only, never Gifts.
-	Momentum.Reset(r.Meters)
-	Momentum.BreakCombo(r.Meters)
-	data.Stats.CollapseStreak = 0
 	AnalyticsLog.Event(player, "Fall", 1, { Phase = state.Round.Phase })
-	if state.Round.Phase == "Collapsing" then
-		dropMarker(state, player, r.PendingGold)
-		r.PendingGold = BigNum.Zero
-		syncRound(state)
-	end
-	respawn()
+	die(state, player, "Fell")
 end
 
 -- Warden boss round: telegraphed slams for 60 s. Surviving lights the beacon; a respawn fails the round with
@@ -886,6 +962,12 @@ local function collect(player: Player, giftId)
 	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
 	local runtime = rt(player)
 	local nowClock = os.clock()
+	if runtime.Falling or nowClock < runtime.DeadUntil then
+		return -- knocked out: no collecting until you respawn
+	end
+	if runtime.Sliding then
+		radius += Config.Slide.CollectBonus -- sliding scoops gifts from a wider reach
+	end
 	if nowClock < runtime.RadiusUntil then
 		radius += runtime.RadiusBonus -- Hookshot: gifts near the hook point are easier to grab
 	end
@@ -901,25 +983,31 @@ local function collect(player: Player, giftId)
 		return
 	end
 
+	local giftPosition = gift.Part.Position
 	state.Gifts[giftId] = nil
 	gift.Part:Destroy()
 	if gift.Golden then
+		local goldValue = BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult)
 		if gift.Instant then
 			-- Rare spawns and Golden Rush pay straight away; nothing is at risk.
-			DataService.AddCurrency(player, "Gold", BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult))
+			DataService.AddCurrency(player, "Gold", goldValue)
 		else
 			state.GoldenCollected += 1
 			local r = rt(player)
-			r.PendingGold = BigNum.add(r.PendingGold, BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult))
+			r.PendingGold = BigNum.add(r.PendingGold, goldValue)
 		end
 		DailyService.Progress(player, "Golden", 1)
+		StateSync:FireClient(player, "Pickup", { Pos = giftPosition, Value = BigNum.toString(goldValue), Golden = true, Gold = true, AtRisk = not gift.Instant, Combo = 0 })
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
 		local meters = rt(player).Meters
 		Momentum.Pickup(meters, os.clock())
 		local combo = Momentum.ComboMultiplier(meters, PrestigeService.GetEffects(player).ComboCap)
 		local skill = combo * Momentum.Multiplier(meters)
-		EconomyService.GrantGifts(player, 1, gift.Mult * skill)
+		local earned = EconomyService.GrantGifts(player, 1, gift.Mult * skill)
+		SurgeMath.Add(runtime.Surge, os.clock())
+		runtime.RoundGifts = BigNum.add(runtime.RoundGifts, earned)
+		StateSync:FireClient(player, "Pickup", { Pos = giftPosition, Value = BigNum.toString(earned), Golden = false, Variant = gift.Variant, Combo = meters.Combo })
 		if gift.Variant == "Void" then
 			-- Void gift: raises gift gain to ^1.01 for 30 s.
 			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)
@@ -969,6 +1057,7 @@ local function onProfileLoaded(player: Player)
 		AltarUsed = false,
 		WardenLeft = 0,
 		WardenFailed = false,
+		RoundStart = os.clock(),
 		GenerationId = 0,
 		NextGiftId = 1,
 		GoldenCollected = 0,
@@ -1102,37 +1191,32 @@ function PlotService.ApplyHit(state: PlotState, enemyId: string, away: Vector3, 
 	local collapsing = state.Round.Phase == "Collapsing"
 	local outcome = EnemyLogic.Hit(enemyId, collapsing)
 	if glass then
-		-- Glass Soul: every hit is lethal (respawn, and the collapse's Gold is lost).
+		-- Glass Soul: every hit is lethal.
 		outcome = { Combo = true, Knockback = false, Respawn = true, LoseCollapseGold = collapsing, TileRot = false }
 	end
 	AnalyticsLog.Event(victim, "EnemyHit", 1, { Enemy = enemyId })
 	if outcome.Respawn then
-		DataService.GetProfile(victim).Data.Stats.CollapseStreak = 0
+		-- Heavy hit: you are knocked out (lockout, lost progress, daze). See `die`.
+		die(state, victim, enemyId)
+		return
 	end
+	-- Light hits and knockbacks still hurt: they stagger you and bleed your Momentum and Surge.
+	r.Meters.Value *= Config.Death.MomentumKeptOnHit
+	SurgeMath.Reset(r.Surge)
 	if outcome.Combo then
 		Momentum.BreakCombo(r.Meters)
+		StateSync:FireClient(victim, "Stun", Config.Death.StaggerSeconds)
 	end
 	if outcome.Knockback then
 		StateSync:FireClient(victim, "Knockback", away)
 	end
-	if outcome.LoseCollapseGold then
-		dropMarker(state, victim, r.PendingGold)
-		r.PendingGold = BigNum.Zero
-		syncRound(state)
-	end
-	if outcome.Respawn and state.Round.Phase == "Warden" then
-		state.WardenFailed = true
-	end
-	if outcome.Respawn then
-		r.InvulnUntil = now + Config.Balance.RespawnDelay + 1
-		Momentum.Reset(r.Meters)
-		r.Falling = true
-		task.delay(Config.Balance.RespawnDelay, function()
-			r.Falling = false
-			if plots[victim] == state then
-				teleportToSpawn(state, victim)
-			end
-		end)
+end
+
+-- Studio debug: land a hit from `enemyId` on a player ("Echo" knocks out, "Wisp" staggers, ...).
+function PlotService.DebugHit(player: Player, enemyId: string)
+	local state = plots[player]
+	if state and Config.Enemies[enemyId] then
+		PlotService.ApplyHit(state, enemyId, Vector3.new(1, 0, 0), player)
 	end
 end
 
@@ -1200,9 +1284,13 @@ function PlotService.SampleMeters(player: Player, dt: number)
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	if r.LastPos and not r.Falling then
 		local speed = (pos - r.LastPos).Magnitude / dt
-		local possibleMax = m.MaxSpeed * m.IceSpeed
+		-- Fastest this player can legitimately go right now: gear and class, ice, the Surge from recent pickups and a
+		-- slide's kick. Anything beyond SpeedCheat x this is flagged and costs their Momentum.
+		local profile = DataService.GetProfile(player)
+		local gear = if profile then ItemMath.SpeedMult(profile.Data.Items) * (Config.Classes[profile.Data.Classes.Equipped].Passive.SpeedMult or 1) else 1
+		local possibleMax = (m.MaxSpeed * gear * m.IceSpeed + SurgeMath.Current(r.Surge, os.clock()) + Config.Slide.Boost)
 		if not Momentum.CheckSpeed(r.Meters, speed, possibleMax * (r.SpeedAllowance or 1)) then
-			Momentum.Update(r.Meters, dt, speed, m.MaxSpeed)
+			Momentum.Update(r.Meters, dt, speed, m.MaxSpeed, if r.Sliding then Config.Slide.MomentumMult else 1)
 		end
 	end
 	r.LastPos = pos
@@ -1270,6 +1358,10 @@ function PlotService.Start()
 	end)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	CollectGift.OnServerEvent:Connect(collect)
+	SlideState.OnServerEvent:Connect(function(player, on)
+		-- Only a flag: it widens collect reach and speeds Momentum, both bounded; speed itself is still sampled.
+		rt(player).Sliding = on == true and not rt(player).Falling
+	end)
 	-- Reserved for UI buttons; prompts already drive these actions in world.
 	RoundAction.OnServerEvent:Connect(function(player, action)
 		local state = plots[player]

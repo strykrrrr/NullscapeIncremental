@@ -1,6 +1,6 @@
 -- MovementMath: the momentum-based movement step, with no Roblox dependencies so it can be tested.
 -- Velocity is a horizontal (x, z) pair. The client runs this every frame and applies the result to a
--- LinearVelocity in Plane mode; the server never trusts it (it samples positions instead).
+-- Humanoid (see MovementController); the server never trusts it (it samples positions instead).
 
 local Config = require(script.Parent.Config)
 
@@ -20,23 +20,46 @@ local function length(x: number, z: number): number
 end
 
 -- Parameters for the surface under the player. `tileType` may be nil (air or unknown).
-function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: boolean, speedMult: number?): Params
+-- `surge` adds studs/s of top speed (gifts, see SurgeMath); `sliding` swaps in the slide's friction and lazy steering.
+function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: boolean, speedMult: number?, sliding: boolean?, surge: number?): Params
 	local m = Config.Movement
 	local st = Config.Stances[stance or "Balanced"] or Config.Stances.Balanced
 	local friction = m.Friction * m.FrictionScale * st.Friction
+	local accel = m.Accel
 	local maxSpeed = m.MaxSpeed * (speedMult or 1)
 	if tileType == "Ice" then
 		friction *= m.IceFriction
 		maxSpeed *= m.IceSpeed
 	end
+	maxSpeed += surge or 0
+	if sliding then
+		friction *= Config.Slide.Friction
+		accel *= Config.Slide.Steer
+	end
 	return {
 		MaxSpeed = maxSpeed,
-		Accel = m.Accel,
+		Accel = accel,
 		Friction = friction,
 		TurnPenalty = m.TurnPenalty * st.Turn,
 		AirControl = m.AirControl,
 		Grounded = grounded,
 	}
+end
+
+-- Slide state machine: you must be grounded and moving fast enough to start, and you drop out when you let go,
+-- slow down or leave the ground. Returns (sliding, justStarted).
+function MovementMath.SlideStep(sliding: boolean, wantSlide: boolean, speed: number, grounded: boolean): (boolean, boolean)
+	local slide = Config.Slide
+	if sliding then
+		if not wantSlide or not grounded or speed < slide.EndSpeed then
+			return false, false
+		end
+		return true, false
+	end
+	if wantSlide and grounded and speed >= slide.MinSpeed then
+		return true, true
+	end
+	return false, false
 end
 
 -- One frame. (dirX, dirZ) is the unit-or-shorter input direction (thumbstick magnitude scales speed).
