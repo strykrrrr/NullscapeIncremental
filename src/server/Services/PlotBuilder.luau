@@ -27,7 +27,7 @@ local DISC_HEIGHT = 0.6
 local RAIL_HEIGHT = 1
 local RAIL_WIDTH = 0.4
 local EMBLEM_RING_WIDTH = 0.5
-local EMBLEM_RING_TONE = 0.45 -- how far the hub ring is blended toward Stone Shadow
+local EMBLEM_RING_TONE = 0.6 -- how far the hub ring is blended toward Stone Shadow
 
 local function material(name: string): Enum.Material
 	return VisualStyle.Materials[name]

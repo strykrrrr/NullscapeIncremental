@@ -6,12 +6,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
+local UIKit = require(script.Parent.UIKit)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local ChooseOffer = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ChooseOffer") :: RemoteEvent
 
 local Palette = VisualStyle.Palette
 local OfferController = {}
+
+local CARD_WIDTH = 200
+local CARD_HEIGHT = 190
+local CARD_GAP = 12
+local PLUM_TEXT_LIFT = 0.35 -- plum alone is too dim for text on the dark panel, so it is lifted toward white
 
 local gui: ScreenGui
 local root: Frame
@@ -40,7 +46,9 @@ end
 
 local function close()
 	for _, child in root:GetChildren() do
-		child:Destroy()
+		if child:IsA("GuiObject") then -- keep the panel's own corner and stroke
+			child:Destroy()
+		end
 	end
 	root.Visible = false
 end
@@ -64,22 +72,20 @@ local function show(offer)
 	title.Parent = root
 
 	local count = #offer.Options
+	local accent = if offer.Kind == "Enemy" then Palette.SignalRed else Palette.HexPlum:Lerp(Palette.Text, PLUM_TEXT_LIFT)
 	for i, id in offer.Options do
 		local name, body = describe(offer.Kind, id)
 		local card = Instance.new("TextButton")
-		card.AutoButtonColor = true
-		card.BackgroundColor3 = Palette.VoidMist
-		card.BorderSizePixel = 0
-		card.Size = UDim2.fromOffset(200, 190)
-		card.Position = UDim2.new(0.5, (i - (count + 1) / 2) * 212 - 100, 0, 56)
-		card.Text = name .. "\n\n" .. body
-		card.TextWrapped = true
-		card.TextSize = 14
-		card.Font = Enum.Font.BuilderSansMedium
-		card.TextColor3 = Palette.Text
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = card
+		card.Text = ""
+		card.Size = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT)
+		card.Position = UDim2.new(0.5, (i - (count + 1) / 2) * (CARD_WIDTH + CARD_GAP) - CARD_WIDTH / 2, 0, 56)
+		UIKit.StyleButton(card, "Quiet")
+		local heading = UIKit.Label(card, name, 20, accent, UDim2.fromOffset(12, 10), "Heading")
+		heading.Size = UDim2.new(1, -24, 0, 26)
+		local text = UIKit.Label(card, body, 14, Palette.Text, UDim2.fromOffset(12, 42), "Body")
+		text.Size = UDim2.new(1, -24, 1, -52)
+		text.TextWrapped = true
+		text.TextYAlignment = Enum.TextYAlignment.Top
 		card.Activated:Connect(function()
 			ChooseOffer:FireServer(id)
 			close()
@@ -87,20 +93,10 @@ local function show(offer)
 		card.Parent = root
 	end
 	if offer.Skippable then
-		local skip = Instance.new("TextButton")
-		skip.Text = "Skip"
-		skip.Font = Enum.Font.BuilderSansBold
-		skip.TextSize = 16
-		skip.TextColor3 = Palette.VoidDeep
-		skip.BackgroundColor3 = Palette.Subtext
-		skip.BorderSizePixel = 0
-		skip.Size = UDim2.fromOffset(120, 34)
-		skip.Position = UDim2.new(0.5, -60, 0, 256)
-		skip.Activated:Connect(function()
+		UIKit.Button(root, "Skip", UDim2.new(0.5, -60, 0, 262), UDim2.fromOffset(120, 44), function()
 			ChooseOffer:FireServer(nil)
 			close()
-		end)
-		skip.Parent = root
+		end, "Secondary")
 	end
 end
 
@@ -115,16 +111,11 @@ function OfferController.Start()
 	gui.Name = "Offers"
 	gui.ResetOnSpawn = false
 	root = Instance.new("Frame")
-	root.BackgroundColor3 = Palette.Panel
-	root.BackgroundTransparency = 0.1
-	root.BorderSizePixel = 0
+	UIKit.StylePanel(root)
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Position = UDim2.fromScale(0.5, 0.5)
-	root.Size = UDim2.fromOffset(700, 310)
+	root.Size = UDim2.fromOffset(700, 320)
 	root.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = root
 	root.Parent = gui
 	UIScaler.Attach(gui)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

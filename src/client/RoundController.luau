@@ -17,6 +17,8 @@ local ClientState = require(script.Parent.ClientState)
 local Palette = VisualStyle.Palette
 local RoundController = {}
 
+local BANNER_SUB_OFFSET = 48 -- px below the banner's centre line
+
 local player = Players.LocalPlayer
 local gui: ScreenGui
 local banner: TextLabel
@@ -181,7 +183,7 @@ function RoundController.Start()
 	banner.Visible = false
 	bannerSub = label(gui, 22, Palette.Subtext, Enum.Font.BuilderSansMedium)
 	bannerSub.AnchorPoint = Vector2.new(0.5, 0)
-	bannerSub.Position = UDim2.fromScale(0.5, 0.3)
+	bannerSub.Position = UDim2.new(0.5, 0, 0.3, BANNER_SUB_OFFSET) -- below the big title, which is centred on 0.3
 	bannerSub.Size = UDim2.fromOffset(900, 30)
 	bannerSub.Visible = false
 
@@ -204,6 +206,7 @@ function RoundController.Start()
 	timerLabel.AnchorPoint = Vector2.new(0.5, 0)
 	timerLabel.Position = UDim2.new(0.5, 0, 0, UIKit.Layout.TimerY)
 	timerLabel.Size = UDim2.fromOffset(900, 32)
+	timerLabel.TextStrokeTransparency = 0.4 -- stays readable over the beacon's light column
 	timerLabel.Visible = false
 
 	UIScaler.Attach(gui)

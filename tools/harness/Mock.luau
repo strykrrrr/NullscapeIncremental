@@ -435,6 +435,10 @@ function Instance:IsA(className: string): boolean
 	if className == "BasePart" then
 		return self.ClassName == "Part" or self.ClassName == "MeshPart" or self.ClassName == "SpawnLocation"
 	end
+	if className == "GuiObject" then
+		local c = self.ClassName
+		return c == "Frame" or c == "TextLabel" or c == "TextButton" or c == "ImageLabel" or c == "ImageButton" or c == "ScrollingFrame"
+	end
 	return false
 end
 
