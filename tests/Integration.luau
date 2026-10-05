@@ -854,6 +854,55 @@ do
 	Mock.step(4)
 end
 
+-- ===== Sixth phase: vertical plots (one tier per Rupture) =====
+do
+	local prof = DataService.GetProfile(player)
+	local Config6 = sharedModule("Config")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	prof.Data.GiftUpgrades.PlotSize = 6 -- a 9x9 plot, wide enough for tiers
+	prof.Data.Stats.Ruptures = 2
+	Config6.TileGen.EmptyChance = 0
+	serverModule("Services/EconomyService").Refresh(player)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 6)
+	Mock.step(5)
+	local model = plotModel()
+	local tierHeights, lifts, topTier = {}, {}, 0
+	for _, tile in model:GetChildren() do
+		local tier = tile:GetAttribute("Tier")
+		if tier then
+			tierHeights[tier] = tile.Position.Y
+			topTier = math.max(topTier, tier)
+			if tile:GetAttribute("TileType") == "Lift" then
+				table.insert(lifts, tile)
+			end
+		end
+	end
+	assert(topTier == 2, "two Ruptures should give three tiers, got " .. (topTier + 1))
+	assert(math.abs((tierHeights[1] - tierHeights[0]) - Config6.Vertical.TierHeight) < 1e-6 and math.abs((tierHeights[2] - tierHeights[1]) - Config6.Vertical.TierHeight) < 1e-6, "tiers are not one TierHeight apart")
+	assert(#lifts >= 9, "expected strips of lift pads, found " .. #lifts)
+	local beacon = model:FindFirstChild("Beacon")
+	assert(beacon.Position.Y > tierHeights[2], "the beacon should sit on the top tier")
+
+	-- Standing on a lift pad launches you up (the real server trigger + client controller).
+	local pad = lifts[1]
+	local launches = {}
+	ClientState.Launch:Connect(function(v) table.insert(launches, v) end)
+	root().Position = Vector3.new(pad.Position.X, pad.Position.Y + 6, pad.Position.Z)
+	local y0 = root().Position.Y
+	local peak = y0
+	for _ = 1, 40 do
+		Mock.step(0.05)
+		peak = math.max(peak, root().Position.Y)
+	end
+	assert(#launches >= 1 and launches[1] == Config6.Vertical.PadVelocity, "the lift pad never launched the player")
+	assert(peak - y0 > 18, string.format("lift launch too weak: %.1f studs", peak - y0))
+	print(string.format("  vertical plot: %d tiers, %d lift pads, launched %.1f studs", topTier + 1, #lifts, peak - y0))
+	prof.Data.Stats.Ruptures = 0
+	prof.Data.GiftUpgrades.PlotSize = nil
+	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
+	Mock.step(5)
+end
+
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
 print(string.format("  tile warnings: %d tiles warned, %d unwarned drops, %d too-short warnings, %d warning markers drawn", warn.Warned, warn.Unwarned, warn.TooShort, warn.Markers))
 assert(warn.Unwarned == 0, warn.Unwarned .. " tiles fell without any warning")

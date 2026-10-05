@@ -137,6 +137,15 @@ Config.TileWarning = {
 	HollowFraction = 0.5, -- a tile the Hollow is rotting starts flashing once this much of its rot time has passed
 }
 
+-- Vertical plots (a later-layer feature): each Rupture adds a tier. Tiers are bands of rows at increasing heights; the last
+-- row of each lower band is a strip of Lift pads that throw you up onto the next band. The beacon sits on the top tier.
+Config.Vertical = {
+	MaxTiers = 3,
+	TierHeight = 22, -- studs between tiers
+	PadVelocity = 105, -- Lift pad launch speed (reaches ~28 studs)
+	MinWidth = 5, -- smaller plots stay flat
+}
+
 Config.TileGen = {
 	TileSize = 16, -- studs
 	EmptyChance = 0.15, -- chance a non-spawn, non-beacon tile is void

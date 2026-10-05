@@ -32,6 +32,7 @@ VisualStyle.TileColors = {
 	Brittle = VisualStyle.Palette.StoneShadow,
 	Ice = VisualStyle.Palette.Ice,
 	Gilded = VisualStyle.Palette.Gold,
+	Lift = VisualStyle.Palette.Ice,
 }
 
 -- Gift variants: the silhouette stays a gift, only colour changes.

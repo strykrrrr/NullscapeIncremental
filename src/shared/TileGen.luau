@@ -8,10 +8,11 @@ local Config = require(script.Parent.Config)
 
 local TileGen = {}
 
-export type Tile = { X: number, Z: number, Void: boolean, Type: string }
+export type Tile = { X: number, Z: number, Void: boolean, Type: string, Tier: number }
 export type Plot = {
 	Width: number,
 	Seed: number,
+	Tiers: number,
 	Tiles: { { Tile } }, -- Tiles[x][z], 1-based
 	Spawn: { X: number, Z: number },
 	Beacon: { X: number, Z: number },
@@ -81,7 +82,7 @@ local function connected(tiles, width: number, from, to): boolean
 	return false
 end
 
-function TileGen.Generate(seed: number, width: number, depth: number, rareBonus: number?): Plot
+function TileGen.Generate(seed: number, width: number, depth: number, rareBonus: number?, tiersWanted: number?): Plot
 	assert(width >= 1, "TileGen: width must be >= 1")
 	local rng = Random.new(seed)
 	local weights = TileGen.TypeWeights(depth, rareBonus)
@@ -96,17 +97,49 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			if x == spawn.X and z == spawn.Z then
 				isVoid = false
 			end
-			tiles[x][z] = { X = x, Z = z, Void = isVoid, Type = rollType(rng, weights) }
+			tiles[x][z] = { X = x, Z = z, Void = isVoid, Type = rollType(rng, weights), Tier = 0 }
 		end
 	end
 
-	-- Beacon: farthest tile from spawn. Ties are broken by scan order, so it stays deterministic.
+	-- Vertical tiers: rows above the spawn row are split into bands at increasing heights. The last row of each lower band
+	-- is a full strip of Lift pads (so you can cross anywhere), and the beacon lives on the top tier.
+	local tiers = 1
+	if (tiersWanted or 1) > 1 and width >= Config.Vertical.MinWidth then
+		local firstHigh = centre + 2 -- row 1 above the pad row that ends the spawn band
+		local remaining = width - (centre + 1)
+		tiers = math.min(tiersWanted :: number, 1 + remaining) -- every higher band needs at least one row
+		local perBand = math.max(1, remaining // (tiers - 1))
+		local function bandOf(z: number): number
+			if z <= centre + 1 then
+				return 0
+			end
+			return math.min(tiers - 1, 1 + (z - firstHigh) // perBand)
+		end
+		for x = 1, width do
+			for z = 1, width do
+				tiles[x][z].Tier = bandOf(z)
+			end
+		end
+		-- Pad rows: the last row of each band except the top one.
+		for x = 1, width do
+			for z = 1, width - 1 do
+				if bandOf(z) < bandOf(z + 1) then
+					tiles[x][z].Void = false
+					tiles[x][z].Type = "Lift"
+				end
+			end
+		end
+	end
+
+	-- Beacon: farthest tile from spawn on the top tier. Ties are broken by scan order, so it stays deterministic.
 	local beacon, bestDist = spawn, -1
 	for x = 1, width do
 		for z = 1, width do
-			local dist = (x - spawn.X) ^ 2 + (z - spawn.Z) ^ 2
-			if dist > bestDist then
-				beacon, bestDist = { X = x, Z = z }, dist
+			if tiles[x][z].Tier == tiers - 1 then
+				local dist = (x - spawn.X) ^ 2 + (z - spawn.Z) ^ 2
+				if dist > bestDist then
+					beacon, bestDist = { X = x, Z = z }, dist
+				end
 			end
 		end
 	end
@@ -141,7 +174,12 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		end
 	end
 
-	return { Width = width, Seed = seed, Tiles = tiles, Spawn = spawn, Beacon = beacon }
+	return { Width = width, Seed = seed, Tiers = tiers, Tiles = tiles, Spawn = spawn, Beacon = beacon }
+end
+
+-- Height of a tier above the base tier, in studs.
+function TileGen.TierHeight(tier: number): number
+	return tier * Config.Vertical.TierHeight
 end
 
 -- World-space centre of a tile relative to the plot centre (Y = 0), in studs.

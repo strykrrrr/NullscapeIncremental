@@ -61,6 +61,14 @@ function EconomyMath.PlotWidth(levels: { [string]: number }): number
 	return math.min(Balance.MaxPlotWidth, Balance.StartPlotWidth + level(levels, "PlotSize"))
 end
 
+-- Vertical tiers: one extra tier per Rupture (max Config.Vertical.MaxTiers), only on plots wide enough to hold them.
+function EconomyMath.PlotTiers(ruptures: number, width: number): number
+	if width < Config.Vertical.MinWidth then
+		return 1
+	end
+	return 1 + math.min(Config.Vertical.MaxTiers - 1, math.max(0, ruptures))
+end
+
 -- Gifts needed to finish a round (a count, not a value).
 function EconomyMath.RoundQuota(depth: number): number
 	return math.min(Balance.QuotaCap, math.ceil(Balance.QuotaBase * Balance.QuotaPerDepth ^ depth))

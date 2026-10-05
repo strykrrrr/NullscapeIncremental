@@ -77,4 +77,64 @@ return function(test, expect)
 			expect(p.Tiles[p.Beacon.X][p.Beacon.Z].Type == "Plain")
 		end
 	end)
+
+	test("flat plots are unchanged by the vertical option", function()
+		local flat = TileGen.Generate(7, 9, 20, 0, 1)
+		expect(flat.Tiers == 1)
+		for x = 1, 9 do
+			for z = 1, 9 do
+				expect(flat.Tiles[x][z].Tier == 0 and flat.Tiles[x][z].Type ~= "Lift")
+			end
+		end
+	end)
+	test("small plots stay flat even if tiers are requested", function()
+		expect(TileGen.Generate(7, 3, 20, 0, 3).Tiers == 1)
+	end)
+	test("tiered plots: spawn low, beacon on top, lift strips between tiers, route exists", function()
+		for tiers = 2, 3 do
+			for seed = 1, 120 do
+				local p = TileGen.Generate(seed, 9, 25, 0, tiers)
+				expect(p.Tiers == tiers, "tiers " .. p.Tiers)
+				expect(p.Tiles[p.Spawn.X][p.Spawn.Z].Tier == 0 and not p.Tiles[p.Spawn.X][p.Spawn.Z].Void)
+				expect(p.Tiles[p.Beacon.X][p.Beacon.Z].Tier == tiers - 1, "beacon must be on the top tier")
+				-- every tier boundary is crossed by a full strip of solid lift pads
+				for z = 1, 8 do
+					local lower, upper = p.Tiles[1][z].Tier, p.Tiles[1][z + 1].Tier
+					if lower < upper then
+						for x = 1, 9 do
+							expect(p.Tiles[x][z].Type == "Lift" and not p.Tiles[x][z].Void, "boundary row " .. z .. " must be solid lift pads")
+							expect(p.Tiles[x][z + 1].Tier == upper)
+						end
+					end
+				end
+				-- tiers rise monotonically with the row
+				for x = 1, 9 do
+					for z = 2, 9 do
+						expect(p.Tiles[x][z].Tier >= p.Tiles[x][z - 1].Tier)
+					end
+				end
+				-- flood fill over solid tiles reaches the beacon (pads connect the bands)
+				local seen, stack, found = { [p.Spawn.X * 100 + p.Spawn.Z] = true }, { p.Spawn }, false
+				while #stack > 0 do
+					local c = table.remove(stack)
+					if c.X == p.Beacon.X and c.Z == p.Beacon.Z then found = true end
+					for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						local nx, nz = c.X + d[1], c.Z + d[2]
+						if p.Tiles[nx] and p.Tiles[nx][nz] and not p.Tiles[nx][nz].Void and not seen[nx * 100 + nz] then
+							seen[nx * 100 + nz] = true
+							table.insert(stack, { X = nx, Z = nz })
+						end
+					end
+				end
+				expect(found, "no route to the beacon, seed " .. seed)
+			end
+		end
+	end)
+	test("tier heights and plot tiers from ruptures", function()
+		local EconomyMath = require("../shared/EconomyMath")
+		expect(TileGen.TierHeight(0) == 0 and TileGen.TierHeight(2) == 44)
+		expect(EconomyMath.PlotTiers(0, 9) == 1 and EconomyMath.PlotTiers(1, 9) == 2 and EconomyMath.PlotTiers(2, 9) == 3)
+		expect(EconomyMath.PlotTiers(9, 9) == 3, "capped at MaxTiers")
+		expect(EconomyMath.PlotTiers(2, 3) == 1, "narrow plots stay flat")
+	end)
 end

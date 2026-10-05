@@ -180,7 +180,7 @@ end
 
 local function tileWorldCFrame(state: PlotState, x: number, z: number): CFrame
 	local ox, oz = TileGen.TileOffset(state.Plot, x, z)
-	return state.Origin * CFrame.new(ox, 0, oz)
+	return state.Origin * CFrame.new(ox, TileGen.TierHeight(state.Plot.Tiles[x][z].Tier), oz) -- vertical plots rise by tier
 end
 
 local function syncRound(state: PlotState)
@@ -849,12 +849,16 @@ function PlotService.TickTriggers(state: PlotState, member: Player, root: BasePa
 	if r.Falling then
 		return
 	end
-	local grounded = root.Position.Y <= state.Origin.Position.Y + TILE_HEIGHT / 2 + 3.6
 	local tile, tileType = tileUnder(state, root.Position)
+	local grounded = tile ~= nil and root.Position.Y <= tile.Position.Y + TILE_HEIGHT / 2 + 3.6
 	if tile and grounded then
 		if tileType == "Bounce" and os.clock() > r.BounceReadyAt then
 			r.BounceReadyAt = os.clock() + 0.6
 			StateSync:FireClient(member, "Launch", Config.Gifts.BounceVelocity)
+		elseif tileType == "Lift" and os.clock() > r.BounceReadyAt then
+			-- Lift pads (vertical plots) throw you up onto the next tier.
+			r.BounceReadyAt = os.clock() + 0.6
+			StateSync:FireClient(member, "Launch", Config.Vertical.PadVelocity)
 		elseif tileType == "Brittle" and not tile:GetAttribute("Protected") and not tile:GetAttribute("Crumbling") then
 			-- The whole 3 s fuse is the warning: the tile shakes and flashes from the moment you step on it.
 			TileCrumble.Crumble(tile, Config.Gifts.BrittleDropDelay)
@@ -888,7 +892,9 @@ function buildPlot(state: PlotState)
 	-- Party plots grow by one tile of width per extra member (still capped at the 9x9 maximum).
 	local width = math.min(Config.Balance.MaxPlotWidth, EconomyMath.PlotWidth(levels) + PartyMath.ExtraWidth(memberCount(state)))
 	local seed = os.time() + state.Slot * 7919 + state.GenerationId
-	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels))
+	-- Each Rupture adds a vertical tier (never in a Warden fight, which happens on one flat arena).
+	local tiers = if WardenLogic.IsWardenDepth(state.Round.Depth) then 1 else EconomyMath.PlotTiers(profile.Data.Stats.Ruptures or 0, width)
+	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels), tiers)
 
 	local model = Instance.new("Model")
 	model.Name = state.Player.Name .. "_Plot"
@@ -912,6 +918,7 @@ function buildPlot(state: PlotState)
 				part.CFrame = tileWorldCFrame(state, x, z)
 				part:SetAttribute("Solid", true)
 				part:SetAttribute("TileType", tile.Type)
+				part:SetAttribute("Tier", tile.Tier)
 				local isBeacon = x == state.Plot.Beacon.X and z == state.Plot.Beacon.Z
 				local isSpawn = x == state.Plot.Spawn.X and z == state.Plot.Spawn.Z
 				part:SetAttribute("Protected", isBeacon or isSpawn)
@@ -987,7 +994,9 @@ local function collect(player: Player, giftId)
 	local distance = (root.Position - gift.Part.Position).Magnitude
 	local data = DataService.GetProfile(player).Data
 	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
-	local airborne = root.Position.Y > state.Origin.Position.Y + TILE_HEIGHT / 2 + 4
+	local floorTile = tileUnder(state, root.Position)
+	local floorTop = if floorTile then floorTile.Position.Y + TILE_HEIGHT / 2 else state.Origin.Position.Y + TILE_HEIGHT / 2
+	local airborne = root.Position.Y > floorTop + 4
 	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
 	local runtime = rt(player)
 	local nowClock = os.clock()
