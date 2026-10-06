@@ -1,7 +1,7 @@
 -- ConfigWorld: tuning data for the world and its art, split out of Config so each file stays small: the tile layout
--- (TileGen, Vertical, unlock messages), the 3D props (Props, Beacon), the void around the plots (Environment) and the enemy
--- sprites (EnemyArt, EnemySprites). Config merges every key of this table into itself, so call sites keep writing
--- `Config.TileGen`, `Config.Props` and so on. Pure data: it requires nothing.
+-- (TileGen, Vertical, unlock messages), the 3D props (Props, Beacon), the void around the plots (Environment), the enemy
+-- sprites (EnemyArt, EnemySprites) and the effects (VFX, kept in ConfigVFX). Config merges every key of this table into
+-- itself, so call sites keep writing `Config.TileGen`, `Config.VFX` and so on. Pure data: it requires only ConfigVFX.
 
 local World = {}
 
@@ -215,5 +215,7 @@ World.EnemySprites = {
 	CueRange = 90, -- studs within which the cue is heard
 	MaxDistance = 260, -- studs beyond which a sprite is not drawn
 }
+
+World.VFX = require(script.Parent.ConfigVFX)
 
 return World

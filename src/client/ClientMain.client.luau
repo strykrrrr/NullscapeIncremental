@@ -14,6 +14,7 @@ local ORDER = {
 	"OfferController",
 	"OfflineController",
 	"EventController",
+	"VFXController",
 	"FeedbackController",
 	"EnemySprites",
 	"EnvironmentController",

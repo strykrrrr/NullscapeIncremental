@@ -1,6 +1,6 @@
 # Architecture
 
-**Updated:** 2026-10-06, on branch `claude/cool-cray-uj7j9j` (tile layout round 5, `ConfigFeel` split from `Config`, touch responsiveness: `ContactMath`, `EnemyContactController`, `EnemyContact` remote).
+**Updated:** 2026-10-06, on `vfx-pass` rebased onto `main` `a584274` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
 
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
@@ -13,7 +13,7 @@ Rojo maps `src/` into Studio (`default.project.json`):
 | Folder | Lives in Studio at | Runs on |
 | --- | --- | --- |
 | `src/shared` | `ReplicatedStorage/Shared` | both |
-| `src/remotes` | `ReplicatedStorage/Remotes` (28 RemoteEvents) | both |
+| `src/remotes` | `ReplicatedStorage/Remotes` (29 RemoteEvents) | both |
 | `src/server` | `ServerScriptService/Server` (`Main.server.luau` + `Services/`) | server |
 | `src/client` | `StarterPlayerScripts/Client` (`ClientMain.client.luau` + controllers) | client |
 
@@ -54,6 +54,8 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | --- | --- | --- |
 | `Config`, `ConfigWorld`, `ConfigFeel` | Every tuning number and table (balance, items, curses, classes...). `ConfigWorld` holds the world side (TileGen dimensions, Vertical, Props, Environment, Beacon, EnemyArt/Sprites, UnlockMessages), `ConfigFeel` the character feel (Movement, Surge, Slide, Pose, Death, Stances); both are merged into `Config`, so callers still write `Config.X`. No logic. | almost everything |
 | `VisualStyle` | The only place colours, materials and lighting values are written (**never type a hex elsewhere**). | builders, controllers |
+| `ConfigVFX` | Effect data (`Config.VFX`, merged through `ConfigWorld`): texture library, budgets, one definition per effect (layers, counts, timing, light, camera; colours as palette names). | VFXLibrary, VFXController, VFXService |
+| `VFXMath` | How much of an effect plays: distance falloff, Reduce Effects, live-particle budget, definition queries. **pure** | VFXController, tests |
 | `BigNum`, `Formatter` | Numbers of any size (mantissa;exponent strings) and their short text. **pure** | economy, UI |
 | `Multipliers`, `EconomyMath`, `UpgradeMath`, `ItemMath` | Gift pipeline `(base * prod(mult)) ^ prod(pow)`, costs and bulk-buy, item effects. **pure** | EconomyService, UIs |
 | `PrestigeMath`, `OfflineMath`, `ClassMath`, `CurseMath`, `TrialMath`, `PartyMath`, `EventMath`, `BadgeLogic`, `AltarLogic`, `OfferLogic`, `GiftMath`, `WardenLogic`, `EnemyLogic`, `DeathLogic` | Rules for one system each. **pure** | their Service, sometimes a controller |
@@ -97,6 +99,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `GiftService` | Gifts on a plot: spawning (normal, golden, variants, waiting cap), validating and paying `CollectGift`, sprite collection, Golden Rush drops, Chain Idol; quota-reached goes to the round owner's handler | Data, Economy, Class, Prestige, Daily, Event, PropBuilder, PlotState, GiftMath, Momentum | PlotService |
 | `RoundService` | A round from start to bank: begin (build the plot, reset per-round state, start enemies, sprites, altars, curses, the Warden), quota reached, collapse, raising the beacon, banking and the next round. Registers bank / quota / round handlers with Gift, Hazard and Warden services. | Gift, Warden, Hazard, Altar, Enemy, Sprite, Offer, Trial, PlotBuilder, TileGen, PlotState | PlotService |
 | `PlotService` | Plot lifecycle: ring slots, plot state per player, party guests moving between plots, the 0.1 s plot tick (spawning, sprites, markers, meters, triggers, falls), remote wiring | PlotState, Round, Gift, Hazard, Enemy, Sprite, Event | Main |
+| `VFXService` | The only server path to an effect: fires `PlayVFX` (id, position, own) to the plot's members and players within the cull radius; never creates instances | Config | GiftService, RoundService |
 | `DebugService` | Studio-only playtest commands (`RunService:IsStudio()` guard) | Data, Economy, Offer | Main |
 | `ScreenshotRig` | Studio-only, edit mode, driven from the MCP (no game code requires it): builds plots from fixed seeds, game lighting, a scale figure and gifts, and returns the camera presets for `roblox-visual-verify`; adds `spire_view` on plots with a spire; reports the viewport size (`Viewport`, `CheckViewport` warns when it differs from the baseline); `Teardown` restores Lighting | TileGen, PlotBuilder, PropBuilder, EnvironmentService | (MCP only) |
 
@@ -117,7 +120,9 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 | `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |
 | `MenuTabs/*Tab` (`Items`, `Classes`, `Hazards`, `Embers`, `Shards`, `Trials`, `Daily`, `Party`, `Settings`) | One menu tab each: `Render(content, rerender)` draws it; buttons fire validated remotes. Required only by `MenuController`, the shell (panel, tab bar, open/close, re-render on state change). |
 | `MenuTabs/MenuWidgets` | Label and button builders and the number format shared by the menu shell and tabs. No state. |
-| `FeedbackController` | Juice: gift bob and prism cycle, pickup pops, tile warnings, death screen, surge meter. |
+| `FeedbackController` | Juice: gift bob and prism cycle, pickup pops, tile warnings, death screen, surge meter. Calls `VFXController` for particle effects. |
+| `VFXController` | The one client entry point for effects: `Play(name, cframe, { Own, Size })`, pooled copies in `Workspace/VFX`, `:Emit` bursts, light pulse, camera punch for your own big moments, budgets; plays what `PlayVFX` sends. |
+| `VFXLibrary` | Builds the effect templates into `ReplicatedStorage/VFX` (client-local) from `Config.VFX` and `VisualStyle`. Called only by VFXController. |
 | `EnemySprites`, `SpriteSheet` | Billboard sprite enemies: in-engine placeholder sheets from `SpriteShapes`, flipbook at 8-12 fps, telegraph glow and cue. |
 | `EnvironmentController` | Depth-band fog and void tint. |
 | `PlotLocator`, `ArrowGuide`, `UIScaler` | Which plot am I on, gift arrow, viewport scaling; HUD guis use CoreUISafeInsets (below the Roblox top bar), only full-screen overlays use DeviceSafeInsets. |
@@ -125,7 +130,8 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 
 ### Remotes (`src/remotes`)
 
-`StateSync` is the only server-to-client channel (state snapshots and events). Everything else is client-to-server
+`StateSync` is the server-to-client channel for state snapshots and events; `PlayVFX` (effect id, position, own) is the one
+server-to-client channel for effects shown to other players and plot members (no server handler, nothing read from clients). Everything else is client-to-server
 intent and is validated: `CollectGift`, `EnemyContact` (can only hurt the reporter, re-checked), `SlideState` (a flag only), `UseAbility`, `PurchaseUpgrade`, `PurchaseItem`,
 `BuyTreeNode`, `BuyShardNode`, `Ignite`, `Ascend`, `Rupture`, `EquipClass`, `UnlockClass`, `ChooseOffer`, `ClaimDaily`,
 `ClaimOffline`, `SetSetting`, `TutorialDone`, `ClientReady`, party remotes (`PartyInvite`, `PartyRespond`, `PartyLeave`,
@@ -139,7 +145,7 @@ Banking, collapsing and any currency change have **no** remote: they happen from
 2. **`client` requires `shared` and `client`.** Never `server`.
 3. **`server` requires `shared` and `server`.** Never `client`.
 4. **Server services form layers and only call down:** `DataService` / `AnalyticsLog` -> `EconomyService` -> feature
-   services (Prestige, Class, Offer, Trial, Party, Daily, Badge, Event, Pass, Leaderboard) -> world services (`TileCrumble`,
+   services (Prestige, Class, Offer, Trial, Party, Daily, Badge, Event, Pass, Leaderboard) -> world services (`VFXService`, `TileCrumble`,
    `PlotBuilder`, `EnemyService`, `SpriteService`) -> plot services (`PlotState` -> Altar / Hazard / Gift / Warden ->
    `RoundService`) -> `PlotService` -> `Main`. To call *up*, inject a handler.
 5. **Decisions live in the pure layer.** A service reads state, asks a `*Math` / `*Logic` function, and applies the result.
