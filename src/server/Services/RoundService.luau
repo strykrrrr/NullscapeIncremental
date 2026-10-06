@@ -17,7 +17,6 @@ local RoundLogic = require(Shared.RoundLogic)
 local SurgeMath = require(Shared.SurgeMath)
 local TileGen = require(Shared.TileGen)
 local TrialMath = require(Shared.TrialMath)
-local VisualStyle = require(Shared.VisualStyle)
 local WardenLogic = require(Shared.WardenLogic)
 local PlotState = require(script.Parent.PlotState)
 local GiftService = require(script.Parent.GiftService)
@@ -40,6 +39,7 @@ local PlotBuilder = require(script.Parent.PlotBuilder)
 local PartUtil = require(script.Parent.PartUtil)
 local PropBuilder = require(script.Parent.PropBuilder)
 local TrialService = require(script.Parent.TrialService)
+local VFXService = require(script.Parent.VFXService)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 
@@ -123,6 +123,18 @@ local function beginRound(state: PlotState)
 	syncRound(state)
 end
 
+-- The bank effect plays at the lantern once the beacon has risen (a collapse), else at the hub top (Auto-Bank and
+-- Warden rounds bank without raising it).
+local function playBankEffect(state: PlotState, raised: boolean)
+	local beacon = state.Beacon
+	if not beacon then
+		return
+	end
+	local lantern = beacon:FindFirstChild("Lantern", true) :: BasePart?
+	local position = if raised and lantern then lantern.Position else beacon:GetAttribute("HubTop") :: Vector3
+	VFXService.Play("Bank", position, state.Members)
+end
+
 local function bank(state: PlotState)
 	local profile = DataService.GetProfile(state.Player)
 	-- Encore: while collapsing, the beacon needs a share of the golden gifts collected first.
@@ -138,6 +150,7 @@ local function bank(state: PlotState)
 		return
 	end
 	local hostDepth = state.Round.Depth
+	playBankEffect(state, wasCollapse)
 
 	-- Everyone on the plot banks together: each member keeps their own Gold, stats and Depth progress.
 	for member in state.Members do
@@ -210,21 +223,21 @@ local function raiseBeacon(state: PlotState)
 		return
 	end
 	local cfg = Config.Beacon
-	local hub = beacon:GetAttribute("HubTop") :: Vector3
 	state.BeaconArmedAt = os.clock() + cfg.RiseSeconds
-	column.Transparency = cfg.ColumnTransparency
-	column.Size = Vector3.new(cfg.ColumnWidth, 1, cfg.ColumnWidth)
-	column.Position = hub
 	-- The beacon waits lowered inside the hub; every part of it is tweened up by the same amount (they are anchored, not welded).
 	local info = TweenInfo.new(cfg.RiseSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	local lift = (beacon:GetAttribute("FinalPosition") :: Vector3) - beacon.Position
 	for _, part in PartUtil.PartsOf(beacon) do
 		TweenService:Create(part, info, { Position = part.Position + lift }):Play()
 	end
-	TweenService:Create(column, info, {
-		Size = Vector3.new(cfg.ColumnWidth, cfg.ColumnHeight, cfg.ColumnWidth),
-		Position = hub + Vector3.new(0, cfg.ColumnHeight / 2, 0),
-	}):Play()
+	-- The beam (a fixture of the beacon, so it rose with it above) shoots up from the lantern while the beacon rises.
+	for _, child in column:GetChildren() do
+		if child:IsA("Beam") then
+			child.Enabled = true
+		end
+	end
+	local top = column:FindFirstChild("Top") :: Attachment
+	TweenService:Create(top, info, { Position = Vector3.new(0, cfg.ColumnHeight, 0) }):Play()
 	local light = beacon:FindFirstChildWhichIsA("PointLight", true)
 	if light then
 		light.Enabled = true
@@ -237,6 +250,9 @@ local function startCollapse(state: PlotState)
 	end
 	local generation = state.GenerationId
 	raiseBeacon(state)
+	if state.Beacon then
+		VFXService.Play("CollapseStart", state.Beacon:GetAttribute("HubTop") :: Vector3, state.Members)
+	end
 	-- Team collapses are the best Gold: +50% golden gifts per extra member.
 	state.Round.GoldenSpawned = math.ceil(state.Round.GoldenSpawned * PartyMath.GoldenMult(memberCount(state)))
 	syncRound(state)
@@ -341,27 +357,12 @@ function buildPlot(state: PlotState)
 	state.TileParts = PlotBuilder.Build(state.Plot, model, state.Origin)
 	state.Gifts = {}
 
-	-- Beacon: a pillar and a light column at the spawn hub, invisible until raiseBeacon lifts them out of the hub.
-	local cfg = Config.Beacon
+	-- Beacon: a pillar with its light beam at the spawn hub, hidden until raiseBeacon lifts it out of the hub.
 	local hubTop = state.Origin.Position + Vector3.new(state.Plot.Hub.X, state.Plot.Hub.TopA, state.Plot.Hub.Z)
 	local beacon = PropBuilder.Beacon(model, hubTop, nil, true)
 
-	local column = Instance.new("Part")
-	column.Name = "BeaconColumn"
-	column.Size = Vector3.new(cfg.ColumnWidth, 1, cfg.ColumnWidth)
-	column.Anchored = true
-	column.CanCollide = false
-	column.CanTouch = false
-	column.CanQuery = false
-	column.CastShadow = false
-	column.Transparency = 1
-	column.Color = VisualStyle.Palette.Amber
-	column.Material = VisualStyle.Materials.Emissive
-	column.Position = hubTop
-	column.Parent = model
-
 	state.Beacon = beacon
-	state.BeaconColumn = column
+	state.BeaconColumn = PropBuilder.BeaconBeam(beacon)
 	state.BeaconArmedAt = math.huge
 end
 

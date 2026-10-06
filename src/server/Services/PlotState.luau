@@ -41,7 +41,7 @@ export type State = {
 	NextGiftId: number,
 	GoldenCollected: number,
 	Beacon: Part?, -- the pillar at the spawn hub; hidden until it rises (collapse start / Warden win)
-	BeaconColumn: Part?, -- the tall light column that makes the beacon visible from anywhere on the plot
+	BeaconColumn: Part?, -- the beacon's light beam holder (PropBuilder.BeaconBeam): visible from anywhere on the plot
 	BeaconArmedAt: number, -- os.clock() from which touching the beacon banks (math.huge while it is still hidden)
 }
 

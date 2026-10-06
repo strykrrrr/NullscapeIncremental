@@ -23,14 +23,13 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
 | `main` | main folder | Module split, plus `claude/cool-cray-uj7j9j` merged: tile layout rounds 1-5 (`ScreenshotRig`, `TilePieces`, `TilePlacement`), `ConfigFeel`, touch responsiveness, the pose fix. |
 | `claude/cool-cray-uj7j9j` | GitHub only | The cloud session's branch (rounds 1-4 from `tile-layout-polish` plus round 5, `ConfigFeel`, responsiveness, pose fix). Merged into `main`. |
 | `tile-layout-polish` | - | Rounds 1-4; contained in `main` through the cloud branch. Its last commit (`f4d52e5`) only touched this file and is superseded. |
-| `vfx-pass` | worktree `../NullscapeIncremental-vfx` | Not merged, not play-tested, not on GitHub. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets) and five effects: gift and golden pickup, collapse start, tile crack and drop, bank. Textures are engine stand-ins (see `docs/VFX.md`). |
+| `vfx-pass` | worktree `../NullscapeIncremental-vfx` | Rebased onto `main` (`a584274`), gate green; not merged, not play-tested, not on GitHub. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets) and five effects: gift and golden pickup, collapse start, tile crack and drop, bank. Textures are engine stand-ins (see `docs/VFX.md`). |
 | `claude/kind-feynman-aegbqs`, `phase3-tiles`, `phase4-models`, `tooling` | - | Old phase branches, all merged into `main`; kept for history. |
 
-**Merging `vfx-pass` later.** It starts from the old `main` (`744d6b2`) and adds `ConfigVFX`, `VFXController`, `VFXLibrary`,
-`VFXService`, `VFXMath` and the `PlayVFX` remote; it also edits `ConfigWorld`, `GiftService`, `RoundService`, `FeedbackController`,
-`ClientMain`, `tools/run-tests.sh`, `tools/harness/Mock.luau`, `tests/Integration.luau` and the docs, several of which `main` has
-since changed (`ConfigFeel` split, touch responsiveness). Merge `main` into it first, resolve, run `tools/check.sh --all`,
-play-test, then merge it.
+**Merging `vfx-pass`.** Rebased onto `main` `a584274`. It adds `ConfigVFX`, `VFXController`, `VFXLibrary`, `VFXService`,
+`VFXMath` and the `PlayVFX` remote, and edits `ConfigWorld`, `GiftService`, `RoundService`, `FeedbackController`, `ClientMain`,
+the test runner, harness and docs. Pickup effects follow touch responsiveness: they play on `GiftTouched` (the frame you touch the
+gift) and the server's `Pickup` plays them only when not `Predicted`. Play-test with Rojo serving from the worktree, then merge.
 
 **Studio play-test of the merge (2026-10-06, local, Rojo from the main folder).** Measured frame by frame through the MCP:
 - The character is R15, but on Roblox's newer avatar joints: every joint is an `AnimationConstraint` (no `Motor6D` at all), so the
@@ -78,17 +77,21 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
    too stiff (`Config.Pose.LegSwayDeg`).
 4. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
    layout (fonts only).
-5. **Art and effects polish (needs Studio):** beacon orbiting shards, collapse and bank VFX per the style guide (rewards brightest,
-   short pooled bursts), final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder tones.
-   Hub top colour and gold surfaces. Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
-6. **Watch list (400-600 lines):** `FeedbackController` 514, `Config` 498, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
-   `ClientState` 412. Split plans are in `docs/ARCHITECTURE.md`.
+5. **Art and effects polish (needs Studio):** the pooled VFX system and the first five effects are on `vfx-pass` (gift and golden
+   pickup, collapse start, tile crack and drop, bank; see `docs/VFX.md`), rebased onto `main`, not yet play-tested or merged.
+   Still to do: phase-freeze review of those effects in Studio, our own texture library in place of the engine stand-ins, the
+   remaining style-guide effects (Ignite, enemy telegraph, hit / shield break, class abilities, curse accepted, slide dust onto
+   VFX), beacon orbiting shards, final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder
+   tones. Hub top colour and gold surfaces. Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
+6. **Watch list (400-600 lines):** `FeedbackController` 525, `Config` 498, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
+   `ClientState` 412, `RoundService` 405. Split plans are in `docs/ARCHITECTURE.md`.
 
 ## Known issues
 
 - The "YOU FELL" death text can overlap an open offer window.
 - The avatar can still read dark against the dark stone even with the teal rim (depends on the player's outfit).
 - The hub's teal ring rendered brighter than its colour values suggest in some screenshots (toned down, not re-verified).
+- VFX textures are engine built-ins (`rbxasset://textures/particles/...`) standing in for the style guide's texture library; swap the ids in `Config.VFX.Textures`.
 - `Place1.rbxl` is tracked although it is listed in `.gitignore`; Studio saves show up as a modified file. Do not rely on it for code.
 - Plot part count was measured only at Depth 1 (142 parts, budget 600); re-measure at high Depth and with many waiting gifts.
 - R6 avatars get no procedural pose (the game expects R15). The play-test character was R15 (on `AnimationConstraint` joints); Game

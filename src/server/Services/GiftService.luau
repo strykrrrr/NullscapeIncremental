@@ -24,6 +24,7 @@ local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
 local PropBuilder = require(script.Parent.PropBuilder)
 local PlotBuilder = require(script.Parent.PlotBuilder)
+local VFXService = require(script.Parent.VFXService)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 
@@ -240,6 +241,7 @@ local function collect(player: Player, giftId)
 			AtRisk = not gift.Instant,
 			Combo = 0,
 		})
+		VFXService.Play("GoldenPickup", giftPosition, nil, player) -- the collector plays it on touch or from the Pickup event
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
 		local meters = rt(player).Meters
@@ -257,6 +259,7 @@ local function collect(player: Player, giftId)
 			Variant = gift.Variant,
 			Combo = meters.Combo,
 		})
+		VFXService.Play("GiftPickup", giftPosition, nil, player) -- the collector plays it on touch or from the Pickup event
 		if gift.Variant == "Void" then
 			-- Void gift: raises gift gain to ^1.01 for 30 s.
 			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)

@@ -4,6 +4,7 @@
 -- (or tweening PartUtil.PartsOf) moves it.
 --   Gift       rounded cube, ribbon girdle, oversized bow (golden: metal, ember knot, small light)
 --   Beacon     tapered pillar, metal collar, glass lantern with an ember core (also the plum-cored False Beacon decoy)
+--   BeaconBeam the gold light beam that grows out of the beacon's lantern when it rises
 --   Altar      stacked stone with a hovering gem
 --   Mine       low angular disc with a red core that only glows once armed
 --   Echo       translucent player-sized silhouette
@@ -118,7 +119,55 @@ function PropBuilder.Beacon(parent: Instance, groundTop: Vector3, coreColor: Col
 	light.Brightness = cfg.LightBrightness
 	light.Enabled = not hidden
 	light.Parent = core
+	main:SetAttribute("LanternTopOffset", lanternY + lantern / 2) -- from the main part's centre, for the beam
 	return main
+end
+
+local function beam(holder: Part, name: string, width: number, color: Color3, transparency: number): Beam
+	local cfg = Config.Beacon
+	local b = Instance.new("Beam")
+	b.Name = name
+	b.Attachment0 = holder:FindFirstChild("Bottom") :: Attachment
+	b.Attachment1 = holder:FindFirstChild("Top") :: Attachment
+	b.Width0, b.Width1 = width, width
+	b.FaceCamera = true
+	b.Color = ColorSequence.new(color)
+	b.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, transparency),
+		NumberSequenceKeypoint.new(cfg.BeamFadeFrom, transparency),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	b.LightEmission = 1
+	b.LightInfluence = 0
+	b.Brightness = cfg.BeamBrightness
+	b.Segments = 1
+	b.Enabled = false
+	b.Parent = holder
+	return b
+end
+
+-- The beacon's light beam: an invisible holder on top of the lantern (a fixture of `beacon`, so it rises with it) with a
+-- Bottom and a Top attachment and three camera-facing Beams: gold core, amber glow, and a star texture scrolling upward.
+-- Starts disabled and zero-length; RoundService enables it and moves Top up as the beacon rises.
+function PropBuilder.BeaconBeam(beacon: Part): Part
+	local cfg = Config.Beacon
+	local top = beacon:GetAttribute("LanternTopOffset") :: number
+	local holder = newPart("BeaconColumn", Vector3.one * 0.2, beacon.CFrame * CFrame.new(0, top, 0), Palette.Gold, Materials.Emissive, nil)
+	holder.Transparency = 1
+	PartUtil.Fixture(beacon, holder)
+	for _, name in { "Bottom", "Top" } do
+		local attachment = Instance.new("Attachment")
+		attachment.Name = name
+		attachment.Parent = holder
+	end
+	beam(holder, "Glow", cfg.BeamGlowWidth, Palette.Amber, cfg.BeamGlowTransparency)
+	beam(holder, "Core", cfg.BeamCoreWidth, Palette.Gold, 0)
+	local sparkle = beam(holder, "Sparkle", cfg.BeamSparkleWidth, Palette.Gold, 0)
+	sparkle.Texture = Config.VFX.Textures.Star
+	sparkle.TextureMode = Enum.TextureMode.Wrap
+	sparkle.TextureLength = cfg.BeamSparkleLength
+	sparkle.TextureSpeed = cfg.BeamSparkleSpeed
+	return holder
 end
 
 -- ===== Altar =====

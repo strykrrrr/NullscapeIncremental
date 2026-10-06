@@ -35,6 +35,7 @@ for _, spec in
 		"./Trials.spec",
 		"./SpriteShapes.spec",
 		"./Contact.spec",
+		"./VFX.spec",
 	}
 do
 	require(spec)(test, expect)

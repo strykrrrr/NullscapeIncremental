@@ -28,4 +28,5 @@ One sentence goal, then a timeline: **anticipation → buildup → release → i
 A burst lasts under a second, so a random screenshot proves nothing. In a Studio-only test: trigger the effect, wait to an exact phase time, freeze particles (set `TimeScale` to 0 on emitters), capture; repeat for start, peak and end. Review the three frames with `roblox-visual-verify`. Also trigger it 20 times rapidly and confirm the pool and particle count stay bounded.
 
 ## Lessons (append here when something goes wrong, with the reason)
-- (empty)
+- Effect definitions live in `ConfigVFX`, which the standalone Luau tests load: no Roblox types there (`Vector3`, `Color3`). Use number tables (`Area = { x, y, z }`) and palette key names; the client converts them.
+- The integration harness runs the real client scripts, so new Roblox types or methods used by VFX code (sequences, `Clone`, `Emit`) must be added to `tools/harness/Mock.luau`, or the controller silently fails to start (it only warns).

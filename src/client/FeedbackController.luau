@@ -1,6 +1,6 @@
--- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers and sparks), the knocked-out screen with
--- its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it reads server events and never decides outcomes.
--- "Reduce effects" (Settings) turns off sparks, flashes and the bob.
+-- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers, plus particle effects through
+-- VFXController), the knocked-out screen with its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it
+-- reads server events and never decides outcomes. "Reduce effects" (Settings) turns off sparks, flashes and the bob.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +16,7 @@ local PlotLocator = require(script.Parent.PlotLocator)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local MovementController = require(script.Parent.MovementController)
+local VFXController = require(script.Parent.VFXController)
 
 local Palette = VisualStyle.Palette
 local FeedbackController = {}
@@ -42,11 +43,6 @@ end
 
 local function reduced(): boolean
 	return ClientState.Settings.ReduceEffects == true
-end
-
-local function rootPart(): BasePart?
-	local character = player.Character
-	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
 -- ===== Pickup pops =====
@@ -80,21 +76,6 @@ local function floatingText(position: Vector3, text: string, color: Color3, size
 	table.insert(anims, { Kind = "text", Part = part, Age = 0, Life = 0.85, Label = label })
 end
 
-local function spark(from: Vector3)
-	local part = Instance.new("Part")
-	part.Name = "PickupSpark"
-	part.Shape = Enum.PartType.Ball
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.Size = Vector3.new(0.7, 0.7, 0.7)
-	part.Color = Palette.Gold
-	part.Material = VisualStyle.Materials.Emissive
-	part.Position = from
-	part.Parent = Workspace
-	table.insert(anims, { Kind = "spark", Part = part, Age = 0, Life = 0.22, From = from })
-end
-
 local function onPickup(info)
 	local variantColor = if info.Variant then VisualStyle.VariantColors[info.Variant] else nil
 	local color = if info.Golden then Palette.Gold elseif variantColor then variantColor else Palette.Text
@@ -104,17 +85,26 @@ local function onPickup(info)
 	end
 	local size = if info.Golden or info.Variant then 26 else math.clamp(18 + (info.Combo or 0) * 0.15, 18, 26)
 	floatingText(info.Pos, text, color, size)
-	if not reduced() and not info.Predicted then -- a touched gift already sparked on the frame of the touch
-		spark(info.Pos)
+	if not info.Predicted then -- a touched gift already played its effect on the frame of the touch
+		VFXController.Play(if info.Golden then "GoldenPickup" else "GiftPickup", CFrame.new(info.Pos), { Own = true })
 	end
 end
 
 -- ===== Tiles about to break: shake, flash red, and a "!" =====
 -- The server tags a tile Crumbling (with CrumbleSeconds) the moment its countdown starts. The warning grows over that time:
 -- the tile shakes harder and flashes faster, and a "!" appears above it, so you can always see what is going next.
+-- The warning starts with a crack effect; when the tile stops being floor it bursts into shards and fades out as it falls.
 
-type Warned =
-	{ Start: number, Seconds: number, Base: CFrame, Colors: { [BasePart]: Color3 }, Marker: BillboardGui?, MarkerLabel: TextLabel? }
+type Warned = {
+	Start: number,
+	Seconds: number,
+	Base: CFrame,
+	Colors: { [BasePart]: Color3 },
+	Marker: BillboardGui?,
+	MarkerLabel: TextLabel?,
+	DroppedAt: number?,
+	Parts: { BasePart }?,
+}
 local warnedTiles: { [Instance]: Warned } = {}
 
 local function makeMarker(part: Part): (BillboardGui, TextLabel)
@@ -148,6 +138,31 @@ local function tileColors(tile: BasePart): { [BasePart]: Color3 }
 	return colors
 end
 
+-- A tile's resting top face and footprint: where its crack and drop effects emit from.
+local function playTileEffect(name: string, info: Warned, tile: BasePart)
+	local size = tile.Size
+	VFXController.Play(name, info.Base * CFrame.new(0, size.Y / 2, 0), { Own = true, Size = Vector3.new(size.X, 0.5, size.Z) })
+end
+
+-- The tile has gone: shard burst once, then fade every part of it (pillar included) out while it falls.
+local function fadeDroppedTile(info: Warned, tile: BasePart, now: number)
+	if not info.DroppedAt then
+		info.DroppedAt = now
+		local parts = { tile }
+		for _, descendant in tile:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				table.insert(parts, descendant)
+			end
+		end
+		info.Parts = parts
+		playTileEffect("TileDrop", info, tile)
+	end
+	local fade = math.clamp((now - (info.DroppedAt or now)) / Config.VFX.TileFadeSeconds, 0, 1)
+	for _, part in info.Parts or {} do
+		part.LocalTransparencyModifier = fade
+	end
+end
+
 local function animateTileWarnings()
 	local plot = PlotLocator.Current()
 	if not plot then
@@ -166,12 +181,14 @@ local function animateTileWarnings()
 					Colors = tileColors(tile),
 				}
 				warnedTiles[tile] = info
+				playTileEffect("TileCrack", info, tile)
 			end
 			if tile:GetAttribute("Solid") == false then
 				-- It has gone: stop shaking, let physics take it. (The "!" disappears with the part.)
 				if info.Marker then
 					info.Marker.Enabled = false
 				end
+				fadeDroppedTile(info, tile, now)
 			else
 				local progress = math.clamp((now - info.Start) / info.Seconds, 0, 1)
 				local pulse = 0.5 + 0.5 * math.sin(now * (8 + 18 * progress))
@@ -280,7 +297,6 @@ local function animateGifts(dt: number)
 end
 
 local function stepAnims(dt: number)
-	local root = rootPart()
 	for i = #anims, 1, -1 do
 		local a = anims[i]
 		a.Age += dt
@@ -293,9 +309,6 @@ local function stepAnims(dt: number)
 			end
 		elseif a.Kind == "dust" and a.From then
 			a.Part.Position = a.From + Vector3.new(0, f * 1.4, 0)
-			a.Part.Transparency = f
-		elseif a.Kind == "spark" and root and a.From then
-			a.Part.Position = a.From:Lerp(root.Position, f)
 			a.Part.Transparency = f
 		end
 		if f >= 1 or not a.Part.Parent then
@@ -454,10 +467,8 @@ function FeedbackController.Start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.Pickup:Connect(onPickup)
-	ClientState.GiftTouched:Connect(function(_id, position)
-		if not reduced() then
-			spark(position)
-		end
+	ClientState.GiftTouched:Connect(function(_id, position, golden)
+		VFXController.Play(if golden then "GoldenPickup" else "GiftPickup", CFrame.new(position), { Own = true })
 	end)
 	ClientState.SlideFx:Connect(slideDust)
 	ClientState.Died:Connect(function(info)

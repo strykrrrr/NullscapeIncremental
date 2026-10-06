@@ -1,7 +1,7 @@
 -- ConfigWorld: tuning data for the world and its art, split out of Config so each file stays small: the tile layout
--- (TileGen, Vertical, unlock messages), the 3D props (Props, Beacon), the void around the plots (Environment) and the enemy
--- sprites (EnemyArt, EnemySprites). Config merges every key of this table into itself, so call sites keep writing
--- `Config.TileGen`, `Config.Props` and so on. Pure data: it requires nothing.
+-- (TileGen, Vertical, unlock messages), the 3D props (Props, Beacon), the void around the plots (Environment), the enemy
+-- sprites (EnemyArt, EnemySprites) and the effects (VFX, kept in ConfigVFX). Config merges every key of this table into
+-- itself, so call sites keep writing `Config.TileGen`, `Config.VFX` and so on. Pure data: it requires only ConfigVFX.
 
 local World = {}
 
@@ -61,9 +61,16 @@ World.Beacon = {
 	PillarHeight = 14,
 	LanternSize = 3,
 	CoreSize = 1.2, -- the one glowing element
-	ColumnWidth = 3,
+	-- The light beam (PropBuilder.BeaconBeam): camera-facing Beams from the lantern's top, grown while the beacon rises.
 	ColumnHeight = 320, -- tall enough to be seen from anywhere on the largest plot
-	ColumnTransparency = 0.65,
+	BeamCoreWidth = 2.2, -- bright gold core
+	BeamGlowWidth = 5.5, -- amber glow around it (a wider, fainter layer reads as a muddy brown slab, so there is none)
+	BeamGlowTransparency = 0.5,
+	BeamSparkleWidth = 5, -- scrolling star texture: light visibly streaming up
+	BeamSparkleLength = 7, -- studs per texture repeat
+	BeamSparkleSpeed = 1.6, -- texture repeats per second, upward
+	BeamBrightness = 3, -- above 1 so the core blooms
+	BeamFadeFrom = 0.8, -- share of the height after which the beam fades out to the sky
 	LightRange = 24,
 	LightBrightness = 3,
 }
@@ -215,5 +222,7 @@ World.EnemySprites = {
 	CueRange = 90, -- studs within which the cue is heard
 	MaxDistance = 260, -- studs beyond which a sprite is not drawn
 }
+
+World.VFX = require(script.Parent.ConfigVFX)
 
 return World

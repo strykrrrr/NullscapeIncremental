@@ -22,8 +22,9 @@ losing the place file loses very little (see "Studio-only assets" at the end).
 
 | Instance | Class | Source |
 | --- | --- | --- |
-| `Shared` | Folder, 35 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
-| `Remotes` | Folder, 28 RemoteEvents (`StateSync`, `CollectGift`, `EnemyContact`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
+| `Shared` | Folder, 37 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
+| `Remotes` | Folder, 29 RemoteEvents (`StateSync`, `PlayVFX`, `CollectGift`, `EnemyContact`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
+| `VFX` | Folder of effect templates, **runtime and client-local only** (built by `VFXLibrary`; pooled copies play in `Workspace/VFX`). Not in the saved place. | code (`Config.VFX`) |
 
 ## ServerScriptService / ServerStorage
 
