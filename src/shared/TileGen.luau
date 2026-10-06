@@ -1,30 +1,36 @@
 -- TileGen: deterministic plot layouts. The same (seed, width, depth, rareBonus, tiers, arena) always gives the same plot.
 --
--- A plot is a spawn HUB (a raised square, where the beacon rises) surrounded by plus-shaped ISLANDS: a centre pad with
--- 2-4 arms of varying length, wide or narrow. Islands are NOT connected: they sit a jumpable gap apart at mixed
--- heights. A link that rises too much for a plain jump gets a launcher pad (bounce, or lift for big rises) on the lower
--- tile. Later Depths add ramps and steps (sloped arms), beams and rails (narrow bridges over wide gaps) and spires
--- (towers of pads climbed with lift pads). Everything is a PIECE: an axis-aligned rectangle with a surface height.
+-- A plot is a spawn HUB (a raised square, where the beacon rises) surrounded by ISLANDS: a centre pad with arms in one of
+-- several shapes (TilePieces: plus, T, L, bend, long platform). Islands are NOT connected: each one is LINKED to the plot by
+-- one planned jump (a gap sized to the jump's rise) and keeps its distance from everything else, so the plot reads as
+-- separate islands at mixed heights. Islands spread around the hub in every direction. A link that rises too much for a
+-- plain jump gets a launcher pad (bounce, or lift for big rises) on the lower tile. Later Depths add ramps and steps
+-- (sloped arms), beams and rails (narrow bridges over wide gaps) and spires (pads spiralling up around an empty core).
+-- Everything is a PIECE: an axis-aligned rectangle with a surface height.
 --
 -- Guarantees (checked by TileGeometry.Reachability, which uses the movement numbers in Config):
 --   * the hub is piece 1
 --   * every piece can be reached from the hub with base movement (no Surge, no double jump) and can get back to it
---   * no two pieces are closer than Config.TileGen.Clearance unless they are deliberately joined (arms of one island,
---     launchers on their tile, bridges at their ends)
+--   * pieces of different islands are at least Config.TileGen.Clearance apart (ParallelClearance when side by side),
+--     except a link's two pieces, launchers on their tile, bridges at their ends and the tiers of one spire
 -- Heights are relative to the plot origin; X and Z are offsets from the hub.
--- Geometry and reachability queries on a finished plot live in TileGeometry.
+-- Shapes live in TilePieces, placement rules in TilePlacement; geometry and reachability queries on a finished plot
+-- live in TileGeometry.
 
 local Config = require(script.Parent.Config)
 local TileGeometry = require(script.Parent.TileGeometry)
+local TilePieces = require(script.Parent.TilePieces)
+local TilePlacement = require(script.Parent.TilePlacement)
 
 local TileGen = {}
 
 export type Piece = TileGeometry.Piece
 export type Plot = TileGeometry.Plot
 
-local bounds, nearest1d, gapBetween = TileGeometry.Bounds, TileGeometry.Nearest1d, TileGeometry.GapBetween
-
-local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+local bounds, gapBetween = TileGeometry.Bounds, TileGeometry.GapBetween
+local shifted, isAnchor, crowds = TilePlacement.Shifted, TilePlacement.IsAnchor, TilePlacement.Crowds
+local outOfExtent, sectorOf = TilePlacement.OutOfExtent, TilePlacement.SectorOf
+type Spread = TilePlacement.Spread
 
 -- ===== Tile types =====
 
@@ -67,273 +73,6 @@ local function rollType(rng: Random, weights: { [string]: number }): string
 	return "Plain"
 end
 
--- ===== Geometry =====
-
--- True when every number is a real, finite value (NaN fails x ~= x; infinities fail the range test).
-local function isFinite(...: number): boolean
-	for _, x in { ... } do
-		if x ~= x or x == math.huge or x == -math.huge then
-			return false
-		end
-	end
-	return true
-end
-
--- ===== Islands =====
-
-local function newPiece(kind: string, style: string, x: number, z: number, sx: number, sz: number, top: number): Piece
-	return {
-		Key = "",
-		Island = 0,
-		Kind = kind,
-		Style = style,
-		X = x,
-		Z = z,
-		SizeX = sx,
-		SizeZ = sz,
-		TopA = top,
-		TopB = top,
-		Axis = "X",
-		Sign = 1,
-		Type = "Plain",
-		Gifts = false,
-		Tier = 0,
-	}
-end
-
-local function shuffled(rng: Random, n: number): { number }
-	local list = {}
-	for i = 1, n do
-		list[i] = i
-	end
-	for i = n, 2, -1 do
-		local j = rng:NextInteger(1, i)
-		list[i], list[j] = list[j], list[i]
-	end
-	return list
-end
-
--- A plus-shaped island in local coordinates: a pad at (0, 0), top 0, with arms. Sloped arms (ramps / steps) only from
--- the unlock Depth; they never carry gifts and are never the anchor of a link.
-local function makeIsland(rng: Random, depth: number, weights: { [string]: number }, padSize: number?): { Piece }
-	local cfg = Config.TileGen
-	local wide = rng:NextNumber() < 0.5
-	local size = padSize or (if wide then cfg.PadWide else cfg.PadNarrow)
-	local pad = newPiece("Pad", "Flat", 0, 0, size, size, 0)
-	pad.Type, pad.Gifts = rollType(rng, weights), true
-	local pieces = { pad }
-	if padSize then
-		return pieces -- spire tiers are single pads
-	end
-	local order = shuffled(rng, 4)
-	for k = 1, rng:NextInteger(cfg.ArmsMin, cfg.ArmsMax) do
-		local d = DIRS[order[k]]
-		local length = rng:NextInteger(cfg.ArmMin, cfg.ArmMax)
-		local width = if wide and rng:NextNumber() < 0.7 then cfg.ArmWide else cfg.ArmNarrow
-		local alongX = d[1] ~= 0
-		local centre = size / 2 + length / 2
-		local arm =
-			newPiece("Arm", "Flat", d[1] * centre, d[2] * centre, if alongX then length else width, if alongX then width else length, 0)
-		arm.Axis, arm.Sign = if alongX then "X" else "Z", d[1] + d[2]
-		if depth >= cfg.Unlocks.Ramps and length >= cfg.SlopeMinLength and rng:NextNumber() < cfg.SlopeChance then
-			arm.Style = if rng:NextNumber() < 0.5 then "Ramp" else "Steps"
-			arm.TopB = rng:NextInteger(cfg.SlopeRiseMin, cfg.SlopeRiseMax) * (if rng:NextNumber() < 0.5 then 1 else -1)
-		else
-			arm.Type, arm.Gifts = rollType(rng, weights), true
-		end
-		table.insert(pieces, arm)
-	end
-	return pieces
-end
-
-local function shifted(pieces: { Piece }, dx: number, dz: number, dTop: number, island: number, tier: number): { Piece }
-	local out = {}
-	for _, p in pieces do
-		local copy = table.clone(p)
-		copy.X += dx
-		copy.Z += dz
-		copy.TopA += dTop
-		copy.TopB += dTop
-		copy.Island, copy.Tier = island, tier
-		table.insert(out, copy)
-	end
-	return out
-end
-
-local function isAnchor(p: Piece): boolean
-	return p.Style == "Flat" and (p.Kind == "Hub" or p.Kind == "Pad" or p.Kind == "Arm")
-end
-
--- Tries to put `shape` (local pieces) a jumpable gap away from one of `parents`, facing it, clear of everything placed.
--- Returns the placement or nil. `placed` is every piece so far.
-local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, placed: { Piece })
-	local cfg = Config.TileGen
-	local best, bestScore, found = nil, -math.huge, 0
-	local shapeAnchors = {}
-	for _, p in shape do
-		if isAnchor(p) then
-			table.insert(shapeAnchors, p)
-		end
-	end
-	for _ = 1, cfg.PlaceTries do
-		local a = parents[rng:NextInteger(1, #parents)]
-		local b = shapeAnchors[rng:NextInteger(1, #shapeAnchors)]
-		local d = DIRS[rng:NextInteger(1, 4)]
-		local gap = cfg.GapMin + rng:NextNumber() * (cfg.GapMax - cfg.GapMin)
-		local ax0, ax1, az0, az1 = bounds(a)
-		local bx0, bx1, bz0, bz1 = bounds(b)
-		local dx, dz
-		if d[1] ~= 0 then
-			dx = if d[1] > 0 then (ax1 + gap) - bx0 else (ax0 - gap) - bx1
-			local lo, hi = (az0 + cfg.MinOverlap) - bz1, (az1 - cfg.MinOverlap) - bz0
-			if hi < lo then
-				continue
-			end
-			dz = lo + rng:NextNumber() * (hi - lo)
-		else
-			dz = if d[2] > 0 then (az1 + gap) - bz0 else (az0 - gap) - bz1
-			local lo, hi = (ax0 + cfg.MinOverlap) - bx1, (ax1 - cfg.MinOverlap) - bx0
-			if hi < lo then
-				continue
-			end
-			dx = lo + rng:NextNumber() * (hi - lo)
-		end
-		-- Clear of everything already placed, and inside the plot's extent.
-		local clear, extent = true, 0
-		for _, mine in shape do
-			local probe = table.clone(mine)
-			probe.X += dx
-			probe.Z += dz
-			local x0, x1, z0, z1 = bounds(probe)
-			extent = math.max(extent, math.abs(x0), math.abs(x1), math.abs(z0), math.abs(z1))
-			for _, other in placed do
-				if gapBetween(probe, other) < cfg.Clearance then
-					clear = false
-					break
-				end
-			end
-			if not clear then
-				break
-			end
-		end
-		if clear and extent <= cfg.MaxExtent then
-			found += 1
-			local score = math.sqrt(dx * dx + dz * dz) + rng:NextNumber() * cfg.SpreadJitter
-			if score > bestScore then
-				bestScore = score
-				best = { Dx = dx, Dz = dz, A = a, B = b, BIndex = table.find(shape, b) :: number }
-			end
-			if found >= cfg.Candidates then
-				break
-			end
-		end
-	end
-	return best
-end
-
--- Decides the height of a new island relative to its parent anchor and whether a launcher is needed.
--- Returns (rise, launcherType or nil).
-local function pickRise(rng: Random, depth: number, forced: number?, allowLift: boolean): (number, string?)
-	local cfg = Config.TileGen
-	local rise = forced
-	if not rise then
-		local magnitude
-		if depth >= cfg.Unlocks.Bounce and rng:NextNumber() < cfg.LauncherChance then
-			magnitude = rng:NextInteger(cfg.JumpRise + 2, cfg.BounceRise)
-		else
-			magnitude = rng:NextInteger(0, cfg.JumpRise)
-		end
-		rise = magnitude * (if rng:NextNumber() < 0.5 then 1 else -1)
-	end
-	local size = math.abs(rise)
-	if size <= cfg.JumpRise then
-		return rise, nil
-	elseif size <= cfg.BounceRise and depth >= cfg.Unlocks.Bounce then
-		return rise, "Bounce"
-	elseif size <= cfg.LiftRise and allowLift then
-		return rise, "Lift"
-	end
-	return math.sign(rise) * cfg.JumpRise, nil
-end
-
--- A launcher pad sitting on the tip of `lower`, on the edge facing `higher`. Returns nil when the lower tile is too small
--- to hold one with room to spare: that link cannot be made, so the caller rejects the placement (nothing is clamped around).
-local function makeLauncher(lower: Piece, higher: Piece, kind: string): Piece?
-	local cfg = Config.TileGen
-	local lx0, lx1, lz0, lz1 = bounds(lower)
-	local hx0, hx1, hz0, hz1 = bounds(higher)
-	-- 3 studs smaller than the tile in each direction: 0.5 inset each side plus 2 studs of slack, so the pad's range is never empty.
-	local size = math.min(cfg.LauncherSize, lower.SizeX - cfg.LauncherSlack, lower.SizeZ - cfg.LauncherSlack)
-	assert(
-		isFinite(lx0, lx1, lz0, lz1, hx0, hx1, hz0, hz1, size),
-		string.format(
-			"TileGen.makeLauncher: non-finite input lower=%s(%s %s %s %s top %s) higher=%s(%s %s %s %s top %s) size=%s",
-			lower.Kind,
-			tostring(lower.X),
-			tostring(lower.Z),
-			tostring(lower.SizeX),
-			tostring(lower.SizeZ),
-			tostring(lower.TopA),
-			higher.Kind,
-			tostring(higher.X),
-			tostring(higher.Z),
-			tostring(higher.SizeX),
-			tostring(higher.SizeZ),
-			tostring(higher.TopA),
-			tostring(size)
-		)
-	)
-	if size < cfg.LauncherMin then
-		return nil
-	end
-	local half = size / 2 + 0.5
-	local ax, bx = nearest1d(lx0, lx1, hx0, hx1)
-	local az, bz = nearest1d(lz0, lz1, hz0, hz1)
-	local px, pz
-	if math.abs(ax - bx) > math.abs(az - bz) then -- the other tile is along X
-		px = if bx > ax then lx1 - half else lx0 + half
-		pz = math.clamp(az, lz0 + half, lz1 - half)
-	else
-		pz = if bz > az then lz1 - half else lz0 + half
-		px = math.clamp(ax, lx0 + half, lx1 - half)
-	end
-	local pad = newPiece("Launcher", "Flat", px, pz, size, size, lower.TopA + 0.25)
-	pad.Type, pad.Island, pad.Tier = kind, lower.Island, lower.Tier
-	return pad
-end
-
--- A narrow walkway across the gap between two pieces whose facing edges line up, or nil if they do not.
-local function makeBridge(a: Piece, b: Piece, rail: boolean): Piece?
-	local cfg = Config.TileGen
-	local width = if rail then cfg.RailWidth else cfg.BridgeWidth
-	local ax0, ax1, az0, az1 = bounds(a)
-	local bx0, bx1, bz0, bz1 = bounds(b)
-	local overlapX, overlapZ = math.min(ax1, bx1) - math.max(ax0, bx0), math.min(az1, bz1) - math.max(az0, bz0)
-	local style = if rail then "Rail" else "Beam"
-	local bridge
-	if overlapZ >= width + 3 and overlapX < 0 and -overlapX >= cfg.BridgeMinGap and -overlapX <= cfg.BridgeMaxGap then
-		local low, high = if a.X < b.X then a else b, if a.X < b.X then b else a
-		local x0, x1 = low.X + low.SizeX / 2, high.X - high.SizeX / 2
-		bridge = newPiece("Bridge", style, (x0 + x1) / 2, (math.max(az0, bz0) + math.min(az1, bz1)) / 2, x1 - x0, width, low.TopA)
-		bridge.Axis, bridge.TopB = "X", high.TopA
-	elseif overlapX >= width + 3 and overlapZ < 0 and -overlapZ >= cfg.BridgeMinGap and -overlapZ <= cfg.BridgeMaxGap then
-		local low, high = if a.Z < b.Z then a else b, if a.Z < b.Z then b else a
-		local z0, z1 = low.Z + low.SizeZ / 2, high.Z - high.SizeZ / 2
-		bridge = newPiece("Bridge", style, (math.max(ax0, bx0) + math.min(ax1, bx1)) / 2, (z0 + z1) / 2, width, z1 - z0, low.TopA)
-		bridge.Axis, bridge.TopB = "Z", high.TopA
-	end
-	if not bridge then
-		return nil
-	end
-	local length = if bridge.Axis == "X" then bridge.SizeX else bridge.SizeZ
-	if math.abs(bridge.TopB - bridge.TopA) > length * cfg.BridgeMaxSlope then
-		return nil
-	end
-	bridge.Type = if rail then "Ice" else "Plain" -- rails are fast lanes
-	bridge.Island = a.Island
-	return bridge
-end
-
 -- ===== Generation =====
 
 function TileGen.Unlocks(depth: number): { string }
@@ -347,9 +86,10 @@ function TileGen.Unlocks(depth: number): { string }
 	return out
 end
 
--- Removes islands the movement rules cannot reach (or get back from) and numbers the pieces. With the construction in
--- Generate this never removes anything; tests assert that, and it keeps a bad roll from ever stranding a player.
-local function finalize(plot: Plot)
+-- Removes islands the movement rules cannot reach (or get back from), numbers the pieces and writes the links as keys.
+-- With the construction in Generate this never removes anything; tests assert that, and it keeps a bad roll from ever
+-- stranding a player.
+local function finalize(plot: Plot, links: { { Piece } }, spires: { { Base: Piece, X: number, Z: number, Top: number } })
 	plot.Removed = 0
 	for _ = 1, 6 do
 		for index, p in plot.Pieces do
@@ -378,31 +118,24 @@ local function finalize(plot: Plot)
 		end
 		plot.Pieces = kept
 	end
-	local radius = 0
+	local radius, present = 0, {}
 	for index, p in plot.Pieces do
 		p.Key = "p" .. index
+		present[p] = true
 		local x0, x1, z0, z1 = bounds(p)
 		radius = math.max(radius, math.abs(x0), math.abs(x1), math.abs(z0), math.abs(z1))
 	end
 	plot.Radius = radius
-end
-
--- Last resort for the starter island: a bare pad straight out from the hub, always clear because nothing else is placed yet.
-local function addStarterFallback(
-	rng: Random,
-	weights: { [string]: number },
-	hub: Piece,
-	islands: { { Piece } },
-	islandTier: { number },
-	pieces: { Piece }
-)
-	local cfg = Config.TileGen
-	local size = cfg.PadNarrow
-	local pad = newPiece("Pad", "Flat", hub.SizeX / 2 + cfg.GapMin + size / 2, 0, size, size, hub.TopA)
-	pad.Type, pad.Gifts, pad.Island = rollType(rng, weights), true, #islands + 1
-	table.insert(islands, { pad })
-	table.insert(islandTier, 0)
-	table.insert(pieces, pad)
+	for _, link in links do
+		if present[link[1]] and present[link[2]] then
+			table.insert(plot.Links, { link[1].Key, link[2].Key })
+		end
+	end
+	for _, spire in spires do
+		if present[spire.Base] then
+			table.insert(plot.Spires, { Base = spire.Base.Key, X = spire.X, Z = spire.Z, Top = spire.Top })
+		end
+	end
 end
 
 -- width: Plot Size grid width (3-9, plus party members); it sets the number of islands. tiers: Rupture tiers (>= 1).
@@ -413,14 +146,31 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	local rng = Random.new(seed)
 	local weights = TileGen.TypeWeights(depth, rareBonus)
 	local tiers = math.max(1, tiersWanted or 1)
+	local function roll(): string
+		return rollType(rng, weights)
+	end
 
 	local hubSize = if arena then cfg.ArenaSize else cfg.HubSize
-	local hub = newPiece("Hub", "Flat", 0, 0, hubSize, hubSize, cfg.HubTop)
-	hub.Island = 1
+	local hub = TilePieces.New("Hub", "Flat", 0, 0, hubSize, hubSize, cfg.HubTop)
+	hub.Island, hub.Group = 1, 1
 	local pieces: { Piece } = { hub }
 	local islands: { { Piece } } = { { hub } } -- islands[i] = the pieces of island i
 	local islandTier: { number } = { 0 }
-	local plot: Plot = { Seed = seed, Depth = depth, Tiers = tiers, Pieces = pieces, Hub = hub, Radius = 0, Removed = 0 }
+	local links: { { Piece } } = {} -- { parent anchor, child anchor } per planned jump
+	local spread: Spread = { Crowd = table.create(cfg.Sectors, 0), HubSides = {}, Lines = { X = 0, Z = 0 }, Quarters = table.create(4, 0) }
+	local hubLinks = 0
+	local spires = {} -- { Base, X, Z, Top } per spire, for its core column
+	local plot: Plot = {
+		Seed = seed,
+		Depth = depth,
+		Tiers = tiers,
+		Pieces = pieces,
+		Hub = hub,
+		Links = {},
+		Spires = {},
+		Radius = 0,
+		Removed = 0,
+	}
 
 	local function islandsOfTier(tier: number): { number }
 		local out = {}
@@ -432,70 +182,200 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		return out
 	end
 
-	-- Puts `shape` a jumpable gap from one of the `parentIslands`. `forced` fixes the rise (tiers, spires). Returns success.
-	local function addIsland(shape: { Piece }, parentIslands: { number }, tier: number, forced: number?, allowLift: boolean): boolean
-		local parents = {}
-		for _, index in parentIslands do
-			for _, p in islands[index] do
-				if isAnchor(p) then
-					table.insert(parents, p)
-				end
-			end
-		end
-		if #parents == 0 then
-			return false -- nothing on the tier below to link to
-		end
-		local spot = findSpot(rng, shape, parents, pieces)
-		if not spot then
-			return false
-		end
-		local a, b = spot.A, spot.B
-		local rise, launcher = pickRise(rng, depth, forced, allowLift)
-		local childTop = a.TopA + rise - b.TopA -- b is flat, so its local top is the pad's (0)
-		if not forced then
-			local shift = tier * Config.Vertical.TierHeight
-			local low, high = cfg.HubTop + cfg.MinTop + shift, cfg.HubTop + cfg.MaxTop + shift
-			if childTop < low or childTop > high then
-				childTop, launcher = a.TopA - b.TopA, nil -- out of the height band: stay level with the parent
-			end
-		end
+	-- Registers a new island and the launchers its link needs (each sits on its own tile's island).
+	local function commit(placed: { Piece }, tier: number, link: { Piece }, launchers: { Piece })
 		local index = #islands + 1
-		local placed = shifted(shape, spot.Dx, spot.Dz, childTop, index, tier)
-		local pad, padHost
-		if launcher then
-			local childAnchor = placed[spot.BIndex]
-			local childIsLower = childAnchor.TopA < a.TopA
-			local lower, higher = if childIsLower then childAnchor else a, if childIsLower then a else childAnchor
-			pad, padHost = makeLauncher(lower, higher, launcher), lower
-			if not pad then
-				return false -- the lower tile is too small for the launcher this link needs: reject, try another spot
-			end
-		end
 		islands[index], islandTier[index] = placed, tier
 		for _, p in placed do
 			table.insert(pieces, p)
 		end
-		if pad then
-			table.insert(islands[padHost.Island], pad)
-			table.insert(pieces, pad)
+		for _, launcher in launchers do
+			table.insert(islands[launcher.Island], launcher)
+			table.insert(pieces, launcher)
 		end
+		table.insert(links, link)
+		local pad = placed[1]
+		spread.Crowd[sectorOf(pad.X, pad.Z)] += 1
+		if pad.Group == pad.Island then -- spire tiers cluster round their base and do not count as a line
+			spread.Lines.X += if math.abs(pad.Z) < cfg.AxisBand then 1 else 0
+			spread.Lines.Z += if math.abs(pad.X) < cfg.AxisBand then 1 else 0
+			spread.Quarters[TilePlacement.QuarterOf(pad.X, pad.Z)] += 1
+		end
+	end
+
+	-- Puts `shape` a link gap from one of the `parentIslands`. `forced` fixes the rise (starter, tiers); `aim` pins the
+	-- direction from the parent (Side) or the quarter round the hub (Quarter). Returns success.
+	local function addIsland(
+		shape: { Piece },
+		parentIslands: { number },
+		tier: number,
+		forced: number?,
+		allowLift: boolean,
+		aim: { Side: number?, Quarter: number? }?
+	): boolean
+		local parents = {}
+		for _, index in parentIslands do
+			for _, p in islands[index] do
+				if isAnchor(p) and (p.Kind ~= "Hub" or hubLinks < cfg.HubLinks) then
+					table.insert(parents, p)
+				end
+			end
+		end
+		local plan = TilePlacement.PlanLink(rng, depth, forced, allowLift)
+		if #parents == 0 or not plan then
+			return false -- nothing on the tier below to link to, or a rise no jump can make
+		end
+		if aim then
+			plan.Side, plan.Quarter = aim.Side, aim.Quarter
+		end
+		local spot = TilePlacement.FindSpot(rng, shape, parents, pieces, plan, spread)
+		if not spot then
+			return false
+		end
+		local a, b = spot.A, spot.B
+		local childTop = a.TopA + plan.Rise - b.TopA -- b is flat, so its local top is the pad's (0)
+		-- The whole island (sloped arms included) must sit in its tier's height band, below the hub. Out of the band, an
+		-- unforced link takes the same step the other way (a level link would read as one floor); otherwise it is rejected.
+		local lowest, highest = 0, 0
+		for _, p in shape do
+			lowest, highest = math.min(lowest, p.TopA, p.TopB), math.max(highest, p.TopA, p.TopB)
+		end
+		local shift = tier * Config.Vertical.TierHeight
+		local function inBand(top: number): boolean
+			return top + lowest >= cfg.HubTop + cfg.MinTop + shift and top + highest <= cfg.HubTop + cfg.MaxTop + shift
+		end
+		if not inBand(childTop) and not forced then
+			childTop = a.TopA - plan.Rise - b.TopA
+		end
+		if not inBand(childTop) then
+			return false
+		end
+		local placed = shifted(shape, spot.Dx, spot.Dz, childTop, #islands + 1, tier)
+		local childAnchor = placed[spot.BIndex]
+		local pads = {}
+		if plan.Launcher then
+			local childIsLower = childAnchor.TopA < a.TopA
+			local lower, higher = if childIsLower then childAnchor else a, if childIsLower then a else childAnchor
+			local up = TilePieces.Launcher(lower, higher, plan.Launcher)
+			local down = if plan.BothEnds then TilePieces.Launcher(higher, lower, plan.Launcher) else nil
+			if not up or (plan.BothEnds and not down) then
+				return false -- a tile is too small for the launcher this link needs: reject, try another spot
+			end
+			pads = { up, down }
+		end
+		if a.Kind == "Hub" then
+			spread.HubSides[spot.Side], hubLinks = true, hubLinks + 1
+		end
+		commit(placed, tier, { a, childAnchor }, pads)
 		return true
+	end
+
+	-- A spire: tiers spiralling up around an empty core next to the `base` pad, each a lift-pad climb above the last.
+	-- Tries each start side and turning direction; the tiers keep Clearance from everything outside the spire.
+	local function addSpire(base: Piece)
+		local around = TilePieces.Around
+		for k0 = 1, 4 do
+			for _, turn in { 1, -1 } do
+				local reach = cfg.SpireCore + base.SizeX / 2
+				local cx, cz = base.X - around[k0][1] * reach, base.Z - around[k0][2] * reach
+				local tierPads = {}
+				for step = 2, #cfg.SpireTiers do
+					local d, size = around[(k0 - 1 + turn * (step - 1)) % 4 + 1], cfg.SpireTiers[step]
+					local pad = TilePieces.Pad(size, roll())
+					pad.X, pad.Z = cx + d[1] * (cfg.SpireCore + size / 2), cz + d[2] * (cfg.SpireCore + size / 2)
+					pad.TopA = base.TopA + (step - 1) * cfg.SpireTierRise
+					pad.TopB, pad.Group = pad.TopA, base.Group
+					local clear = not outOfExtent(pad)
+					for _, other in pieces do
+						if clear and other.Group ~= base.Group and crowds(pad, other) then
+							clear = false
+						end
+					end
+					if not clear then
+						break
+					end
+					table.insert(tierPads, pad)
+				end
+				if #tierPads == #cfg.SpireTiers - 1 then
+					local below = base
+					for _, pad in tierPads do
+						pad.Island = #islands + 1
+						local lift = TilePieces.Launcher(below, pad, "Lift")
+						if not lift then
+							return -- the tier below is too small for a lift pad: the spire stops here
+						end
+						commit({ pad }, 0, { below, pad }, { lift })
+						below = pad
+					end
+					table.insert(spires, { Base = base, X = cx, Z = cz, Top = below.TopA })
+					return
+				end
+			end
+		end
 	end
 
 	if not arena then
 		local count = math.max(1, math.floor(width * cfg.IslandsPerWidth))
-		-- A starter island always sits next to the hub, a plain jump away, so every plot has gifts to collect.
-		if not addIsland(makeIsland(rng, depth, weights), { 1 }, 0, 0, false) then
-			addStarterFallback(rng, weights, hub, islands, islandTier, pieces)
+		-- A starter island always sits next to the hub, a plain jump below it, so every plot has gifts to collect.
+		local starter = false
+		for _ = 1, cfg.ShapeRetries do
+			starter = addIsland(TilePieces.Island(rng, depth, roll), { 1 }, 0, -cfg.StarterDrop, false)
+			if starter then
+				break
+			end
 		end
-		for _ = 2, count do
-			-- Link to a tier-0 island: half the time the newest (so the plot winds outward), otherwise any.
+		if not starter then
+			-- Last resort: a bare pad straight out from the hub, always clear because nothing else is placed yet, with a
+			-- launcher back up when the drop is more than a plain jump.
+			local pad = TilePieces.Pad(cfg.PadMin, roll())
+			pad.X, pad.TopA = hub.SizeX / 2 + cfg.GapMin + cfg.PadMin / 2, hub.TopA - cfg.StarterDrop
+			pad.TopB, pad.Island, pad.Group = pad.TopA, 2, 2
+			local back = if cfg.StarterDrop > cfg.JumpRise then TilePieces.Launcher(pad, hub, "Bounce") else nil
+			spread.HubSides[1], hubLinks = true, 1 -- DIRS[1] is +X
+			commit({ pad }, 0, { hub, pad }, { back })
+		end
+		-- The ring, so the hub stays central: the hub's other links, each on its own side and well below it (a bounce pad
+		-- back up), then one island in every quarter round the hub that is still empty. Random placement fills in after.
+		local ring = { 1, 2, 3, 4 } -- hub sides (TilePlacement.Dirs), in a random order
+		for i = 4, 2, -1 do
+			local j = rng:NextInteger(1, i)
+			ring[i], ring[j] = ring[j], ring[i]
+		end
+		-- A small plot has few islands: the side opposite the starter goes first, so the plot spreads both ways.
+		if width <= cfg.OppositeFirstWidth then
+			for side in spread.HubSides do
+				local opposite = TilePlacement.Opposite(side)
+				table.remove(ring, table.find(ring, opposite) :: number)
+				table.insert(ring, 1, opposite)
+			end
+		end
+		for _, side in ring do
+			if hubLinks < cfg.HubLinks and #islands - 1 < count and not spread.HubSides[side] then
+				for _ = 1, cfg.ShapeRetries do
+					local drop = -rng:NextInteger(cfg.StarterDrop, cfg.BounceRise)
+					if addIsland(TilePieces.Island(rng, depth, roll), { 1 }, 0, drop, false, { Side = side }) then
+						break
+					end
+				end
+			end
+		end
+		for quarter = 1, 4 do
+			if spread.Quarters[quarter] == 0 and #islands - 1 < count then
+				for _ = 1, cfg.ShapeRetries do
+					if addIsland(TilePieces.Island(rng, depth, roll), islandsOfTier(0), 0, nil, false, { Quarter = quarter }) then
+						break
+					end
+				end
+			end
+		end
+		for _ = #islands, count do
+			-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
 			for _ = 1, cfg.ShapeRetries do
 				local parents = islandsOfTier(0)
-				if rng:NextNumber() < 0.5 then
+				if rng:NextNumber() < cfg.ChainChance then
 					parents = { parents[#parents] }
 				end
-				if addIsland(makeIsland(rng, depth, weights), parents, 0, nil, false) then
+				if addIsland(TilePieces.Island(rng, depth, roll), parents, 0, nil, false) then
 					break
 				end
 			end
@@ -506,24 +386,22 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			for _ = 1, math.max(1, math.ceil(count / 3)) do
 				-- A tier island needs a lift pad on a big enough tile below it, so a few tries (new shape, new parent) are normal.
 				for _ = 1, cfg.ShapeRetries * 2 do
-					if addIsland(makeIsland(rng, depth, weights), islandsOfTier(tier - 1), tier, Config.Vertical.TierHeight, true) then
+					local shape = TilePieces.Island(rng, depth, roll)
+					if addIsland(shape, islandsOfTier(tier - 1), tier, Config.Vertical.TierHeight, true) then
 						break
 					end
 				end
 			end
 		end
 
-		-- Spires: towers of single pads, each tier a lift-pad climb above the last.
+		-- Spires: a base pad linked like any island, then the tiers spiralling up beside it.
 		if depth >= cfg.Unlocks.Spires then
 			for _ = 1, math.min(cfg.MaxSpires, 1 + (depth - cfg.Unlocks.Spires) // cfg.SpiresPerDepth) do
-				if addIsland(makeIsland(rng, depth, weights, cfg.SpireTiers[1]), islandsOfTier(0), 0, nil, false) then
-					for step = 2, #cfg.SpireTiers do
-						if
-							not addIsland(makeIsland(rng, depth, weights, cfg.SpireTiers[step]), { #islands }, 0, cfg.SpireTierRise, true)
-						then
-							break
-						end
-					end
+				if
+					rng:NextNumber() < cfg.SpireChance
+					and addIsland({ TilePieces.Pad(cfg.SpireTiers[1], roll()) }, islandsOfTier(0), 0, nil, false)
+				then
+					addSpire(islands[#islands][1])
 				end
 			end
 		end
@@ -534,7 +412,7 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			for _ = 1, math.max(1, #islands // cfg.BridgesPerIslands) do
 				for _ = 1, 40 do
 					local a, b = pieces[rng:NextInteger(1, #pieces)], pieces[rng:NextInteger(1, #pieces)]
-					local bridge = if a.Island ~= b.Island and isAnchor(a) and isAnchor(b) then makeBridge(a, b, rail) else nil
+					local bridge = if a.Group ~= b.Group and isAnchor(a) and isAnchor(b) then TilePieces.Bridge(a, b, rail) else nil
 					if bridge then
 						local clear = true
 						for _, other in pieces do
@@ -554,7 +432,7 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	end
 
 	plot.Pieces = pieces
-	finalize(plot)
+	finalize(plot, links, spires)
 	return plot
 end
 

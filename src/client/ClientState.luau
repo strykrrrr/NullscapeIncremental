@@ -1,9 +1,12 @@
 -- ClientState: read-only mirror of the server's player state for UI and effects.
--- The server is authoritative; this module never sends anything back.
+-- The server is authoritative; this module never sends anything back. It also carries the client's own predictions of a
+-- touch (a gift taken, an enemy hit) so effects play on the frame of the touch, and the server's confirmation of the same
+-- touch does not play them twice.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BigNum = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BigNum"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local SurgeMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SurgeMath"))
 local StateSync = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("StateSync") :: RemoteEvent
 
@@ -17,6 +20,7 @@ local ClientState = {
 	Enemies = { Active = {}, NextOfferDepth = 4 } :: { [string]: any },
 	Offer = nil :: { [string]: any }?, -- pending { Kind, Options, Skippable, Depth }
 	Shields = 0,
+	ShieldPoppedAt = -math.huge, -- os.clock() a shield last absorbed a hit (the server grants a moment of safety after)
 	Trees = { Embers = {}, Shards = {} } :: { [string]: any },
 	TotalGifts = BigNum.Zero,
 	Offline = nil :: { Amount: any, Seconds: number }?,
@@ -55,12 +59,44 @@ local stunEvent = Instance.new("BindableEvent")
 ClientState.Stunned = stunEvent.Event -- (seconds)
 local toastEvent = Instance.new("BindableEvent")
 ClientState.Toast = toastEvent.Event -- (text)
-local launchEvent = Instance.new("BindableEvent")
-ClientState.Launch = launchEvent.Event -- (upward speed)
 local deathEvent = Instance.new("BindableEvent")
 ClientState.Died = deathEvent.Event -- ({ Seconds, Reason, Streak, QuotaLost, GoldLost })
 local pickupEvent = Instance.new("BindableEvent")
-ClientState.Pickup = pickupEvent.Event -- ({ Pos, Value, Golden, Variant, Combo })
+ClientState.Pickup = pickupEvent.Event -- ({ Id, Pos, Value, Golden, Variant, Combo, Predicted })
+local giftTouchedEvent = Instance.new("BindableEvent")
+ClientState.GiftTouched = giftTouchedEvent.Event -- (giftId, position: Vector3, golden: boolean) on the frame you touch it
+
+-- Gifts touched but not yet confirmed: the server's Pickup for one of these is marked Predicted (its touch effects played).
+local touchedGifts: { [number]: boolean } = {}
+
+function ClientState.TouchGift(id: number, position: Vector3, golden: boolean)
+	touchedGifts[id] = true
+	giftTouchedEvent:Fire(id, position, golden)
+end
+
+-- The server did not take a touched gift (it comes back on screen): forget the prediction.
+function ClientState.ForgetGift(id: number)
+	touchedGifts[id] = nil
+end
+
+-- An enemy touch predicted on the client: its stagger or knockback plays now, and the server's own Stun / Knockback for
+-- the same hit, arriving a round trip later, is swallowed once (within Config.Contact.PredictTimeout).
+local predictedAt: { [string]: number } = {}
+
+function ClientState.PredictHit(kind: string, value)
+	predictedAt[kind] = os.clock()
+	if kind == "Stun" then
+		stunEvent:Fire(value)
+	else
+		knockbackEvent:Fire(value)
+	end
+end
+
+local function wasPredicted(kind: string): boolean
+	local at = predictedAt[kind]
+	predictedAt[kind] = nil
+	return at ~= nil and os.clock() - at < Config.Contact.PredictTimeout
+end
 local introEvent = Instance.new("BindableEvent")
 ClientState.RoundIntro = introEvent.Event -- ({ Depth, Quota, Warden, Party })
 local summaryEvent = Instance.new("BindableEvent")
@@ -171,17 +207,20 @@ function handlers.Hazards(h)
 end
 
 function handlers.Shield(count)
+	if type(count) == "number" and count < ClientState.Shields then
+		ClientState.ShieldPoppedAt = os.clock()
+	end
 	ClientState.Shields = count
 end
 
 function handlers.Knockback(away)
-	if typeof(away) == "Vector3" then
+	if typeof(away) == "Vector3" and not wasPredicted("Knockback") then
 		knockbackEvent:Fire(away)
 	end
 end
 
 function handlers.Stun(seconds)
-	if type(seconds) == "number" then
+	if type(seconds) == "number" and not wasPredicted("Stun") then
 		stunEvent:Fire(math.min(seconds, 3))
 	end
 end
@@ -240,12 +279,6 @@ function handlers.Badge(_id, name, tokens)
 	end
 end
 
-function handlers.Launch(speed)
-	if type(speed) == "number" then
-		launchEvent:Fire(math.min(speed, 120))
-	end
-end
-
 function handlers.Party(info)
 	if type(info) == "table" then
 		ClientState.Party = info
@@ -290,6 +323,10 @@ function handlers.Pickup(info)
 	end
 	if not info.Golden then
 		SurgeMath.Add(ClientState.Surge, os.clock()) -- same pickup time as the server, so both agree on the speed boost
+	end
+	if type(info.Id) == "number" and touchedGifts[info.Id] then
+		touchedGifts[info.Id] = nil
+		info.Predicted = true
 	end
 	pickupEvent:Fire(info)
 end

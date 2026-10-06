@@ -16,6 +16,8 @@ World.Props = {
 		BowHeight = 0.9,
 		BowDepth = 0.7,
 		KnotSize = 0.5, -- the golden gift's ember core
+		Lift = 1.5, -- a gift hovers this far above the tile surface
+		EdgeMargin = 4, -- gifts keep this far in from a tile edge
 		DetailLimit = 60, -- gifts waiting beyond this many spawn as a plain cube (plot part budget)
 		LightLimit = 12, -- golden gifts with a light, per plot
 		LightRange = 8,
@@ -82,36 +84,59 @@ World.TileGen = {
 	PlainFloorDepth = 20, -- ...by this Depth
 
 	-- The spawn hub: a raised square in the middle of the plot (the beacon rises here). Warden fights use a big flat one.
-	HubSize = 26, -- larger than a pad, and raised (see HubTop)
-	HubTop = 3,
+	HubSize = 32, -- clearly larger than any pad, and raised (see HubTop)
+	HubTop = 4,
+	StarterDrop = 7, -- the starter island sits this far below the hub (a bounce pad back up), so the hub reads as raised
+	HubLinks = 3, -- islands linked straight to the hub (the starter included), each on a different side
+	OppositeFirstWidth = 5, -- on plots up to this width the second hub link goes on the side opposite the starter
+	HubClearance = 16, -- everything else keeps this far from the hub, so it stands alone
 	ArenaSize = 90,
 
-	-- Islands: a plus-shaped tile is a centre pad with 2-4 arms. Plot Size (grid width 3-9) sets how many islands there are.
+	-- Islands: a centre pad with arms, in one of several shapes (TilePieces). Plot Size (grid width 3-9) sets how many.
 	IslandsPerWidth = 1.5,
-	PadWide = 20, -- style guide: pads are 14-20 square
-	PadNarrow = 14,
-	ArmsMin = 2,
-	ArmsMax = 4,
+	Shapes = { Plus = 0.3, T = 0.25, L = 0.15, Bend = 0.15, Long = 0.15 }, -- shape odds (sum to 1)
+	PadMin = 14, -- style guide: pads are 14-20 square
+	PadMax = 20,
 	ArmMin = 20, -- arms are 20-48 long
 	ArmMax = 48,
 	ArmWide = 12, -- 10-14 wide; the narrow variant is 6
 	ArmNarrow = 6,
+	ArmWideShare = 0.75, -- most arms are wide; narrow ones are the exception
+	BendArmMin = 18, -- each leg of a Bend (an arm that turns 90 degrees at its tip)
+	BendArmMax = 30,
+	LongMin = 36, -- a Long island is one platform this long...
+	LongMax = 52,
+	LongWidthMax = 18, -- ...and PadMin to this wide
 
-	-- Placement: islands sit a jumpable gap apart, facing each other, and never closer than Clearance to anything else.
-	GapMin = 5,
-	GapMax = 7.5, -- a plain jump (JumpRise) must clear this plus half a stud (see TileGeometry.JumpReach)
-	Clearance = 4,
-	MinOverlap = 4, -- facing edges overlap by at least this much, so the jump is a straight run
+	-- Placement: each island is linked to one placed piece by a jumpable gap, facing it; everything else keeps its distance.
+	GapMin = 6,
+	GapMax = 8.5, -- capped further by the jump reach for the link's rise (TileGeometry.JumpReach) minus GapSafety
+	GapSafety = 0.5,
+	Clearance = 14, -- pieces of different islands that are not a link stay at least this far apart...
+	ParallelClearance = 18, -- ...and this far when they run side by side
+	ParallelOverlap = 6, -- "side by side": their facing edges overlap by at least this much
+	MinOverlap = 4, -- a link's facing edges overlap by at least this much, so the jump is a straight run...
+	LinkMaxOverlap = 16, -- ...and at most this much, so a link reads as a jump, not as two tiles lying side by side
 	MaxExtent = 170, -- nothing reaches further than this from the hub
 	PlotRingRadius = 480, -- plots sit this far from the lobby centre: neighbours (2 x MaxExtent apart at worst) never touch
 	PlaceTries = 200,
-	Candidates = 4, -- valid spots compared per island; the one furthest out (plus jitter) wins, which spreads the plot
+	Candidates = 8, -- valid spots compared per island; the best (far out, in an empty direction, plus jitter) wins
 	SpreadJitter = 30,
-	MinTop = -14, -- island heights relative to the hub's top
-	MaxTop = 8,
+	Sectors = 6, -- directions around the hub, for spreading islands evenly
+	SectorPenalty = 80, -- score lost per island already in a spot's direction
+	ChainChance = 0.35, -- share of islands linked to the newest island (winding paths) rather than any island
+	MinTop = -20, -- island heights relative to the hub's top: all well below it, so the hub stays the high point
+	MaxTop = -6,
+	AxisBand = 14, -- island pads this close to a line through the hub (along X or Z) count as lined up on it...
+	AxisLineMax = 2, -- ...and at most this many may line up on each line, so no spine of islands runs through the hub
 
 	-- Height changes between neighbours. Up to JumpRise you simply jump; bigger rises get a launcher pad on the lower tile.
-	JumpRise = 3,
+	JumpRise = 5, -- a plain jump peaks ~7.4 studs up (CharacterController JumpSpeed, Gravity); 5 leaves room to land
+	JumpRiseMin = 3, -- every link changes height by at least this much, so heights read and no two tiles look joined
+	FarChance = 0.3, -- share of links (from the bounce-pad unlock on) that cross a wide gap with a bounce pad at each end
+	FarGapMin = 11, -- a far link is at least this wide (up to what Config.Gifts.BounceVelocity reaches, less GapSafety)
+	EndToEndRatio = 2, -- pieces this elongated count as "long": a long piece never lies end to end on one line with another...
+	EndToEndClearance = 30, -- ...long piece or an island pad closer than this (they would read as one strip), linked or not
 	BounceRise = 9, -- a bounce pad (Config.Gifts.BounceVelocity) clears this much
 	LiftRise = 24, -- a lift pad (Config.Vertical.PadVelocity) clears this much
 	LauncherChance = 0.35, -- share of links (from the bounce-pad unlock on) that need a launcher
@@ -126,6 +151,7 @@ World.TileGen = {
 	SlopeMinLength = 18,
 	SlopeRiseMin = 3,
 	SlopeRiseMax = 5,
+	GiftSlopeMax = 0.2, -- ramps no steeper than this (rise / length) still carry gifts
 	StepRiser = 0.9, -- steps rise at most this much each (the controller can step up 1 stud)
 	Chamfer = 1, -- bevel size on a tile top edge, and the thickness of the coloured top inset
 
@@ -137,24 +163,31 @@ World.TileGen = {
 	BridgeMaxSlope = 0.35, -- rise / length
 	BridgesPerIslands = 3, -- one bridge attempt per this many islands
 
-	-- Spires (tall stacked towers): pads climbing in Lift-pad steps, with gifts on the upper tiers.
+	-- Spires (towers): pads spiralling up around an empty core in Lift-pad steps, with gifts on the upper tiers.
 	SpireTierRise = 12,
 	SpireTiers = { 16, 14, 11, 9 }, -- pad sizes from the base up
-	SpireGap = 5,
+	SpireCore = 10.5, -- each tier's inner edge is this far from the spire's centre line (keeps tiers clear of each other)
+	SpireCoreWidth = 12, -- the stone column up the middle that makes a spire read as one tower (tiers sit SpireCore from its axis)
+	SpireCapRise = 6, -- the column rises this far above the top tier...
+	SpireCapWidth = 15, -- ...and ends in a wider cap this big
+	SpireCapHeight = 2,
+	SpireBracketHeight = 2, -- upper tiers have no pillar: a stone bracket this deep runs from the core under each one...
+	SpireBracketWidth = 0.5, -- ...this share of the tier's width
+	SpireChance = 0.8, -- each spire a plot may hold (SpiresPerDepth, MaxSpires) is tried this often: about half the plots get one
 	SpiresPerDepth = 20, -- one more spire every this many Depth past the unlock, up to MaxSpires
 	MaxSpires = 3,
 
 	-- Geometry
 	Thickness = 3, -- every tile is a 3 stud slab (all server maths uses this)
-	PillarDepth = 120, -- how far the tapered pillar under each pad reaches
+	PillarDepth = 240, -- how far the tapered pillar under each pad reaches (well past the fog, so height reads)
 	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
-	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 3, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
+	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
 }
 
 -- One line shown the first time a feature can appear on your plot (keyed by the Depth it unlocks at).
 World.UnlockMessages = {
 	{ Depth = 2, Text = "New: beams - narrow walkways across the gaps." },
-	{ Depth = 3, Text = "New: ramps, steps and bounce pads." },
+	{ Depth = 3, Text = "New: ramps and steps." },
 	{ Depth = 5, Text = "New: mines can now join your plot." },
 	{ Depth = 12, Text = "New: ice lanes - slide fast, turn slow." },
 	{ Depth = 15, Text = "New: rails - fast, narrow bridges." },

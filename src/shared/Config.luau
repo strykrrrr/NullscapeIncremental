@@ -54,110 +54,6 @@ Config.TileTypes = {
 	{ Id = "Gilded", UnlockDepth = 15, GiftMult = 1, GoldenChanceMult = 3 },
 }
 
--- Movement tuning (design doc "Movement"). All starting values; keep every feel number here.
-Config.Movement = {
-	-- Feel: SNAPPY by default (you stop and turn when you mean to), and speed is something you EARN:
-	-- gifts give a Surge, sliding gives carry. See SurgeMath and MovementMath.SlideStep.
-	MaxSpeed = 20, -- studs/s
-	Accel = 140, -- studs/s^2 (reaches full speed in ~0.15 s)
-	Friction = 8, -- decel = Friction * FrictionScale studs/s^2 when there is no input
-	FrictionScale = 22, -- 176 studs/s^2: you stop in ~0.12 s unless you are sliding
-	TurnPenalty = 0.12, -- fraction of speed lost on a 90 degree turn
-	AirControl = 0.55,
-	IceFriction = 0.5, -- ice is a modest glide lane now, not the default feel
-	IceSpeed = 1.15,
-	IceMomentum = 2,
-	MomentumThreshold = 0.7, -- fraction of max speed needed to fill
-	MomentumFill = 25, -- per second
-	MomentumDrain = 60, -- per second
-	MomentumMax = 2, -- gift value multiplier at 100 Momentum (Ember/Shard nodes raise it)
-	SpeedCheat = 1.5, -- server flags speeds above this x the possible max
-	ComboWindow = 2, -- seconds between pickups
-	ComboStep = 0.02,
-	ComboCap = 3, -- value multiplier cap (combo 100)
-}
-
--- Surge: every gift you collect kicks your top speed up, and a chain of pickups stacks it. It fades in ~1.6 s, so
--- the best routes string gifts together without stopping. (Studs/s added on top of max speed.)
-Config.Surge = {
-	PerGift = 5,
-	Cap = 16,
-	Seconds = 1.6,
-}
-
--- Slide (hold Shift / C / B): the speed tool. Hit it while running near full speed and you burst to 1.3x top speed, then
--- carve (steer by turning your heading, not by braking) while the speed bleeds off slowly. Gifts grabbed mid-slide add
--- speed back, jumping out of a slide launches you higher and keeps the speed, and it fills Momentum 2.5x faster. The
--- price: you cannot stop or turn sharply, the speed fades, and there is a short cooldown before the next one.
-Config.Slide = {
-	StartFraction = 0.7, -- you must already be moving at this share of top speed to start
-	EndSpeed = 8, -- the slide ends when it decays below this
-	BoostMult = 1.3, -- on start your speed jumps to at least this x top speed
-	Boost = 4, -- ...or +4 studs/s, whichever is higher
-	Decay = 3.5, -- studs/s lost per second while sliding
-	TurnRate = 2.4, -- radians/s you can swing your heading (carving)
-	BrakeDecay = 14, -- extra loss while steering hard against your heading
-	PickupBoost = 2.5, -- studs/s gained for each gift collected mid-slide
-	CapMult = 1.6, -- slide speed never exceeds this x top speed
-	Cooldown = 1.0, -- seconds before you can slide again
-	JumpBoost = 1.2, -- jumping out of a slide is this much higher
-	MomentumMult = 2.5, -- Momentum fill while sliding
-	CollectBonus = 4, -- studs of extra collect reach while sliding
-	StandHeight = 2.2, -- crouched root height (normal is 3)
-}
-
--- Procedural animation (style guide "Animation language"): angles in degrees, times in seconds. The pose is evaluated in
--- 12 fps steps for the stepped look, and eased only for BlendSeconds when the state changes (run to slide and so on).
-Config.Pose = {
-	StepsPerSecond = 12,
-	BlendSeconds = 0.1,
-	WalkSpeed = 7, -- studs/s that count as a walk (below it the lean scales down to standing)
-	LeanWalkDeg = 18, -- torso pitch forward at a walk...
-	LeanRunDeg = 40, -- ...and at top speed; the head counter-pitches to keep the eyes level
-	BreathDeg = 3, -- +/- torso breathing
-	BreathWalkSeconds = 0.9, -- breathing cycle at a walk...
-	BreathRunSeconds = 0.75, -- ...and at top speed
-	ArmBackWalkDeg = 50, -- arms swept back and out
-	ArmBackRunDeg = 80,
-	ArmOutWalkDeg = 18,
-	ArmOutRunDeg = 26,
-	ArmSwayDeg = 4,
-	LegSwayDeg = 8, -- legs stay close together: only a small mirrored sway
-	KneeBendDeg = 8,
-	TurnLeanDeg = 15, -- lean into a turn, at full turn rate
-	MaxTurnRate = 5, -- rad/s of heading change that counts as a full turn
-	IdleBreathDeg = 1.2,
-	SlideCrouchSeconds = 0.08, -- quick crouch...
-	SlideSnapSeconds = 0.16, -- ...then snap into the slide pose by here
-	SlideLeanBackDeg = 25,
-	SlideJitterDeg = 1.5, -- tiny jitter while holding the slide pose
-	SlideExitCrouchSeconds = 0.25, -- pop up through a crouch...
-	SlideExitSettleSeconds = 0.5, -- ...and settle into the walk lean by here
-	SlideExitExtraLeanDeg = 10,
-}
-
--- Death: enemy KOs and falls cost TIME. You are out for a lockout that grows with deaths in a row, lose a slice of the
--- round's progress while gathering, and come back dazed. Saved progress is never touched.
-Config.Death = {
-	BaseSeconds = 3,
-	PerStreak = 1, -- extra seconds for each death in a row
-	MaxSeconds = 8,
-	StreakResetSeconds = 30, -- a quiet half-minute clears the streak
-	QuotaLoss = 0.15, -- share of this round's collected gifts you drop (gathering only)
-	DazeSeconds = 4,
-	DazeSpeed = 0.6, -- speed multiplier while dazed
-	RespawnInvuln = 1.5,
-	StaggerSeconds = 0.6, -- light hits (Wisp, Sentry) stagger you briefly
-	MomentumKeptOnHit = 0.5,
-}
-
--- Stances unlock at Depth 8: friction / turn penalty / Momentum gain multipliers.
-Config.Stances = {
-	Grip = { Friction = 2, Turn = 0.1 / 0.3, Momentum = 0.5 },
-	Balanced = { Friction = 1, Turn = 1, Momentum = 1 },
-	Slide = { Friction = 0.5, Turn = 0.45 / 0.3, Momentum = 1.5 },
-}
-
 -- Tile warnings: a breaking tile always telegraphs. Collapse and curse breaks warn for Lead seconds before they fall
 -- (never less than MinSeconds); brittle tiles warn for their whole 3 s fuse.
 Config.TileWarning = {
@@ -392,7 +288,7 @@ Config.Gifts = {
 	IgniteGoldenBonus = 0.1, -- each Ignite raises golden chance by 10% of base (permanent)
 	GildedCollapseWeight = 3, -- gilded tiles are 3x as likely to hold golden gifts during a collapse
 	BrittleDropDelay = 3, -- seconds after a step before a brittle tile falls
-	BounceVelocity = 70, -- upward launch speed from a bounce pad
+	BounceVelocity = 90, -- upward launch speed from a bounce pad (a level pad jump covers ~15 studs at base speed)
 }
 
 -- Launch badges (design doc "Badges and milestones"). Token rewards for tier badges are placeholders
@@ -590,9 +486,13 @@ function Config.NewData()
 	}
 end
 
--- World and art data lives in ConfigWorld; merged here so `Config.X` works everywhere.
-for key, value in require(script.Parent.ConfigWorld) do
-	Config[key] = value
+-- World and art data lives in ConfigWorld, character feel in ConfigFeel; merged here so `Config.X` works everywhere.
+local ConfigWorld = require(script.Parent.ConfigWorld)
+local ConfigFeel = require(script.Parent.ConfigFeel)
+for _, part in { ConfigWorld, ConfigFeel } do
+	for key, value in part do
+		Config[key] = value
+	end
 end
 
 return Config

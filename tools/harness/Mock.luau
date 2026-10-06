@@ -550,10 +550,16 @@ function Workspace:Raycast(origin, direction, params)
 	local plots = self:FindFirstChild("Plots")
 	for _, model in (if plots then plots:GetChildren() else {}) do
 		for _, part in model:GetChildren() do
-			-- Rotation is not modelled, so a cylinder lying on its side (a launcher disc) cannot be a floor here: the tile under it is.
-			if part:GetAttribute("TileType") and not isIgnored(part) and part.Shape ~= Enum.PartType.Cylinder then
-				if math.abs(origin.X - part.Position.X) <= part.Size.X / 2 and math.abs(origin.Z - part.Position.Z) <= part.Size.Z / 2 then
-					local top = part.Position.Y + part.Size.Y / 2
+			-- Rotation is not modelled, so a cylinder is taken to be what the game builds: a flat disc lying on its side
+			-- (a launcher), Size.X thick and Size.Y across, hit only inside its circle.
+			if part:GetAttribute("TileType") and not isIgnored(part) then
+				local disc = part.Shape == Enum.PartType.Cylinder
+				local dx, dz = origin.X - part.Position.X, origin.Z - part.Position.Z
+				local inside = if disc
+					then dx * dx + dz * dz <= (part.Size.Y / 2) ^ 2
+					else math.abs(dx) <= part.Size.X / 2 and math.abs(dz) <= part.Size.Z / 2
+				if inside then
+					local top = part.Position.Y + (if disc then part.Size.X else part.Size.Y) / 2
 					if top <= origin.Y + 1e-6 and top >= origin.Y + direction.Y - 1e-6 and top > bestTop then
 						best, bestTop = part, top
 					end

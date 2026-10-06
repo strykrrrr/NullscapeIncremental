@@ -157,9 +157,9 @@ return function(test, expect)
 	end)
 
 	test("slide timeline: crouch, snap, then the hold", function()
-		local crouch = PoseMath.Target(input({ Sliding = true, SlideTime = 0.02 }))
-		local snap = PoseMath.Target(input({ Sliding = true, SlideTime = 0.1 }))
-		local hold = PoseMath.Target(input({ Sliding = true, SlideTime = 0.3 }))
+		local crouch = PoseMath.Target(input({ Sliding = true, SlideTime = cfg.SlideCrouchSeconds / 2 }))
+		local snap = PoseMath.Target(input({ Sliding = true, SlideTime = (cfg.SlideCrouchSeconds + cfg.SlideSnapSeconds) / 2 }))
+		local hold = PoseMath.Target(input({ Sliding = true, SlideTime = cfg.SlideSnapSeconds + 0.1 }))
 		expect(
 			crouch.RightKnee[1] < -1.3 and crouch.LeftKnee[1] < -1.3 and crouch.Waist[1] < 0,
 			"a quick crouch first, knees deep, leaning forward"
@@ -180,17 +180,18 @@ return function(test, expect)
 
 	test("cancelling a slide pops up through a crouch, then settles into the walk lean", function()
 		local run = PoseMath.Target(input({ Speed = 14 }))
-		local early = PoseMath.Target(input({ Speed = 14, SlideExit = 0.02 }))
-		local rising = PoseMath.Target(input({ Speed = 14, SlideExit = 0.2 }))
-		local settling = PoseMath.Target(input({ Speed = 14, SlideExit = 0.3 }))
-		local done = PoseMath.Target(input({ Speed = 14, SlideExit = 0.6 }))
+		local pop, settle = cfg.SlideExitCrouchSeconds, cfg.SlideExitSettleSeconds
+		local early = PoseMath.Target(input({ Speed = 14, SlideExit = pop / 6 }))
+		local rising = PoseMath.Target(input({ Speed = 14, SlideExit = pop / 2 }))
+		local settling = PoseMath.Target(input({ Speed = 14, SlideExit = (pop + settle) / 2 }))
+		local done = PoseMath.Target(input({ Speed = 14, SlideExit = settle + 0.1 }))
 		expect(early.RightKnee[1] < -1.3, "starts crouched")
 		expect(rising.RightKnee[1] > early.RightKnee[1] and rising.RightKnee[1] < run.RightKnee[1], "rising out of the crouch")
 		expect(settling.Waist[1] < run.Waist[1], "a little extra forward lean while settling")
-		expect(math.abs(done.Waist[1] - run.Waist[1]) < EPS, "back to the plain walk lean after 0.5 s")
+		expect(math.abs(done.Waist[1] - run.Waist[1]) < EPS, "back to the plain walk lean once settled")
 		expect(
-			PoseMath.State(input({ Speed = 14, SlideExit = 0.3 })) == "SlideExit"
-				and PoseMath.State(input({ Speed = 14, SlideExit = 0.6 })) == "Move"
+			PoseMath.State(input({ Speed = 14, SlideExit = (pop + settle) / 2 })) == "SlideExit"
+				and PoseMath.State(input({ Speed = 14, SlideExit = settle + 0.1 })) == "Move"
 		)
 	end)
 
@@ -222,8 +223,9 @@ return function(test, expect)
 		expect(a.Waist ~= zero.Waist, "blending returns a new pose, never the input")
 	end)
 
-	test("the animation is stepped at 12 fps and blended for 0.1 s between states", function()
-		expect(cfg.StepsPerSecond == 12 and cfg.BlendSeconds == 0.1)
+	test("the animation is stepped at 12 fps and blends only briefly between states", function()
+		expect(cfg.StepsPerSecond == 12 and cfg.BlendSeconds <= 0.1)
+		expect(cfg.SlideSnapSeconds <= 1 / cfg.StepsPerSecond, "the slide pose must be in by the second pose step")
 		expect(math.abs(1 / cfg.StepsPerSecond - 0.083) < 0.001)
 	end)
 

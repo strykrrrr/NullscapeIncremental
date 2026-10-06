@@ -5,6 +5,7 @@ local Controllers = script.Parent
 local ORDER = {
 	"ClientState",
 	"CollectController",
+	"EnemyContactController",
 	"UIController",
 	"MovementController",
 	"PoseController",

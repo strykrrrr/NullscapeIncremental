@@ -22,14 +22,14 @@ losing the place file loses very little (see "Studio-only assets" at the end).
 
 | Instance | Class | Source |
 | --- | --- | --- |
-| `Shared` | Folder, 33 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
-| `Remotes` | Folder, 27 RemoteEvents (`StateSync`, `CollectGift`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
+| `Shared` | Folder, 35 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
+| `Remotes` | Folder, 28 RemoteEvents (`StateSync`, `CollectGift`, `EnemyContact`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
 
 ## ServerScriptService / ServerStorage
 
 | Instance | Notes |
 | --- | --- |
-| `ServerScriptService/Server` | Folder: `Main` (Script) and `Services` (30 ModuleScripts) **[Rojo]** `src/server` |
+| `ServerScriptService/Server` | Folder: `Main` (Script) and `Services` (31 ModuleScripts) **[Rojo]** `src/server` |
 | `ServerStorage` | Empty |
 
 ## StarterPlayer / StarterGui / StarterPack

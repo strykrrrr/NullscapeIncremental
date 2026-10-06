@@ -27,6 +27,7 @@ local UnlockAnnouncer = require(script.Parent.UnlockAnnouncer)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CollectGift = Remotes:WaitForChild("CollectGift") :: RemoteEvent
 local SlideState = Remotes:WaitForChild("SlideState") :: RemoteEvent
+local EnemyContact = Remotes:WaitForChild("EnemyContact") :: RemoteEvent
 
 local SLOTS = 8
 local RING_RADIUS = Config.TileGen.PlotRingRadius
@@ -203,6 +204,13 @@ function PlotService.Start()
 	end)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	CollectGift.OnServerEvent:Connect(GiftService.Collect)
+	EnemyContact.OnServerEvent:Connect(function(player, part)
+		-- The client saw itself touch an enemy: it can only ever hurt the reporter, and EnemyService re-checks the touch.
+		local state = plots[player]
+		if state and typeof(part) == "Instance" then
+			EnemyService.Contact(state, player, part, rt(player).Trail)
+		end
+	end)
 	SlideState.OnServerEvent:Connect(function(player, on)
 		-- Only a flag: it widens collect reach and speeds Momentum, both bounded; speed itself is still sampled.
 		local r = rt(player)

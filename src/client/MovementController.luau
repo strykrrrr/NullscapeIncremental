@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CharacterController = require(Shared.CharacterController)
 local Config = require(Shared.Config)
+local ContactMath = require(Shared.ContactMath)
 local ItemMath = require(Shared.ItemMath)
 local MovementMath = require(Shared.MovementMath)
 local SurgeMath = require(Shared.SurgeMath)
@@ -35,6 +36,7 @@ local vx, vz = 0, 0 -- horizontal velocity (module level so gift pickups can add
 local slideCooldownUntil = 0
 local lastSlideFx = 0
 local stunnedUntil = 0
+local padReadyAt = 0
 local pendingBurst: Vector3? = nil
 local pendingJump = false
 local slideHeld = false
@@ -70,7 +72,7 @@ function MovementController.Burst(direction: Vector3, speed: number)
 	pendingBurst = flat.Unit * speed
 end
 
--- Throws the body upward (bounce pads, grapple).
+-- Throws the body upward (grapple, abilities; pads launch from the step itself).
 function MovementController.Launch(upSpeed: number)
 	if body then
 		CharacterController.Launch(body, upSpeed)
@@ -272,6 +274,17 @@ local function bind(character: Model)
 		local jump = pendingJump and not dead
 		pendingJump = false
 		CharacterController.Step(state, vx, vz, dt, p, jump, groundFn)
+		-- Bounce and lift pads launch on the frame you land on one. Launching only moves your own body, so there is no
+		-- round trip to the server (it never sent anything but the speed).
+		if state.Grounded and now >= padReadyAt and not dead then
+			groundParams.FilterDescendantsInstances = { character }
+			local under = Workspace:Raycast(Vector3.new(state.X, state.Y, state.Z), Vector3.new(0, -(p.Stand + 1), 0), groundParams)
+			local launch = ContactMath.PadLaunch(if under then under.Instance:GetAttribute("TileType") else nil)
+			if launch then
+				padReadyAt = now + Config.Contact.PadCooldown
+				CharacterController.Launch(state, launch)
+			end
+		end
 
 		-- Face where we are going; lean back into a slide.
 		local speed = math.sqrt(vx * vx + vz * vz)
@@ -323,13 +336,19 @@ function MovementController.Start()
 	ClientState.Stunned:Connect(function(seconds)
 		stunnedUntil = os.clock() + seconds
 	end)
-	ClientState.Launch:Connect(function(speed)
-		MovementController.Launch(speed)
+	-- A gift grabbed mid-slide gives some of the speed back: on the frame you touch it, or when a sprite or Chain Idol
+	-- pickup (never touched) is confirmed.
+	local function slidePickup(golden: boolean)
+		if sliding and not golden then
+			vx, vz = MovementMath.SlidePickup(vx, vz, MovementController.Snapshot.Top)
+		end
+	end
+	ClientState.GiftTouched:Connect(function(_id, _position, golden)
+		slidePickup(golden)
 	end)
 	ClientState.Pickup:Connect(function(info)
-		if sliding and not info.Golden then
-			-- A gift grabbed mid-slide gives some of the speed back.
-			vx, vz = MovementMath.SlidePickup(vx, vz, MovementController.Snapshot.Top)
+		if not info.Predicted then
+			slidePickup(info.Golden == true)
 		end
 	end)
 	ClientState.Knockback:Connect(function(away)

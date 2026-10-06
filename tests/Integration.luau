@@ -704,6 +704,33 @@ do
 	step(0.6)
 	assert(math.abs(joint("RightHip")[1]) < 0.15, "legs should settle when standing still")
 
+	-- (f) no delay: the slide pose starts on the very frame the slide does (not at the next 12 fps step).
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.4)
+	local runKnee = joint("RightKnee")[1]
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	Mock.step(1 / 60)
+	assert(joint("RightKnee")[1] < runKnee - 0.3, "the slide pose did not start on the frame of the slide, knee " .. joint("RightKnee")[1])
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	humanoid.MoveDirection = Vector3.zero
+	step(1.5)
+
+	-- (g) Roblox swaps in the avatar's own body parts (new joints) after the character spawns: the pose follows them.
+	local lower = player.Character:FindFirstChild("LowerTorso")
+	for _, name in { "Waist", "RightHip", "LeftHip", "RightKnee", "LeftKnee" } do
+		lower:FindFirstChild(name):Destroy()
+		local motor = Instance.new("Motor6D")
+		motor.Name = name
+		motor.Parent = lower
+	end
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.4)
+	assert(joint("Waist")[1] < -0.45, "the run pose stopped after the joints were replaced, waist " .. joint("Waist")[1])
+	humanoid.MoveDirection = Vector3.zero
+	step(0.6)
+
 	-- Surge: chained pickups raise top speed, then it fades.
 	freshRound()
 	humanoid.MoveDirection = safeDirection()
@@ -930,12 +957,8 @@ do
 	assert(topTier == 2, "two Ruptures should give three tiers, got " .. (topTier + 1))
 	assert(#lifts >= 2, "expected lift pads up to the higher tiers, found " .. #lifts)
 
-	-- Standing on a lift pad launches you up (the real server trigger + client controller).
+	-- Landing on a lift pad launches you up on that frame (the client controller; the server sends nothing).
 	local pad = lifts[1]
-	local launches = {}
-	ClientState.Launch:Connect(function(v)
-		table.insert(launches, v)
-	end)
 	for _ = 1, 30 do -- an earlier hit may have left us knocked out: wait it out
 		if ClientState.DeadUntil <= Mock.Sched.time then
 			break
@@ -949,11 +972,7 @@ do
 		Mock.step(0.05)
 		peak = math.max(peak, root().Position.Y)
 	end
-	assert(
-		#launches >= 1 and launches[1] == Config6.Vertical.PadVelocity,
-		string.format("the lift pad never launched the player (%d launches, first %s)", #launches, tostring(launches[1]))
-	)
-	assert(peak - y0 > 18, string.format("lift launch too weak: %.1f studs", peak - y0))
+	assert(peak - y0 > 18, string.format("the lift pad did not launch the player: peak %.1f studs", peak - y0))
 	print(string.format("  vertical plot: %d tiers, %d lift pads, launched %.1f studs", topTier + 1, #lifts, peak - y0))
 	prof.Data.Stats.Ruptures = 0
 	prof.Data.GiftUpgrades.PlotSize = nil
@@ -1171,6 +1190,86 @@ do
 	)
 	prof.Data.GiftUpgrades.QuickSpawn = nil
 	Mock.step(1)
+end
+
+-- Touch responsiveness: a gift is taken and an enemy hits on the frame you touch them (no polling, no waiting on the
+-- server to react first), and the server's confirmation of a predicted hit does not play it twice.
+do
+	local prof = DataService.GetProfile(player)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+	Mock.step(4)
+	for _ = 1, 30 do -- an earlier hit may have left us knocked out: wait it out
+		if ClientState.DeadUntil + 2 <= Mock.Sched.time then
+			break
+		end
+		Mock.step(0.5)
+	end
+	local gift
+	for _ = 1, 20 do
+		for _, child in plotModel():GetChildren() do
+			if child:GetAttribute("GiftId") and not child:GetAttribute("Golden") then
+				gift = child
+				break
+			end
+		end
+		if gift then
+			break
+		end
+		Mock.step(0.5)
+	end
+	assert(gift, "no gift on the plot to touch")
+	local pickupsBefore = events.Pickups
+	root().Position = gift.Position
+	Mock.step(1 / 60)
+	assert(
+		gift.Parent == nil and events.Pickups > pickupsBefore, -- sprites or the Chain Idol may add another pickup this frame
+		string.format(
+			"touching a gift did not take it on that frame (parent %s, hidden %s, pickups +%d, %.1f studs away, dead %s, round %s)",
+			tostring(gift.Parent),
+			tostring(gift.LocalTransparencyModifier),
+			events.Pickups - pickupsBefore,
+			(gift.Position - root().Position).Magnitude,
+			tostring(ClientState.DeadUntil > Mock.Sched.time),
+			tostring(ClientState.Round and ClientState.Round.Phase)
+		)
+	)
+
+	local EnemyService = serverModule("Services/EnemyService")
+	local PlotState = serverModule("Services/PlotState")
+	local activeBefore = prof.Data.Enemies.Active
+	prof.Data.Enemies.Active = { "Wisp" }
+	EnemyService.AddEnemy(PlotState.Plots[player])
+	prof.Data.Enemies.Active = activeBefore
+	Mock.step(0.25) -- let the server tick it at least once, as it always has before anyone can reach it
+	local wisp
+	for _, child in plotModel():GetChildren() do
+		if child:GetAttribute("Enemy") == "Wisp" then
+			wisp = child
+		end
+	end
+	assert(wisp, "no Wisp spawned")
+	local runtime = PlotState.Runtime(player)
+	runtime.Shields, runtime.InvulnUntil = 0, 0
+	ClientState.Shields, ClientState.ShieldPoppedAt = 0, -math.huge
+	local stuns, contacts = 0, 0
+	local stunConnection = ClientState.Stunned:Connect(function()
+		stuns += 1
+	end)
+	local contactConnection = Remotes:FindFirstChild("EnemyContact").OnServerEvent:Connect(function()
+		contacts += 1
+	end)
+	root().Position = wisp.Position
+	Mock.step(1 / 60)
+	assert(contacts == 1, "touching a Wisp was not reported on that frame (" .. contacts .. " reports)")
+	assert(stuns == 1, "the Wisp's stagger did not play on the frame of the touch (" .. stuns .. ")")
+	assert(runtime.Meters.Combo == 0, "the server did not apply the reported hit")
+	Mock.step(1)
+	assert(stuns == 1, "the stagger played twice (prediction and the server's confirmation): " .. stuns)
+	stunConnection:Disconnect()
+	contactConnection:Disconnect()
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	print("  touch: gift taken and Wisp hit on the frame of the touch, server confirmation not replayed")
 end
 
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
