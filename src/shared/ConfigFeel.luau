@@ -108,4 +108,19 @@ Feel.Stances = {
 	Slide = { Friction = 0.5, Turn = 0.45 / 0.3, Momentum = 1.5 },
 }
 
+-- Contact: touching a gift, a pad or an enemy acts on the frame you touch it. The client sees the touch first (its own
+-- position is current) and acts or asks at once; the server checks the request against the path it saw you take over the
+-- last LagWindow seconds, so lag never turns a real touch into a miss. See ContactMath.
+Feel.Contact = {
+	LagWindow = 0.4, -- seconds of server-side positions a touch is checked against
+	TeleportGap = 25, -- studs between two samples (0.1 s apart) that can only be a teleport: the trail starts over
+	PredictTimeout = 0.75, -- a gift hidden on touch comes back if the server has not taken it by then
+	EnemyCooldown = 1.5, -- seconds before the same enemy can hit you again
+	ShieldGrace = 1, -- seconds you cannot be hit after a shield absorbs a hit
+	EnemyHitboxScale = 0.85, -- enemy hitboxes are a little smaller than their art, so near misses stay misses
+	EnemyHeight = 6, -- an enemy only hits you this close in height
+	EnemyLagSlack = 3, -- extra studs the server allows on a reported enemy touch (the enemy moved since you saw it)
+	PadCooldown = 0.3, -- seconds before a pad can launch you again
+}
+
 return Feel

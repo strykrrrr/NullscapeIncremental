@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
+local ContactMath = require(Shared.ContactMath)
 local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
 local SurgeMath = require(Shared.SurgeMath)
@@ -65,7 +66,7 @@ export type Runtime = {
 	DeathStreak: number, -- deaths in a row; lengthens the respawn lockout
 	LastDeathAt: number,
 	DeadUntil: number,
-	BounceReadyAt: number,
+	Trail: ContactMath.Trail, -- server-side positions over the last Config.Contact.LagWindow (touch checks)
 	Deaths: number, -- deaths this round (shown in the summary)
 	RoundGifts: any, -- BigNum of Gifts earned this round (shown in the summary)
 }
@@ -98,7 +99,7 @@ local function rt(player: Player): Runtime
 			LastDeathAt = -math.huge,
 			DeadUntil = 0,
 			Deaths = 0,
-			BounceReadyAt = 0,
+			Trail = {},
 			RoundGifts = BigNum.Zero,
 		}
 		runtimes[player] = r

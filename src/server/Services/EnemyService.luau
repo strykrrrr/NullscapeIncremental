@@ -1,11 +1,14 @@
 -- EnemyService: spawns and runs plot hazards. Enemies are server-side parts driven by the small state
--- machines in EnemyLogic; hits are decided by server distance checks every 0.1 s (no Touched exploits).
+-- machines in EnemyLogic. Hits come two ways, both decided here with ContactMath (no Touched exploits): the client reports
+-- the touch the moment it sees it (Contact, checked against both the player's and the enemy's recent paths), and the
+-- server's own distance check every 0.1 s catches anything never reported.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local ContactMath = require(Shared.ContactMath)
 local CurseMath = require(Shared.CurseMath)
 local EnemyLogic = require(Shared.EnemyLogic)
 local VisualStyle = require(Shared.VisualStyle)
@@ -28,6 +31,8 @@ type Enemy = {
 	Bolts: { { Part: Part, Dir: Vector3, Left: number } }?, -- Sentry shots in flight
 	Rot: { [Part]: number }?, -- Hollow: seconds each tile has been touched
 	Cooling: number, -- seconds before this enemy may hit again
+	Trail: ContactMath.Trail, -- where it was over the last Config.Contact.LagWindow (checking reported touches)
+	HurtsUntil: number, -- a reported touch counts until then (its touch hurt at some point in the last LagWindow)
 }
 
 local active: { [any]: { Enemies: { Enemy }, Generation: number } } = {} -- keyed by plot state
@@ -104,7 +109,7 @@ local function solidTiles(state): { Part }
 end
 
 local function spawnEnemy(state, list: { Enemy }, id: string, tile: Part)
-	local enemy: Enemy = { Id = id, Part = newEnemyPart(state, id, tile), Born = os.clock(), Cooling = 0 }
+	local enemy: Enemy = { Id = id, Part = newEnemyPart(state, id, tile), Born = os.clock(), Cooling = 0, Trail = {}, HurtsUntil = 0 }
 	local def = Config.Enemies[id]
 	if id == "Hopper" or id == "Blinker" or id == "Sentry" then
 		enemy.Machine = EnemyLogic.NewMachine(def)
@@ -186,6 +191,11 @@ local function horizontal(a: Vector3, b: Vector3): (number, number)
 	return b.X - a.X, b.Z - a.Z
 end
 
+-- Whether a player at `at` touches an enemy of type `id` standing at `from`, with `slack` extra studs of reach.
+local function touches(id: string, from: Vector3, at: Vector3, slack: number): boolean
+	return ContactMath.Touching(id, at.X - from.X, at.Y - from.Y, at.Z - from.Z, slack)
+end
+
 local function rootOf(player: Player): BasePart?
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
@@ -227,7 +237,7 @@ local function step(state, runtime, dt: number)
 		enemy.Cooling = math.max(0, enemy.Cooling - dt)
 		local pos = part.Position
 		-- `strikes(root)` says whether this enemy currently hits a given player; set per type below.
-		local strikes: (BasePart) -> boolean = function()
+		local strikes: (Vector3) -> boolean = function()
 			return false
 		end
 
@@ -235,9 +245,8 @@ local function step(state, runtime, dt: number)
 			local target = nearest(pos)
 			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed * speedMult, dt)
 			PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
-			strikes = function(root)
-				local dx, dz = horizontal(part.Position, root.Position)
-				return EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
+			strikes = function(at)
+				return touches(enemy.Id, part.Position, at, 0)
 			end
 		elseif enemy.Id == "Mine" then
 			local armed = EnemyLogic.MineArmed(now - enemy.Born)
@@ -245,9 +254,8 @@ local function step(state, runtime, dt: number)
 				setState(part, if armed then "Armed" else "Idle")
 				PropBuilder.SetMineArmed(part, armed)
 			end
-			strikes = function(root)
-				local dx, dz = horizontal(pos, root.Position)
-				return armed and EnemyLogic.InRange(dx, dz, def.Radius) and math.abs(root.Position.Y - pos.Y) < 6
+			strikes = function(at)
+				return armed and touches(enemy.Id, pos, at, 0)
 			end
 		elseif enemy.Id == "Echo" then
 			-- Echo retraces the host's path (or the nearest member's) a few seconds behind.
@@ -257,9 +265,8 @@ local function step(state, runtime, dt: number)
 			local x, z = EnemyLogic.Replay(rec, now)
 			if x and z then
 				PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
-				strikes = function(root)
-					local dx, dz = horizontal(part.Position, root.Position)
-					return EnemyLogic.InRange(dx, dz, def.Radius)
+				strikes = function(at)
+					return touches(enemy.Id, part.Position, at, 0)
 				end
 			end
 		elseif enemy.Id == "Hopper" then
@@ -280,9 +287,8 @@ local function step(state, runtime, dt: number)
 			elseif changed == "Act" and enemy.Target then
 				PartUtil.MoveTo(part, enemy.Target)
 				-- Landing shockwave: only this frame counts.
-				strikes = function(root)
-					local sx, sz = horizontal(part.Position, root.Position)
-					return EnemyLogic.InRange(sx, sz, def.Radius)
+				strikes = function(at)
+					return touches(enemy.Id, part.Position, at, 0)
 				end
 			end
 		elseif enemy.Id == "Blinker" then
@@ -296,9 +302,8 @@ local function step(state, runtime, dt: number)
 				enemy.Target = Vector3.new(target.Position.X + ahead.X, pos.Y, target.Position.Z + ahead.Z)
 				PartUtil.MoveTo(part, enemy.Target)
 			elseif changed == "Act" then
-				strikes = function(root)
-					local sx, sz = horizontal(part.Position, root.Position)
-					return EnemyLogic.InRange(sx, sz, def.Radius)
+				strikes = function(at)
+					return touches(enemy.Id, part.Position, at, 0)
 				end
 			end
 		elseif enemy.Id == "Sentry" then
@@ -338,7 +343,7 @@ local function step(state, runtime, dt: number)
 					end
 				end
 				if struck and enemy.Cooling <= 0 and hitHandler then
-					enemy.Cooling = 1.5
+					enemy.Cooling = Config.Contact.EnemyCooldown
 					local away = Vector3.new(bolt.Dir.X, 0, bolt.Dir.Z)
 					for member, root in roots do
 						if root == struck then
@@ -376,16 +381,50 @@ local function step(state, runtime, dt: number)
 		if enemy.Machine then
 			setState(part, enemy.Machine.State) -- the client glows and plays the cue off this
 		end
+		ContactMath.Record(enemy.Trail, now, part.Position.X, part.Position.Y, part.Position.Z)
+		if ContactMath.TouchHurts(enemy.Id, part:GetAttribute("State")) then
+			enemy.HurtsUntil = now + Config.Contact.LagWindow
+		end
 
 		if enemy.Cooling <= 0 and hitHandler then
 			for member, root in roots do
-				if strikes(root) then
-					enemy.Cooling = 1.5
+				if strikes(root.Position) then
+					enemy.Cooling = Config.Contact.EnemyCooldown
 					local away = Vector3.new(root.Position.X - part.Position.X, 0, root.Position.Z - part.Position.Z)
 					hitHandler(state, enemy.Id, if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis, member)
 					break
 				end
 			end
+		end
+	end
+end
+
+-- A touch the client reported the moment it saw it (EnemyContact remote, wired by PlotService). It only ever hurts the
+-- reporter, and still has to hold up: the enemy is on the player's plot, its touch hurt within the last LagWindow and it
+-- is not cooling down, and somewhere along the player's recent path it was within reach of somewhere along the enemy's.
+function EnemyService.Contact(state, player: Player, part: Instance, trail: ContactMath.Trail)
+	local runtime = active[state]
+	local root = rootOf(player)
+	if not runtime or runtime.Generation ~= state.GenerationId or not root or not hitHandler then
+		return
+	end
+	local now = os.clock()
+	for _, enemy in runtime.Enemies do
+		if enemy.Part == part and part.Parent and enemy.Cooling <= 0 and now <= enemy.HurtsUntil then
+			local path = table.clone(trail)
+			table.insert(path, { now, root.Position.X, root.Position.Y, root.Position.Z })
+			for _, seen in enemy.Trail do
+				local from = Vector3.new(seen[2], seen[3], seen[4])
+				for _, at in path do
+					if touches(enemy.Id, from, Vector3.new(at[2], at[3], at[4]), Config.Contact.EnemyLagSlack) then
+						enemy.Cooling = Config.Contact.EnemyCooldown
+						local away = Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z)
+						hitHandler(state, enemy.Id, if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis, player)
+						return
+					end
+				end
+			end
+			return
 		end
 	end
 end

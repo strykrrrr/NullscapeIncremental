@@ -104,7 +104,7 @@ local function onPickup(info)
 	end
 	local size = if info.Golden or info.Variant then 26 else math.clamp(18 + (info.Combo or 0) * 0.15, 18, 26)
 	floatingText(info.Pos, text, color, size)
-	if not reduced() then
+	if not reduced() and not info.Predicted then -- a touched gift already sparked on the frame of the touch
 		spark(info.Pos)
 	end
 end
@@ -454,6 +454,11 @@ function FeedbackController.Start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.Pickup:Connect(onPickup)
+	ClientState.GiftTouched:Connect(function(_id, position)
+		if not reduced() then
+			spark(position)
+		end
+	end)
 	ClientState.SlideFx:Connect(slideDust)
 	ClientState.Died:Connect(function(info)
 		onDeath(info)

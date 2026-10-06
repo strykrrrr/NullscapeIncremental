@@ -1,6 +1,7 @@
 -- PlayerHazardService: what happens to a player's body on a plot: knock-outs and falls (lockout, lost progress,
 -- shields, Void Anchor), enemy hits, revive markers, tile triggers underfoot (bounce, lift, brittle, False Beacons),
--- ability speed allowances and the server-side speed sampling that feeds Momentum (anti-cheat).
+-- ability speed allowances and the server-side position sampling that feeds Momentum (anti-cheat) and the recent-path
+-- trail touch checks use (ContactMath).
 -- It does not run the round: touching the risen beacon calls the handler the round owner registers.
 -- Called by PlotService (tick loop, wiring), WardenService (slams) and Main (abilities, Studio debug hits).
 
@@ -9,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
+local ContactMath = require(Shared.ContactMath)
 local CurseMath = require(Shared.CurseMath)
 local DeathLogic = require(Shared.DeathLogic)
 local EnemyLogic = require(Shared.EnemyLogic)
@@ -144,11 +146,12 @@ function PlayerHazardService.OnFall(state: PlotState, player: Player)
 	die(state, player, "Fell")
 end
 
--- Bounce pads launch the player; brittle tiles drop shortly after being stepped on (and respawn next round).
--- Triggers are read from the player's position each tick (not Touched), because our character controller moves the
--- body itself and non-colliding parts do not reliably fire Touched.
--- Runs every tick for each member standing on the plot: bounce pads, brittle tiles, banking by touching the beacon
--- during a collapse, and the False Beacons curse.
+-- Brittle tiles drop shortly after being stepped on (and respawn next round). Triggers are read from the player's
+-- position each tick (not Touched), because our character controller moves the body itself and non-colliding parts do
+-- not reliably fire Touched. Bounce and lift pads are not here: they only move the body, so the client's
+-- MovementController launches on the frame you land on one.
+-- Runs every tick for each member standing on the plot: brittle tiles, banking by touching the beacon during a collapse,
+-- and the False Beacons curse.
 function PlayerHazardService.TickTriggers(state: PlotState, member: Player, root: BasePart)
 	local r = rt(member)
 	if r.Falling then
@@ -157,14 +160,7 @@ function PlayerHazardService.TickTriggers(state: PlotState, member: Player, root
 	local tile, tileType, surface = tileUnder(state, root.Position)
 	local grounded = tile ~= nil and root.Position.Y <= (surface :: number) + GROUNDED_REACH
 	if tile and grounded then
-		if tileType == "Bounce" and os.clock() > r.BounceReadyAt then
-			r.BounceReadyAt = os.clock() + 0.6
-			StateSync:FireClient(member, "Launch", Config.Gifts.BounceVelocity)
-		elseif tileType == "Lift" and os.clock() > r.BounceReadyAt then
-			-- Lift pads (vertical plots) throw you up onto the next tier.
-			r.BounceReadyAt = os.clock() + 0.6
-			StateSync:FireClient(member, "Launch", Config.Vertical.PadVelocity)
-		elseif tileType == "Brittle" and not tile:GetAttribute("Protected") and not tile:GetAttribute("Crumbling") then
+		if tileType == "Brittle" and not tile:GetAttribute("Protected") and not tile:GetAttribute("Crumbling") then
 			-- The whole 3 s fuse is the warning: the tile shakes and flashes from the moment you step on it.
 			TileCrumble.Crumble(tile, Config.Gifts.BrittleDropDelay)
 		end
@@ -200,7 +196,7 @@ function PlayerHazardService.ApplyHit(state: PlotState, enemyId: string, away: V
 	local glass = CurseMath.OneHitKills(DataService.GetProfile(victim).Data.Curses.Active)
 	if r.Shields > 0 and not glass then
 		r.Shields -= 1
-		r.InvulnUntil = now + 1
+		r.InvulnUntil = now + Config.Contact.ShieldGrace
 		StateSync:FireClient(victim, "Shield", r.Shields)
 		return
 	end
@@ -282,6 +278,7 @@ function PlayerHazardService.SampleMeters(player: Player, dt: number)
 	end
 	r.LastPos = pos
 	local now = os.clock()
+	ContactMath.Record(r.Trail, now, root.Position.X, root.Position.Y, root.Position.Z)
 	Momentum.Tick(r.Meters, now)
 	if now - r.MetersSentAt >= 0.2 then
 		r.MetersSentAt = now

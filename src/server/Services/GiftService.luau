@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
+local ContactMath = require(Shared.ContactMath)
 local CurseMath = require(Shared.CurseMath)
 local GiftMath = require(Shared.GiftMath)
 local ItemMath = require(Shared.ItemMath)
@@ -121,6 +122,7 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	part.Name = "Gift" .. id
 	part:SetAttribute("GiftId", id)
 	part:SetAttribute("Golden", golden)
+	part:SetAttribute("Instant", instant == true) -- the client applies the same collectable rule (ContactMath)
 	part:SetAttribute("Variant", variant)
 	part.Parent = state.Model
 	if variant == "Prism" then
@@ -181,7 +183,10 @@ local function collect(player: Player, giftId)
 	if not gift or not gift.Part.Parent or not root then
 		return
 	end
-	local distance = (root.Position - gift.Part.Position).Magnitude
+	-- Lag: the client asks the moment it touches the gift, but the position the server holds may be a few frames behind
+	-- or ahead, so the touch is checked against the path the player took over the last Config.Contact.LagWindow.
+	local giftAt, at = gift.Part.Position, root.Position
+	local distance = ContactMath.PathDistance(rt(player).Trail, { 0, at.X, at.Y, at.Z }, giftAt.X, giftAt.Y, giftAt.Z)
 	local data = DataService.GetProfile(player).Data
 	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
 	local _, _, surface = tileUnder(state, root.Position)
@@ -207,7 +212,7 @@ local function collect(player: Player, giftId)
 	end
 
 	-- Golden gifts held at risk only count while collapsing; leave stray ones on the ground otherwise.
-	if gift.Golden and not gift.Instant and state.Round.Phase ~= "Collapsing" then
+	if not ContactMath.GiftCollectable(gift.Golden, gift.Instant == true, state.Round.Phase) then
 		return
 	end
 
@@ -226,11 +231,15 @@ local function collect(player: Player, giftId)
 			r.PendingGold = BigNum.add(r.PendingGold, goldValue)
 		end
 		DailyService.Progress(player, "Golden", 1)
-		StateSync:FireClient(
-			player,
-			"Pickup",
-			{ Pos = giftPosition, Value = BigNum.toString(goldValue), Golden = true, Gold = true, AtRisk = not gift.Instant, Combo = 0 }
-		)
+		StateSync:FireClient(player, "Pickup", {
+			Id = giftId,
+			Pos = giftPosition,
+			Value = BigNum.toString(goldValue),
+			Golden = true,
+			Gold = true,
+			AtRisk = not gift.Instant,
+			Combo = 0,
+		})
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
 		local meters = rt(player).Meters
@@ -240,11 +249,14 @@ local function collect(player: Player, giftId)
 		local earned = EconomyService.GrantGifts(player, 1, gift.Mult * skill)
 		SurgeMath.Add(runtime.Surge, os.clock())
 		runtime.RoundGifts = BigNum.add(runtime.RoundGifts, earned)
-		StateSync:FireClient(
-			player,
-			"Pickup",
-			{ Pos = giftPosition, Value = BigNum.toString(earned), Golden = false, Variant = gift.Variant, Combo = meters.Combo }
-		)
+		StateSync:FireClient(player, "Pickup", {
+			Id = giftId,
+			Pos = giftPosition,
+			Value = BigNum.toString(earned),
+			Golden = false,
+			Variant = gift.Variant,
+			Combo = meters.Combo,
+		})
 		if gift.Variant == "Void" then
 			-- Void gift: raises gift gain to ^1.01 for 30 s.
 			EconomyService.AddTimedPow(player, "VoidGift", Config.GiftVariants.Void.Pow, Config.GiftVariants.Void.PowSeconds)
