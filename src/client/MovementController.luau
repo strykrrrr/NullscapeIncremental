@@ -274,11 +274,18 @@ local function bind(character: Model)
 		local jump = pendingJump and not dead
 		pendingJump = false
 		CharacterController.Step(state, vx, vz, dt, p, jump, groundFn)
-		-- Bounce and lift pads launch on the frame you land on one. Launching only moves your own body, so there is no
-		-- round trip to the server (it never sent anything but the speed).
+		-- Bounce and lift pads launch on the frame any part of your feet is on one (a footprint the body's width swept down,
+		-- not one ray from the centre, which fired only once the middle of the body was over the pad, ~4 frames late).
+		-- Launching only moves your own body, so there is no round trip to the server.
 		if state.Grounded and now >= padReadyAt and not dead then
 			groundParams.FilterDescendantsInstances = { character }
-			local under = Workspace:Raycast(Vector3.new(state.X, state.Y, state.Z), Vector3.new(0, -(p.Stand + 1), 0), groundParams)
+			local foot = Config.Contact.PadFootprint
+			local under = Workspace:Blockcast(
+				CFrame.new(state.X, state.Y, state.Z),
+				Vector3.new(foot, 0.5, foot),
+				Vector3.new(0, -(p.Stand + 1), 0),
+				groundParams
+			)
 			local launch = ContactMath.PadLaunch(if under then under.Instance:GetAttribute("TileType") else nil)
 			if launch then
 				padReadyAt = now + Config.Contact.PadCooldown

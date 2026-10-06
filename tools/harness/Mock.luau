@@ -533,7 +533,8 @@ StarterPlayerScripts.Parent = StarterPlayer
 local Workspace = makeService("Workspace")
 Workspace.Gravity = 196.2
 -- Only straight-down rays are supported (that is all the game casts): hits the highest tile top in range.
-function Workspace:Raycast(origin, direction, params)
+-- Straight-down casts only (all the game uses): a ray, or a box sweep whose footprint is halfX by halfZ either side.
+local function castDown(self, origin, direction, params, halfX, halfZ)
 	if direction.X ~= 0 or direction.Z ~= 0 or direction.Y >= 0 then
 		return nil
 	end
@@ -555,9 +556,11 @@ function Workspace:Raycast(origin, direction, params)
 			if part:GetAttribute("TileType") and not isIgnored(part) then
 				local disc = part.Shape == Enum.PartType.Cylinder
 				local dx, dz = origin.X - part.Position.X, origin.Z - part.Position.Z
+				-- With a footprint, a disc is hit when the box's nearest point is inside the circle.
+				local nx, nz = math.max(0, math.abs(dx) - halfX), math.max(0, math.abs(dz) - halfZ)
 				local inside = if disc
-					then dx * dx + dz * dz <= (part.Size.Y / 2) ^ 2
-					else math.abs(dx) <= part.Size.X / 2 and math.abs(dz) <= part.Size.Z / 2
+					then nx * nx + nz * nz <= (part.Size.Y / 2) ^ 2
+					else math.abs(dx) <= part.Size.X / 2 + halfX and math.abs(dz) <= part.Size.Z / 2 + halfZ
 				if inside then
 					local top = part.Position.Y + (if disc then part.Size.X else part.Size.Y) / 2
 					if top <= origin.Y + 1e-6 and top >= origin.Y + direction.Y - 1e-6 and top > bestTop then
@@ -571,6 +574,15 @@ function Workspace:Raycast(origin, direction, params)
 		return nil
 	end
 	return { Instance = best, Position = Vector3.new(origin.X, bestTop, origin.Z) }
+end
+
+function Workspace:Raycast(origin, direction, params)
+	return castDown(self, origin, direction, params, 0, 0)
+end
+
+-- Rotation of the box is not modelled (the game sweeps axis-aligned footprints).
+function Workspace:Blockcast(cframe, size, direction, params)
+	return castDown(self, cframe.Position, direction, params, size.X / 2, size.Z / 2)
 end
 Workspace.CurrentCamera = { CFrame = CFrame.new(0, 0, 0), FieldOfView = 70 }
 

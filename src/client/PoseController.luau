@@ -1,11 +1,12 @@
 -- PoseController: animates the R15 rig procedurally (see PoseMath). Roblox's own animations are disabled because we move the
 -- body ourselves, so without this the character would glide around in a stiff standing pose. Reads how the body is moving
--- from MovementController and drives the Motor6D joints.
+-- from MovementController and drives the joints: Motor6Ds on classic rigs, AnimationConstraints on rigs with Roblox's newer
+-- avatar joints (same names, same Transform). Before both were accepted, the newer rigs found no joints and stood stiff.
 --
 -- Stepped style: within a pose STATE the target is re-evaluated 12 times a second (Config.Pose.StepsPerSecond), so the body
 -- snaps from key pose to key pose. A state change (idle to run, run to slide...) is acted on in the same frame, with a short
 -- blend (Config.Pose.BlendSeconds) so it does not pop: starting to run or slide never waits for the next step.
--- The pose is written in PreSimulation: after the Animator, before physics places the limbs from Motor6D.Transform.
+-- The pose is written in PreSimulation: after the Animator, before physics places the limbs from each joint's Transform.
 -- Joints are looked up again whenever one goes missing (Roblox swaps in the avatar's own body parts, with new joints, after
 -- the character spawns). R6 rigs have none of these joints and are left alone: the slide still crouches the whole body.
 
@@ -24,14 +25,21 @@ local PoseController = {}
 local player = Players.LocalPlayer
 local TURN_SMOOTHING = 10 -- per second: how quickly the turn lean follows the heading change
 
-local function collectJoints(character: Model): { [string]: Motor6D }
-	local found: { [string]: Motor6D } = {}
+-- A joint the pose can drive: both kinds place the child part from their Transform.
+type Joint = Motor6D | AnimationConstraint
+
+local function isJoint(d: Instance): boolean
+	return d:IsA("Motor6D") or d:IsA("AnimationConstraint")
+end
+
+local function collectJoints(character: Model): { [string]: Joint }
+	local found: { [string]: Joint } = {}
 	local wanted = {}
 	for _, name in PoseMath.Joints do
 		wanted[name] = true
 	end
 	for _, d in character:GetDescendants() do
-		if d:IsA("Motor6D") and wanted[d.Name] then
+		if isJoint(d) and wanted[d.Name] then
 			found[d.Name] = d
 		end
 	end
@@ -39,7 +47,7 @@ local function collectJoints(character: Model): { [string]: Motor6D }
 end
 
 -- True when every joint the pose drives is found and still in the character.
-local function jointsIntact(joints: { [string]: Motor6D }, character: Model): boolean
+local function jointsIntact(joints: { [string]: Joint }, character: Model): boolean
 	for _, name in PoseMath.Joints do
 		local motor = joints[name]
 		if not motor or not motor:IsDescendantOf(character) then

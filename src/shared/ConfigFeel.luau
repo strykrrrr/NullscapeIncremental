@@ -121,6 +121,7 @@ Feel.Contact = {
 	EnemyHeight = 6, -- an enemy only hits you this close in height
 	EnemyLagSlack = 3, -- extra studs the server allows on a reported enemy touch (the enemy moved since you saw it)
 	PadCooldown = 0.3, -- seconds before a pad can launch you again
+	PadFootprint = 2, -- studs: a pad fires as soon as any of this square under you is on it (the body's width), not just its centre
 }
 
 return Feel
