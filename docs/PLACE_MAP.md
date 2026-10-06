@@ -22,7 +22,7 @@ losing the place file loses very little (see "Studio-only assets" at the end).
 
 | Instance | Class | Source |
 | --- | --- | --- |
-| `Shared` | Folder, 34 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
+| `Shared` | Folder, 35 ModuleScripts | **[Rojo]** `src/shared` (see `docs/ARCHITECTURE.md`) |
 | `Remotes` | Folder, 27 RemoteEvents (`StateSync`, `CollectGift`, `ChooseOffer`, `PurchaseUpgrade`, ... `DebugCommand`) | **[Rojo]** `src/remotes` |
 
 ## ServerScriptService / ServerStorage

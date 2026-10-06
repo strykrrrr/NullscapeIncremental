@@ -14,11 +14,13 @@
 --   * pieces of different islands are at least Config.TileGen.Clearance apart (ParallelClearance when side by side),
 --     except a link's two pieces, launchers on their tile, bridges at their ends and the tiers of one spire
 -- Heights are relative to the plot origin; X and Z are offsets from the hub.
--- Shapes live in TilePieces; geometry and reachability queries on a finished plot live in TileGeometry.
+-- Shapes live in TilePieces, placement rules in TilePlacement; geometry and reachability queries on a finished plot
+-- live in TileGeometry.
 
 local Config = require(script.Parent.Config)
 local TileGeometry = require(script.Parent.TileGeometry)
 local TilePieces = require(script.Parent.TilePieces)
+local TilePlacement = require(script.Parent.TilePlacement)
 
 local TileGen = {}
 
@@ -26,8 +28,9 @@ export type Piece = TileGeometry.Piece
 export type Plot = TileGeometry.Plot
 
 local bounds, gapBetween = TileGeometry.Bounds, TileGeometry.GapBetween
-
-local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+local shifted, isAnchor, crowds = TilePlacement.Shifted, TilePlacement.IsAnchor, TilePlacement.Crowds
+local outOfExtent, sectorOf = TilePlacement.OutOfExtent, TilePlacement.SectorOf
+type Spread = TilePlacement.Spread
 
 -- ===== Tile types =====
 
@@ -68,211 +71,6 @@ local function rollType(rng: Random, weights: { [string]: number }): string
 		end
 	end
 	return "Plain"
-end
-
--- ===== Placement rules =====
-
-local function shifted(pieces: { Piece }, dx: number, dz: number, dTop: number, island: number, tier: number): { Piece }
-	local out = {}
-	for _, p in pieces do
-		local copy = table.clone(p)
-		copy.X += dx
-		copy.Z += dz
-		copy.TopA += dTop
-		copy.TopB += dTop
-		copy.Island, copy.Group, copy.Tier = island, island, tier
-		table.insert(out, copy)
-	end
-	return out
-end
-
-local function isAnchor(p: Piece): boolean
-	return p.Style == "Flat" and (p.Kind == "Hub" or p.Kind == "Pad" or p.Kind == "Arm")
-end
-
--- The long axis ("X" / "Z") of a piece at least EndToEndRatio times longer than wide, or nil for squarish pieces.
-local function longAxis(p: Piece): string?
-	local long, short = math.max(p.SizeX, p.SizeZ), math.min(p.SizeX, p.SizeZ)
-	if long < Config.TileGen.EndToEndRatio * short then
-		return nil
-	end
-	return if p.SizeX > p.SizeZ then "X" else "Z"
-end
-
--- True when two long pieces lie end to end on one line (same long axis, apart along it, overlapping across it).
-local function endToEnd(a: Piece, b: Piece): boolean
-	local axis = longAxis(a)
-	if not axis or axis ~= longAxis(b) then
-		return false
-	end
-	local ax0, ax1, az0, az1 = bounds(a)
-	local bx0, bx1, bz0, bz1 = bounds(b)
-	local overlapX, overlapZ = math.min(ax1, bx1) - math.max(ax0, bx0), math.min(az1, bz1) - math.max(az0, bz0)
-	return if axis == "X" then overlapZ > 0 and overlapX <= 0 else overlapX > 0 and overlapZ <= 0
-end
-
--- True when `probe` sits too close to `other` (a piece of another island that it is not linked to): closer than
--- Clearance (HubClearance to the hub, so it stands alone), running side by side closer than ParallelClearance (two
--- parallel arms would read as one floor), or lying end to end with it closer than EndToEndClearance (one strip).
-local function crowds(probe: Piece, other: Piece): boolean
-	local cfg = Config.TileGen
-	local gap = gapBetween(probe, other)
-	if gap < (if other.Kind == "Hub" then cfg.HubClearance else cfg.Clearance) then
-		return true
-	end
-	if gap < cfg.EndToEndClearance and endToEnd(probe, other) then
-		return true
-	end
-	return gap < cfg.ParallelClearance and TileGeometry.SideOverlap(probe, other) >= cfg.ParallelOverlap
-end
-
-local function outOfExtent(p: Piece): boolean
-	local x0, x1, z0, z1 = bounds(p)
-	return math.max(math.abs(x0), math.abs(x1), math.abs(z0), math.abs(z1)) > Config.TileGen.MaxExtent
-end
-
--- How islands are spread so far: per direction around the hub (Crowd), the hub sides used by links (HubSides) and how
--- many island pads sit on each line through the hub (Lines.X: along X, near z = 0; Lines.Z: along Z, near x = 0).
-type Spread = { Crowd: { number }, HubSides: { [number]: boolean }, Lines: { X: number, Z: number } }
-
--- True when a pad centred at (x, z) would join a line through the hub that already holds AxisLineMax pads.
-local function lineFull(spread: Spread, x: number, z: number): boolean
-	local cfg = Config.TileGen
-	return (math.abs(z) < cfg.AxisBand and spread.Lines.X >= cfg.AxisLineMax)
-		or (math.abs(x) < cfg.AxisBand and spread.Lines.Z >= cfg.AxisLineMax)
-end
-
--- Which of Config.TileGen.Sectors directions around the hub a point lies in.
-local function sectorOf(x: number, z: number): number
-	local sectors = Config.TileGen.Sectors
-	return math.min(sectors, math.floor((math.atan2(z, x) + math.pi) / (2 * math.pi) * sectors) + 1)
-end
-
--- How an island joins the plot: its rise, the launcher it needs, whether a launcher sits at both ends (a far link across
--- a wide gap) and the gap range. Every gap is what the jump (or launch) covers for that rise at base movement, less
--- GapSafety and the half stud a launcher sits in from its tile's edge. nil when no jump can make the link.
-type LinkPlan = { Rise: number, Launcher: string?, BothEnds: boolean, GapMin: number, GapMax: number }
-
-local function planLink(rng: Random, depth: number, forced: number?, allowLift: boolean): LinkPlan?
-	local cfg = Config.TileGen
-	local bounce = depth >= cfg.Unlocks.Bounce
-	local sign = if rng:NextNumber() < 0.5 then 1 else -1
-	local rise = forced
-		or sign
-			* if bounce and rng:NextNumber() < cfg.LauncherChance
-				then rng:NextInteger(cfg.JumpRise + 2, cfg.BounceRise)
-				else rng:NextInteger(cfg.JumpRiseMin, cfg.JumpRise)
-	local size, launcher = math.abs(rise), nil
-	if size > cfg.JumpRise then
-		if size <= cfg.BounceRise and bounce then
-			launcher = "Bounce"
-		elseif size <= cfg.LiftRise and allowLift then
-			launcher = "Lift"
-		else
-			rise, size = math.sign(rise) * cfg.JumpRise, cfg.JumpRise
-		end
-	end
-	if not forced and not launcher and bounce and rng:NextNumber() < cfg.FarChance then
-		local far = TileGeometry.JumpReach(size, TileGeometry.LaunchSpeed("Bounce")) - cfg.GapSafety - 0.5
-		if far >= cfg.FarGapMin then
-			return { Rise = rise, Launcher = "Bounce", BothEnds = true, GapMin = cfg.FarGapMin, GapMax = far }
-		end
-	end
-	local reach = TileGeometry.JumpReach(size, TileGeometry.LaunchSpeed(launcher))
-	local cap = math.min(cfg.GapMax, reach - cfg.GapSafety - (if launcher then 0.5 else 0))
-	if cap < cfg.GapMin then
-		return nil
-	end
-	return { Rise = rise, Launcher = launcher, BothEnds = false, GapMin = cfg.GapMin, GapMax = cap }
-end
-
--- Tries to put `shape` (local pieces) a link gap (from `plan`) away from one of `parents`, facing it, clear of everything
--- placed. A link never joins two long pieces end to end, uses a side of the hub at most once, and the new pad never
--- joins a full line through the hub (`spread`). Of the valid spots found, prefers ones far out and in directions with
--- few islands.
-local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, placed: { Piece }, plan: LinkPlan, spread: Spread)
-	local cfg = Config.TileGen
-	local best, bestScore, found = nil, -math.huge, 0
-	local shapeAnchors = {}
-	for _, p in shape do
-		if isAnchor(p) then
-			table.insert(shapeAnchors, p)
-		end
-	end
-	for _ = 1, cfg.PlaceTries do
-		local a = parents[rng:NextInteger(1, #parents)]
-		local b = shapeAnchors[rng:NextInteger(1, #shapeAnchors)]
-		local side = rng:NextInteger(1, 4)
-		local d = DIRS[side]
-		local gap = plan.GapMin + rng:NextNumber() * (plan.GapMax - plan.GapMin)
-		if a.Kind == "Hub" and spread.HubSides[side] then
-			continue
-		end
-		local ax0, ax1, az0, az1 = bounds(a)
-		local bx0, bx1, bz0, bz1 = bounds(b)
-		local dx, dz
-		if d[1] ~= 0 then
-			dx = if d[1] > 0 then (ax1 + gap) - bx0 else (ax0 - gap) - bx1
-			local lo, hi = (az0 + cfg.MinOverlap) - bz1, (az1 - cfg.MinOverlap) - bz0
-			if hi < lo then
-				continue
-			end
-			dz = lo + rng:NextNumber() * (hi - lo)
-		else
-			dz = if d[2] > 0 then (az1 + gap) - bz0 else (az0 - gap) - bz1
-			local lo, hi = (ax0 + cfg.MinOverlap) - bx1, (ax1 - cfg.MinOverlap) - bx0
-			if hi < lo then
-				continue
-			end
-			dx = lo + rng:NextNumber() * (hi - lo)
-		end
-		local linked = table.clone(b)
-		linked.X += dx
-		linked.Z += dz
-		if TileGeometry.SideOverlap(a, linked) > cfg.LinkMaxOverlap then
-			continue -- the two tiles would lie side by side: not a jump
-		end
-		local axis = if d[1] ~= 0 then "X" else "Z"
-		if longAxis(a) == axis and longAxis(linked) == axis then
-			continue -- two long pieces end to end along the jump read as one strip
-		end
-		if lineFull(spread, dx, dz) then
-			continue -- a spine of islands through the hub
-		end
-		local clear = true
-		for _, mine in shape do
-			local probe = table.clone(mine)
-			probe.X += dx
-			probe.Z += dz
-			if outOfExtent(probe) then
-				clear = false
-				break
-			end
-			for _, other in placed do
-				if not (mine == b and other == a) and crowds(probe, other) then
-					clear = false
-					break
-				end
-			end
-			if not clear then
-				break
-			end
-		end
-		if clear then
-			found += 1
-			local score = math.sqrt(dx * dx + dz * dz)
-				+ rng:NextNumber() * cfg.SpreadJitter
-				- cfg.SectorPenalty * spread.Crowd[sectorOf(dx, dz)]
-			if score > bestScore then
-				bestScore = score
-				best = { Dx = dx, Dz = dz, A = a, B = b, BIndex = table.find(shape, b) :: number, Side = side }
-			end
-			if found >= cfg.Candidates then
-				break
-			end
-		end
-	end
-	return best
 end
 
 -- ===== Generation =====
@@ -414,11 +212,11 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 				end
 			end
 		end
-		local plan = planLink(rng, depth, forced, allowLift)
+		local plan = TilePlacement.PlanLink(rng, depth, forced, allowLift)
 		if #parents == 0 or not plan then
 			return false -- nothing on the tier below to link to, or a rise no jump can make
 		end
-		local spot = findSpot(rng, shape, parents, pieces, plan, spread)
+		local spot = TilePlacement.FindSpot(rng, shape, parents, pieces, plan, spread)
 		if not spot then
 			return false
 		end

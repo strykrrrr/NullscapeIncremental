@@ -58,6 +58,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `PrestigeMath`, `OfflineMath`, `ClassMath`, `CurseMath`, `TrialMath`, `PartyMath`, `EventMath`, `BadgeLogic`, `AltarLogic`, `OfferLogic`, `GiftMath`, `WardenLogic`, `EnemyLogic`, `DeathLogic` | Rules for one system each. **pure** | their Service, sometimes a controller |
 | `RoundLogic` | Round phase machine (Gathering, BeaconLit, Collapsing, Banked), collect checks, collapse order. **pure** | RoundService, GiftService, PlotService, PlotState |
 | `TileGen` | Deterministic plot layout: places the hub and islands (one planned link each: a plain hop, a bounce climb, or a far link with a bounce pad at each end; at most `HubLinks` on the hub; spacing, end-to-end, hub-line and height-band rules), bridges, spiral spires; drops anything the reachability proof rejects. **pure** | RoundService, ScreenshotRig |
+| `TilePlacement` | Where an island may go: spacing between islands (clearance, side by side, end to end, hub clearance), extent, lines and directions round the hub, link plans (rise, launcher, gap range) and the spot search. Never builds a plot or sets the generation order. **pure** | TileGen |
 | `TilePieces` | The pieces a plot is made of, as data: island shapes (plus, T, L, bend, long), launcher pads aimed at their target, bridges. Never decides placement. **pure** | TileGen |
 | `TileGeometry` | The `Piece` / `Plot` types and queries on a laid-out plot: rects, gaps and `SideOverlap`, `SurfaceY`, `PieceAt`, `JumpReach`, `LaunchSpeed`, the `Reachability` proof. **pure** | TileGen, TilePieces, PlotState |
 | `MovementMath`, `Momentum`, `SurgeMath`, `CharacterController` | Speed, skill meters, our own character physics. **pure** | MovementController, GiftService / PlayerHazardService (server mirrors Surge/Momentum for anti-cheat) |
@@ -155,7 +156,7 @@ module may only shrink. Modules over 400 lines:
 
 | Module | Lines | Problem | Proposed split |
 | --- | --- | --- | --- |
-| `shared/TileGen` | 499 | Split done: geometry and reachability in `TileGeometry`, shapes, launchers and bridges in `TilePieces`; what is left is placement. | Watch only. |
+| `shared/TileGen` | 390 | Split done: geometry and reachability in `TileGeometry`, shapes, launchers and bridges in `TilePieces`, placement rules in `TilePlacement`; what is left is generation order, spires and finalising. | Watch only. |
 | `shared/Config` | 598 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
 | `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
