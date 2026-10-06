@@ -214,4 +214,94 @@ VFX.Effects.CollapseStart = {
 	},
 }
 
+-- Tile crack (Action), when a tile's warning starts: grit jumps off the tile top and one ember spark. Area = the tile
+-- footprint (passed by the caller). With the drop, at most 10 particles per tile.
+VFX.Effects.TileCrack = {
+	Life = 0.6,
+	Max = 3,
+	Area = { 6, 0.5, 6 },
+	Layers = {
+		{
+			Name = "Grit",
+			Texture = "Shard",
+			Color = "StoneLight",
+			Count = 2,
+			Lifetime = { 0.35, 0.5 },
+			Speed = { 3, 6 },
+			Size = { 0.3, 0.45, 0.2 },
+			Spread = 30,
+			Drag = 3,
+			Rise = -20,
+			Rotation = { 0, 360 },
+			Area = true,
+		},
+		{
+			Name = "Ember",
+			Texture = "SoftDot",
+			Color = "EmberCore",
+			Count = 1,
+			Lifetime = { 0.25, 0.3 },
+			Speed = { 2, 4 },
+			Size = { 0.2, 0.35, 0 },
+			Spread = 30,
+			LightEmission = 1,
+			Area = true,
+			Secondary = true,
+		},
+	},
+}
+
+-- Tile drop (Action), when the tile stops being floor: stone shards burst up and fall, a dust puff, one ember spark;
+-- the tile itself then fades out as it falls (TileFadeSeconds).
+VFX.Effects.TileDrop = {
+	Life = 0.6,
+	Max = 7,
+	Area = { 6, 0.5, 6 },
+	Layers = {
+		{
+			Name = "Shards",
+			Texture = "Shard",
+			Color = "StoneLight",
+			Count = 5,
+			Lifetime = { 0.45, 0.6 },
+			Speed = { 8, 14 },
+			Size = { 0.5, 0.75, 0.3 },
+			Spread = 30,
+			Drag = 2,
+			Rise = -40,
+			Rotation = { 0, 360 },
+			RotSpeed = { -300, 300 },
+			Area = true,
+		},
+		{
+			Name = "Dust",
+			Texture = "Puff",
+			Color = "StoneBase",
+			Count = 1,
+			Lifetime = { 0.5, 0.5 },
+			Speed = { 0, 1 },
+			Size = { 2, 4, 5 },
+			Alpha = 0.5,
+			Hold = 0.1,
+			Spread = 0,
+			Secondary = true,
+		},
+		{
+			Name = "Ember",
+			Texture = "SoftDot",
+			Color = "EmberCore",
+			Count = 1,
+			Lifetime = { 0.3, 0.4 },
+			Speed = { 4, 7 },
+			Size = { 0.2, 0.4, 0 },
+			Spread = 30,
+			Drag = 2,
+			LightEmission = 1,
+			Area = true,
+			Secondary = true,
+		},
+	},
+}
+VFX.TileFadeSeconds = 1.2 -- a dropped tile fades out over this long as it falls (client-side only)
+
 return VFX

@@ -93,9 +93,18 @@ end
 -- ===== Tiles about to break: shake, flash red, and a "!" =====
 -- The server tags a tile Crumbling (with CrumbleSeconds) the moment its countdown starts. The warning grows over that time:
 -- the tile shakes harder and flashes faster, and a "!" appears above it, so you can always see what is going next.
+-- The warning starts with a crack effect; when the tile stops being floor it bursts into shards and fades out as it falls.
 
-type Warned =
-	{ Start: number, Seconds: number, Base: CFrame, Colors: { [BasePart]: Color3 }, Marker: BillboardGui?, MarkerLabel: TextLabel? }
+type Warned = {
+	Start: number,
+	Seconds: number,
+	Base: CFrame,
+	Colors: { [BasePart]: Color3 },
+	Marker: BillboardGui?,
+	MarkerLabel: TextLabel?,
+	DroppedAt: number?,
+	Parts: { BasePart }?,
+}
 local warnedTiles: { [Instance]: Warned } = {}
 
 local function makeMarker(part: Part): (BillboardGui, TextLabel)
@@ -129,6 +138,31 @@ local function tileColors(tile: BasePart): { [BasePart]: Color3 }
 	return colors
 end
 
+-- A tile's resting top face and footprint: where its crack and drop effects emit from.
+local function playTileEffect(name: string, info: Warned, tile: BasePart)
+	local size = tile.Size
+	VFXController.Play(name, info.Base * CFrame.new(0, size.Y / 2, 0), { Own = true, Size = Vector3.new(size.X, 0.5, size.Z) })
+end
+
+-- The tile has gone: shard burst once, then fade every part of it (pillar included) out while it falls.
+local function fadeDroppedTile(info: Warned, tile: BasePart, now: number)
+	if not info.DroppedAt then
+		info.DroppedAt = now
+		local parts = { tile }
+		for _, descendant in tile:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				table.insert(parts, descendant)
+			end
+		end
+		info.Parts = parts
+		playTileEffect("TileDrop", info, tile)
+	end
+	local fade = math.clamp((now - (info.DroppedAt or now)) / Config.VFX.TileFadeSeconds, 0, 1)
+	for _, part in info.Parts or {} do
+		part.LocalTransparencyModifier = fade
+	end
+end
+
 local function animateTileWarnings()
 	local plot = PlotLocator.Current()
 	if not plot then
@@ -147,12 +181,14 @@ local function animateTileWarnings()
 					Colors = tileColors(tile),
 				}
 				warnedTiles[tile] = info
+				playTileEffect("TileCrack", info, tile)
 			end
 			if tile:GetAttribute("Solid") == false then
 				-- It has gone: stop shaking, let physics take it. (The "!" disappears with the part.)
 				if info.Marker then
 					info.Marker.Enabled = false
 				end
+				fadeDroppedTile(info, tile, now)
 			else
 				local progress = math.clamp((now - info.Start) / info.Seconds, 0, 1)
 				local pulse = 0.5 + 0.5 * math.sin(now * (8 + 18 * progress))
