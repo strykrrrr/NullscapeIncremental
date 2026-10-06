@@ -1,6 +1,6 @@
 # Handoff
 
-**Updated:** 2026-10-05. Branch `main`. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
+**Updated:** 2026-10-06. See "Branches" for where each line of work stands. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
 
 ## Current state
 
@@ -12,6 +12,29 @@ Checks are green: `tools/check.sh --all` (StyLua, Selene, size ratchet, 172 unit
 The last Studio play-test (Rojo connected) showed the round flow, the new HUD, offers, the Hopper sprite and the collapse
 working, with a clean console (the only message is the expected "DataStore unavailable" in Studio). After the module split
 a play-test confirmed the plot builds, gifts spawn and every menu tab renders, with the same clean console.
+
+## Branches
+
+Status on 2026-10-06. All branches are pushed to the private GitHub repo `strykrrrr/NullscapeIncremental` (remote `origin`).
+
+| Branch | Where | Status |
+| --- | --- | --- |
+| `main` | not checked out | Module split merged (`744d6b2`); gate green. The base of both open branches. |
+| `tile-layout-polish` | main folder | Not merged. Four layout rounds: `ScreenshotRig` (Studio-only captures with viewport check), `TilePieces` (island shapes, launchers, bridges), `TilePlacement` (placement rules), one planned link per island, bounce pads from Depth 1 with far links, `BounceVelocity` 90 (play-tested by the user: keep 90), a bigger raised hub with ring placement round it, spiral spires with a capped core. Gate green (183 tests). Reviews and captures: `docs/reviews/tile-layout-2026-10-05/`. |
+| `vfx-pass` | worktree `../NullscapeIncremental-vfx` | Not merged, not play-tested. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets) and five effects: gift and golden pickup, collapse start, tile crack and drop, bank. Textures are engine stand-ins (see `docs/VFX.md`). |
+| `claude/kind-feynman-aegbqs`, `phase3-tiles`, `phase4-models`, `tooling` | - | Old phase branches, all merged into `main`; kept for history. |
+
+**Open layout work (`tile-layout-polish`).** A round 5 was planned and approved but not started: opposite hub sides first on
+small plots, `Clearance` 14, spire frequency back to about half, no individual pillars under upper spire tiers, and the end-to-end
+rule extended to pads lining up with arms. Known layout issues from the round 4 review: the seed 7 Depth 25 plot is too dense
+(gaps narrower than an arm, the spire and two islands read as one block at 45 degrees); seed 1's hub has an empty south side
+(4 islands run out before every quarter is filled); the spire's top-tier pillar reads as a second shaft beside the core; a few
+near-contacts between island corners. After round 5 the plan is to merge to `main` even if some remain, and list them here.
+The delay felt on bounce pads is latency, for a separate responsiveness session: do not change pad detection in layout work.
+
+**Merging.** Both open branches start from `main` and both edit `docs/HANDOFF.md`, `docs/ARCHITECTURE.md`,
+`docs/PLACE_MAP.md`, `src/shared/ConfigWorld.luau` and skill lessons, so expect conflicts in those files. Merge one branch, then
+merge `main` into the other, resolve, and run `tools/check.sh --all` before merging it.
 
 ## What is done
 
