@@ -1322,6 +1322,7 @@ end
 table.sort(vfx)
 print("  vfx:             " .. Mock.Emitted .. " particles emitted; PlayVFX " .. (if #vfx > 0 then table.concat(vfx, ", ") else "none"))
 assert(events.Pickups == 0 or Mock.Emitted > 0, "gifts were collected but no effect particle was emitted")
+assert(seen.Collapses == 0 or (vfxSent.CollapseStart or 0) > 0, "a collapse ran but its effect was never sent")
 print("  warnings: " .. #Mock.Sched.warnings)
 for _, w in Mock.Sched.warnings do
 	print("    " .. w)

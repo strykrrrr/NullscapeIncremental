@@ -101,6 +101,16 @@ local function cameraDistance(position: Vector3): number
 	return if camera then (camera.CFrame.Position - position).Magnitude else 0
 end
 
+-- The box Area layers emit across: the caller's (a tile's footprint), else the effect's own, else a point.
+local function holderSize(effect, params: Params?): Vector3
+	if params and params.Size then
+		return params.Size
+	elseif effect.Area then
+		return Vector3.new(effect.Area[1], effect.Area[2], effect.Area[3])
+	end
+	return Vector3.one * cfg.HolderSize
+end
+
 function VFXController.Play(name: string, cframe: CFrame, params: Params?)
 	local effect = cfg.Effects[name]
 	if not started or not effect then
@@ -116,7 +126,7 @@ function VFXController.Play(name: string, cframe: CFrame, params: Params?)
 	if not holder then
 		return
 	end
-	holder.Size = (params and params.Size) or effect.Area or Vector3.one * cfg.HolderSize
+	holder.Size = holderSize(effect, params)
 	holder.CFrame = cframe
 	for _, layer in effect.Layers do
 		if VFXMath.LayerOn(layer, reduce) then

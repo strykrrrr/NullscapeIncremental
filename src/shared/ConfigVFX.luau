@@ -146,4 +146,72 @@ VFX.Effects.GoldenPickup = {
 	},
 }
 
+-- Collapse start (Event), at the spawn hub: white core and ember rings pulse, sparks shoot up, embers lift off the ground
+-- all around the hub and rise. Area = the box the embers start in, centred on the hub top.
+VFX.Effects.CollapseStart = {
+	Life = 1.6,
+	Max = 60,
+	Area = { 70, 1, 70 }, -- studs (X, Y, Z)
+	Light = { Color = "EmberCore", Brightness = 6, Range = 40, Seconds = 1 },
+	Camera = { FovPunch = 2 },
+	Layers = {
+		{
+			Name = "Core",
+			Texture = "SoftDot",
+			Color = "Text",
+			Count = 1,
+			Lifetime = { 0.25, 0.25 },
+			Speed = { 0, 0 },
+			Size = { 2, 8, 0 },
+			Spread = 0,
+			LightEmission = 1,
+		},
+		{
+			Name = "Rings",
+			Texture = "Ring",
+			Color = "EmberCore",
+			Count = 2,
+			Lifetime = { 0.5, 0.6 },
+			Speed = { 0, 0 },
+			Size = { 4, 22, 26 },
+			Alpha = 0.1,
+			Hold = 0.15,
+			Spread = 0,
+			LightEmission = 1,
+			Secondary = true,
+		},
+		{
+			Name = "Sparks",
+			Texture = "HardSpark",
+			Color = "EmberCore",
+			Count = 12,
+			Lifetime = { 0.4, 0.6 },
+			Speed = { 25, 35 },
+			Size = { 0.6, 1, 0.2 },
+			Spread = 20,
+			Drag = 6,
+			Rise = -10,
+			LightEmission = 1,
+			Orientation = "VelocityParallel",
+			Delay = 0.05,
+		},
+		{
+			Name = "Embers",
+			Texture = "SoftDot",
+			Color = "EmberCore",
+			Count = 40,
+			Lifetime = { 1, 1.4 },
+			Speed = { 2, 5 },
+			Size = { 0.3, 0.6, 0 },
+			Hold = 0.4,
+			Spread = 20,
+			Drag = 1,
+			Rise = 6,
+			LightEmission = 1,
+			Area = true,
+			Delay = 0.15,
+		},
+	},
+}
+
 return VFX

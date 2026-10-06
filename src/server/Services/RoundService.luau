@@ -40,6 +40,7 @@ local PlotBuilder = require(script.Parent.PlotBuilder)
 local PartUtil = require(script.Parent.PartUtil)
 local PropBuilder = require(script.Parent.PropBuilder)
 local TrialService = require(script.Parent.TrialService)
+local VFXService = require(script.Parent.VFXService)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 
@@ -237,6 +238,9 @@ local function startCollapse(state: PlotState)
 	end
 	local generation = state.GenerationId
 	raiseBeacon(state)
+	if state.Beacon then
+		VFXService.Play("CollapseStart", state.Beacon:GetAttribute("HubTop") :: Vector3, state.Members)
+	end
 	-- Team collapses are the best Gold: +50% golden gifts per extra member.
 	state.Round.GoldenSpawned = math.ceil(state.Round.GoldenSpawned * PartyMath.GoldenMult(memberCount(state)))
 	syncRound(state)
