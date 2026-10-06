@@ -7,16 +7,18 @@
 -- { Color, Brightness, Range, Seconds } and Camera { FovPunch } (the local player's own big moments only), and Layers.
 -- A layer: Texture (library key), Color (palette key), Count, Lifetime / Speed {min, max}, Size {start, peak, end}
 -- (peak at a quarter of the life), Alpha (starting transparency, held for Hold of the life, then fades out), Spread
--- (degrees around up), Drag, Rise (vertical acceleration), LightEmission, optional Orientation "VelocityParallel",
--- Rotation / RotSpeed {min, max}, Delay (seconds after Play), Area (emit across the effect's Area box instead of a
--- point) and Secondary (skipped with Reduce Effects).
+-- (degrees around up), Drag, Rise (vertical acceleration), LightEmission, optional Orientation ("VelocityParallel", or
+-- "VelocityPerpendicular" for a flat ring when moving up), Squash (-3 to 3; negative stretches a VelocityParallel
+-- particle along its flight), Brightness (above 1 for bloom), Rotation / RotSpeed {min, max}, Delay (seconds after
+-- Play), Area (emit across the effect's Area box instead of a point) and Secondary (skipped with Reduce Effects).
 
 local VFX = {}
 
 -- The shared texture library. Engine built-ins stand in until our own set is uploaded; swap the ids here only.
+-- Checked in Studio: explosion01_core is an orange fire texture and fire_sparks is nearly invisible, so neither is used;
+-- sparks are SoftDot particles stretched with Squash.
 VFX.Textures = {
-	SoftDot = "rbxasset://textures/particles/explosion01_core_main.dds",
-	HardSpark = "rbxasset://textures/particles/fire_sparks_main.dds",
+	SoftDot = "rbxasset://textures/particles/explosion01_implosion_main.dds",
 	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
 	Star = "rbxasset://textures/particles/sparkles_main.dds",
 	Puff = "rbxasset://textures/particles/smoke_main.dds",
@@ -182,7 +184,8 @@ VFX.Effects.CollapseStart = {
 		},
 		{
 			Name = "Sparks",
-			Texture = "HardSpark",
+			Texture = "SoftDot",
+			Squash = -2,
 			Color = "EmberCore",
 			Count = 12,
 			Lifetime = { 0.4, 0.6 },
@@ -304,13 +307,13 @@ VFX.Effects.TileDrop = {
 }
 VFX.TileFadeSeconds = 1.2 -- a dropped tile fades out over this long as it falls (client-side only)
 
--- Bank at the beacon (Event), at the lantern: white flare and amber light, glow, fourteen streaks shoot straight up as a
--- beam, an amber ring, and sixteen sparks fountain up and fall; 3 degree FOV punch for plot members. The Gold counting
--- into the HUD is the existing currency / round summary UI.
+-- Bank at the beacon (Event), at the lantern, on top of the beacon's gold beam: white flare, gold glow and a big gold
+-- light; a flat gold halo expands round the lantern; fourteen stretched gold streaks shoot up the beam; twelve gold stars
+-- fountain out and fall. 3 degree FOV punch for plot members. The Gold counting into the HUD is the existing UI.
 VFX.Effects.Bank = {
 	Life = 1.3,
 	Max = 40,
-	Light = { Color = "Amber", Brightness = 8, Range = 40, Seconds = 1 },
+	Light = { Color = "Gold", Brightness = 10, Range = 30, Seconds = 0.3 }, -- short, so the stone stays neutral
 	Camera = { FovPunch = 3 },
 	Layers = {
 		{
@@ -318,68 +321,71 @@ VFX.Effects.Bank = {
 			Texture = "SoftDot",
 			Color = "Text",
 			Count = 1,
-			Lifetime = { 0.3, 0.3 },
+			Lifetime = { 0.35, 0.35 },
 			Speed = { 0, 0 },
-			Size = { 2, 7, 0 },
+			Size = { 3, 14, 0 },
 			Spread = 0,
 			LightEmission = 1,
 		},
 		{
 			Name = "Glow",
 			Texture = "SoftDot",
-			Color = "Amber",
+			Color = "Gold",
 			Count = 2,
-			Lifetime = { 0.5, 0.5 },
+			Lifetime = { 0.6, 0.6 },
 			Speed = { 0, 0 },
-			Size = { 4, 8, 0 },
-			Alpha = 0.4,
+			Size = { 8, 18, 0 },
+			Alpha = 0.3,
 			Spread = 0,
-			LightEmission = 0.8,
+			LightEmission = 1,
 			Secondary = true,
 		},
 		{
-			Name = "Beam",
-			Texture = "HardSpark",
-			Color = "Amber",
+			Name = "Halo",
+			Texture = "Ring",
+			Color = "Gold",
+			Count = 1,
+			Lifetime = { 0.6, 0.6 },
+			Speed = { 0.01, 0.01 },
+			Size = { 4, 30, 36 },
+			Hold = 0.15,
+			Spread = 0,
+			LightEmission = 1,
+			Orientation = "VelocityPerpendicular", -- moving straight up, so the ring lies flat round the lantern
+			Delay = 0.05,
+			Secondary = true,
+		},
+		{
+			Name = "Streaks",
+			Texture = "SoftDot",
+			Color = "Gold",
 			Count = 14,
-			Lifetime = { 0.45, 0.6 },
-			Speed = { 70, 90 },
-			Size = { 0.6, 0.9, 0.3 },
-			Spread = 4,
-			Drag = 3,
+			Lifetime = { 0.5, 0.7 },
+			Speed = { 40, 60 },
+			Size = { 1.2, 1.8, 0.4 },
+			Squash = -2.5, -- stretched along their flight: streaks, not dots
+			Spread = 12, -- fanned just wide enough to clear the beam's core
+			Drag = 4,
 			LightEmission = 1,
 			Orientation = "VelocityParallel",
 			Delay = 0.08,
 		},
 		{
-			Name = "Ring",
-			Texture = "Ring",
-			Color = "Amber",
-			Count = 1,
-			Lifetime = { 0.5, 0.5 },
-			Speed = { 0, 0 },
-			Size = { 3, 16, 18 },
-			Alpha = 0.1,
-			Hold = 0.1,
-			Spread = 0,
-			LightEmission = 1,
-			Delay = 0.1,
-			Secondary = true,
-		},
-		{
-			Name = "Sparks",
-			Texture = "HardSpark",
-			Color = "Amber",
-			Count = 16,
-			Lifetime = { 0.5, 0.8 },
-			Speed = { 14, 24 },
-			Size = { 0.35, 0.6, 0.1 },
+			Name = "Stars",
+			Texture = "Star",
+			Color = "Gold",
+			Count = 12,
+			Lifetime = { 0.8, 1.1 }, -- the burst's tail after the flare
+			Speed = { 20, 32 },
+			Size = { 0.8, 1.6, 0 },
+			Brightness = 2,
 			Spread = 30,
-			Drag = 4,
-			Rise = -30,
+			Drag = 3,
+			Rise = -40,
 			LightEmission = 1,
-			Orientation = "VelocityParallel",
-			Delay = 0.2,
+			Rotation = { 0, 360 },
+			RotSpeed = { -200, 200 },
+			Delay = 0.15,
 		},
 	},
 }

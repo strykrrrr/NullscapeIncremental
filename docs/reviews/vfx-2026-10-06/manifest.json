@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-06",
+  "branch": "vfx-pass",
+  "viewport": [1003, 1152],
+  "scene": "ScreenshotRig seed 7, width 5, depth 12; beacon raised (raiseBeacon end state); hub top (0, 54, 0), lantern (0, 70.1, 0)",
+  "cameras": {
+    "beacon_35": { "position": [30, 62, -18], "lookAt": [0, 66, 0] },
+    "bank": { "position": [38, 64, -24], "lookAt": [0, 76, 0] }
+  },
+  "shots": {
+    "before_beacon_35.jpg": "old Neon column, no effect",
+    "before_bank_035.jpg": "old column + old bank burst frozen at 0.35 s",
+    "after_beacon_35.jpg": "new Beam column (core + glow + sparkle; the haze layer in this shot was removed afterwards), no effect",
+    "after_bank_015.jpg": "new beam + new bank burst frozen at 0.15 s",
+    "after_bank_035.jpg": "frozen at 0.35 s",
+    "after_bank_090.jpg": "frozen at 0.90 s"
+  }
+}

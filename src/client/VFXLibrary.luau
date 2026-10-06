@@ -51,12 +51,16 @@ local function emitter(layer): ParticleEmitter
 	e.Drag = layer.Drag or 0
 	e.Acceleration = Vector3.new(0, layer.Rise or 0, 0)
 	e.LightEmission = layer.LightEmission or 0
+	e.Brightness = layer.Brightness or 1
 	e.LightInfluence = 0
 	e.Rotation = range(layer.Rotation or { 0, 0 })
 	e.RotSpeed = range(layer.RotSpeed or { 0, 0 })
 	e.EmissionDirection = Enum.NormalId.Top
-	if layer.Orientation == "VelocityParallel" then
-		e.Orientation = Enum.ParticleOrientation.VelocityParallel
+	if layer.Orientation then
+		e.Orientation = Enum.ParticleOrientation[layer.Orientation]
+	end
+	if layer.Squash then
+		e.Squash = NumberSequence.new(layer.Squash)
 	end
 	if layer.Area then
 		e.Shape = Enum.ParticleEmitterShape.Box
