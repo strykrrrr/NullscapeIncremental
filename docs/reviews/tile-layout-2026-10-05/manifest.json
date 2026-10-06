@@ -33,6 +33,16 @@
         1152
       ],
       "captures": "1786x1080"
+    },
+    "round3": {
+      "commit": "round 3 (BounceVelocity 90, hub lines, end-to-end for all pairs, bigger/higher hub, spire_view)",
+      "viewport": [
+        1905,
+        1152
+      ],
+      "viewport_check": "Setup and CheckViewport against the round-2 viewport: no warning",
+      "captures": "1786x1080",
+      "extra": "round3_s2_spire.jpg: seed 2, width 6, Depth 25 (seed 7 had no spire this round), spire_view preset"
     }
   },
   "fairness": "Studio's camera FieldOfView is vertical, and every capture is 1080 px tall, so a wider window only adds picture at the sides. Comparison images centre-crop the wider captures to the before frame (940x1080).",
@@ -106,6 +116,34 @@
       1080
     ],
     "round2_s7_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s1_34.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s1_player.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s1_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s2_spire.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s7_34.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s7_player.jpg": [
+      1786,
+      1080
+    ],
+    "round3_s7_topdown.jpg": [
       1786,
       1080
     ]
