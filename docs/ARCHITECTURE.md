@@ -51,7 +51,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 
 | Module | Owns | Called by |
 | --- | --- | --- |
-| `Config`, `ConfigWorld` | Every tuning number and table (balance, movement, items, curses, classes...). `ConfigWorld` holds the world side (TileGen dimensions, Vertical, Props, Environment, Beacon, EnemyArt/Sprites, UnlockMessages) and is merged into `Config`, so callers still write `Config.X`. No logic. | almost everything |
+| `Config`, `ConfigWorld`, `ConfigFeel` | Every tuning number and table (balance, items, curses, classes...). `ConfigWorld` holds the world side (TileGen dimensions, Vertical, Props, Environment, Beacon, EnemyArt/Sprites, UnlockMessages), `ConfigFeel` the character feel (Movement, Surge, Slide, Pose, Death, Stances); both are merged into `Config`, so callers still write `Config.X`. No logic. | almost everything |
 | `VisualStyle` | The only place colours, materials and lighting values are written (**never type a hex elsewhere**). | builders, controllers |
 | `BigNum`, `Formatter` | Numbers of any size (mantissa;exponent strings) and their short text. **pure** | economy, UI |
 | `Multipliers`, `EconomyMath`, `UpgradeMath`, `ItemMath` | Gift pipeline `(base * prod(mult)) ^ prod(pow)`, costs and bulk-buy, item effects. **pure** | EconomyService, UIs |
@@ -157,7 +157,7 @@ module may only shrink. Modules over 400 lines:
 | Module | Lines | Problem | Proposed split |
 | --- | --- | --- | --- |
 | `shared/TileGen` | 390 | Split done: geometry and reachability in `TileGeometry`, shapes, launchers and bridges in `TilePieces`, placement rules in `TilePlacement`; what is left is generation order, spires and finalising. | Watch only. |
-| `shared/Config` | 598 | One table file for every system. | `Config` facade requiring `Config/Balance`, `Config/Movement`, `Config/Tiles`, `Config/Economy`, `Config/Content` (items, curses, enemies, classes). Keep `Config.X` access unchanged. |
+| `shared/Config` | 496 | Feel tables moved to `ConfigFeel` (fingerprint of the merged table unchanged). | Next split if it grows: `ConfigContent` (items, curses, enemies, classes), merged the same way. |
 | `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
 ## Known structure issues (for the next structure audit)
