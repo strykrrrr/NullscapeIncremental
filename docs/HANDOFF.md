@@ -1,6 +1,7 @@
 # Handoff
 
-**Updated:** 2026-10-05. Branch `main`. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
+**Updated:** 2026-10-06. Branch `claude/cool-cray-uj7j9j` (built on `tile-layout-polish`, **not merged to `main` yet**). Read
+`CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
 
 ## Current state
 
@@ -8,10 +9,13 @@ A playable Roblox incremental game (fan game inspired by Nullscape). One solo pl
 the plot collapses, touch the beacon to bank, Depth goes up, repeat. Layers on top: Ignite / Ascend / Rupture prestige,
 classes, items, curses and enemy offers, trials, party plots, offline earnings. Server-authoritative; all numbers are `BigNum`.
 
-Checks are green: `tools/check.sh --all` (StyLua, Selene, size ratchet, 172 unit tests, 300 s integration run, 0 script errors).
+Checks are green: `tools/check.sh --all` (StyLua, Selene, size ratchet, 190 unit tests, 300 s integration run, 0 script errors).
 The last Studio play-test (Rojo connected) showed the round flow, the new HUD, offers, the Hopper sprite and the collapse
 working, with a clean console (the only message is the expected "DataStore unavailable" in Studio). After the module split
 a play-test confirmed the plot builds, gifts spawn and every menu tab renders, with the same clean console.
+
+**The 2026-10-06 session ran in the cloud with no Studio:** tile layout round 5, touch responsiveness and the pose fix are
+verified by unit tests and the integration harness only. They need a Studio play-test (see "What is next", item 1).
 
 ## What is done
 
@@ -21,27 +25,36 @@ a play-test confirmed the plot builds, gifts spawn and every menu tab renders, w
 | 2. Environment | Void atmosphere, depth-band fog, debris, a dim `VoidFloor` plate far below, a light that follows the player and a teal rim on the character. |
 | 3. Tile generation | `TileGen` v2: hub + plus-shaped islands, arms, bounce and lift launchers, ramps, steps, rails, spires, Rupture tiers; reachability proof; property tests. |
 | 4. Models | Style-guide tiles (3 thick, chamfers, tapered pillars, hub emblem), 3-part gifts, beacon with collar and lantern, billboard sprite enemies with telegraph glow and a cue. |
-| 5. Animation | Procedural R15 poses at 12 fps with a 0.1 s state blend (walk, run, slide, air, dead, turn lean). |
+| 5. Animation | Procedural R15 poses (walk, run, slide, air, dead, turn lean): 12 fps steps within a state, a state change shows on its frame with a 0.06 s blend. Fixed 2026-10-06: the pose showed nothing when Roblox swapped in the avatar's body parts (new joints) after spawn; joints are now re-found and the pose is written in PreSimulation. |
 | 6. UI | `UIKit` look, HUD inside the safe area with named rows, next-goal card, affordable-upgrade highlights, offer cards, Builder Sans fonts. |
 | 7. Audit | Remotes and collection validated on the server; leaks and overlaps fixed (see commit history). |
 | 8. Module split | No behaviour change, one commit per split, full gate green after each. `TileGen` 704 -> 561 + `TileGeometry`; `MenuController` 677 -> 121-line shell + `MenuTabs/` (one module per tab, `MenuWidgets`); `PlotService` 1510 -> 252 (lifecycle, party guests, the plot tick) + `PlotState`, `AltarService`, `PlayerHazardService`, `WardenService`, `GiftService`, `RoundService`. Lower plot services call up only through handlers `RoundService.Start` registers. Nothing is over 600 lines; `tools/size-baseline.txt` is empty. |
+| 9. Tile layout (rounds 1-5) | Rounds 1-4 on `tile-layout-polish` (spacing and links, bounce pads from Depth 1, far links, a standalone raised hub, ring placement round the hub, no tucked islands, capped spire core; BounceVelocity 90 kept after the user's play-test). Round 5, the last layout round: small plots (width <= `OppositeFirstWidth` 5) link the hub both ways first, `Clearance` 14, spires on about half the plots (`SpireChance` 0.8 after placement losses), upper spire tiers hang off the core on brackets instead of their own pillars, and the end-to-end rule also stops a pad lining up with an arm. Seeds 1 and 7 pass every structural check (reachable, nothing dropped, all four quarters used). |
+| 10. Touch responsiveness | Gifts, pads and enemies act on the frame you touch them. `ContactMath` (shared, tested) holds the rules and a 0.4 s server-side position trail, so the server checks a touch against the path you took (lag never turns a real touch into a miss). Gifts hide and spark on touch and come back if the server refuses; pads launch from `MovementController` (the server no longer sends `Launch`); enemy touches are reported through the new `EnemyContact` remote (it can only hurt the reporter, and `EnemyService.Contact` re-checks both paths) with the stagger / knockback played at once and the server's echo swallowed. Knock-outs still wait for the server. Enemy hitboxes are 0.85x (`Config.Contact.EnemyHitboxScale`). |
+| 11. Config split | `ConfigFeel` (Movement, Surge, Slide, Pose, Death, Stances, Contact) split out of `Config` (598 -> 498 lines); the merged table's fingerprint was identical before and after. |
 
 Tooling: Luau CLI test runner with a Mock Roblox harness (`tools/run-tests.sh [--integration N]`), `tools/check.sh [--tests|--all|--fix]`,
 a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and `wiki/INDEX*.md` for reference lookups.
 
 ## What is next
 
-1. **Tile layout polish (branch `tile-layout-polish`, not merged).** Three rounds done (rig, spacing and links, bounce pads from
-   Depth 1, far links, a standalone hub, spiral spires, BounceVelocity 90); reviews and captures in `docs/reviews/tile-layout-2026-10-05/`.
-   Waiting on the user's own play-test of pad strength and jumps before merging. Whole-island rotation is deferred (approach agreed:
-   rotation in TileGeometry only, hub/spires/linked islands stay grid-aligned, tests that TileUnder finds every point on a rotated tile).
-   Hub top colour and gold surfaces are for the Models session.
-2. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
+1. **Studio play-test of this branch, then merge to `main`.** Check: gifts vanish the instant you touch them (and none come
+   back), pads launch on landing, enemy hits feel fair with the smaller hitboxes, the character now runs and slides (it was
+   stiff), round-5 layouts on seeds 1 and 7 (`ScreenshotRig` captures for `docs/reviews/`, round 5 has none yet), spire
+   brackets read as holding the tiers. Tune `Config.Contact` and `Config.Pose` from what you see. Note GitHub `main` is
+   behind the local `main` described in earlier handoffs: push local `main` first and merge this branch into it.
+2. **Animate other players.** `Motor6D.Transform` is not replicated, so other players (party plots) still look stiff. Plan:
+   the server mirrors the slide flag as a character attribute (it already receives `SlideState`), and `PoseController`
+   drives every character, reading speed and air state from the replicated root velocity.
+3. **Animation polish (after the play-test):** landing, pad-launch and hit reactions; more stride life if the glide reads
+   too stiff (`Config.Pose.LegSwayDeg`).
+4. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
    layout (fonts only).
-3. **Art and effects polish:** beacon orbiting shards, collapse and bank VFX per the style guide (rewards brightest, short pooled bursts),
-   final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder tones.
-4. **Watch list (400-600 lines):** `Config` 598, `TileGen` 561, `FeedbackController` 509, `EnemyService` 413,
-   `RoundService` 389. Split plans for `Config` and `FeedbackController` are in `docs/ARCHITECTURE.md`.
+5. **Art and effects polish (needs Studio):** beacon orbiting shards, collapse and bank VFX per the style guide (rewards brightest,
+   short pooled bursts), final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder tones.
+   Hub top colour and gold surfaces. Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
+6. **Watch list (400-600 lines):** `FeedbackController` 514, `Config` 498, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
+   `ClientState` 412. Split plans are in `docs/ARCHITECTURE.md`.
 
 ## Known issues
 
@@ -50,6 +63,12 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
 - The hub's teal ring rendered brighter than its colour values suggest in some screenshots (toned down, not re-verified).
 - `Place1.rbxl` is tracked although it is listed in `.gitignore`; Studio saves show up as a modified file. Do not rely on it for code.
 - Plot part count was measured only at Depth 1 (142 parts, budget 600); re-measure at high Depth and with many waiting gifts.
+- R6 avatars get no procedural pose (the game expects R15): set Avatar type to R15 in Game Settings if a play-test shows a stiff
+  character on an R6 avatar.
+- A predicted enemy stagger can play when the server then refuses the hit (rare: a refused touch, or invulnerability the client
+  does not know about). It is only movement feel; the server still decides every penalty.
+- Gifts: the client uses the base collect reach (items, class, slide); Hookshot and Phantom bonuses only exist on the server, so
+  with those the server would accept a little further out than the client asks.
 - A 4 GB raw wiki scrape lives untracked in `docs/reference/wiki/nullscape-wiki/` (ignored by git); only its index files are committed.
 
 ## How to work here
@@ -60,4 +79,7 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
   editor tool, then run them; bash heredocs with quotes are fragile here.
 - `require` inside Studio MCP `execute_luau` returns a fresh copy of a module, so it cannot inspect live server state; use the Client
   data model, attributes or the debug panel (`DebugCommand`, Studio only) instead.
+- Cloud sessions (no Studio): install the Luau CLI and StyLua from their GitHub releases. Selene's own download of the Roblox API
+  dump fails behind the cloud proxy (its TLS ignores the proxy CA): fetch `API-Dump.json` with curl and point a locally patched
+  Selene at it, or generate `roblox.yml` on a machine with direct access. Studio checks are left for the next local session.
 - Never commit currency as plain numbers, hex colours outside `VisualStyle`, or anything copied from Nullscape (assets, names, sprites).
