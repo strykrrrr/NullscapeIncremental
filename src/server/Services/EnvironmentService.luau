@@ -44,7 +44,8 @@ local function ensure(className: string, name: string): Instance
 	return created
 end
 
-local function applyLighting()
+-- Also used by ScreenshotRig to light edit-mode captures the way the game does.
+function EnvironmentService.ApplyLighting()
 	local style = VisualStyle.Lighting
 	pcall(function()
 		Lighting.Technology = style.Technology -- only settable from the place file in some builds; harmless if refused
@@ -76,6 +77,9 @@ local function applyLighting()
 	correction.Saturation = style.ColorCorrection.Saturation
 
 	-- A sky with no textures, stars or sun: the dark gradient comes from the atmosphere's colour and decay.
+	if Lighting:FindFirstChild("VoidSky") then
+		return
+	end
 	local sky = Instance.new("Sky")
 	sky.Name = "VoidSky"
 	sky.StarCount = 0
@@ -83,8 +87,8 @@ local function applyLighting()
 	sky.Parent = Lighting
 end
 
--- Faint, static, non-colliding shapes far from the plots. Fog does the fading; they only give the void a sense of depth.
-local function scatterDebris()
+-- Faint, static, non-colliding shapes far from the plots (also used by ScreenshotRig). Fog does the fading; they only give the void a sense of depth.
+function EnvironmentService.ScatterDebris(parent: Instance)
 	local cfg = Config.Environment
 	local rng = Random.new(cfg.DebrisSeed)
 	local folder = Instance.new("Folder")
@@ -111,10 +115,10 @@ local function scatterDebris()
 		) * CFrame.Angles(rng:NextNumber() * math.pi, rng:NextNumber() * math.pi, rng:NextNumber() * math.pi)
 		part.Parent = folder
 	end
-	folder.Parent = Workspace
+	folder.Parent = parent
 end
 
-local function buildVoidFloor()
+function EnvironmentService.BuildVoidFloor(parent: Instance)
 	local cfg = Config.Environment
 	local floor = Instance.new("Part")
 	floor.Name = "VoidFloor"
@@ -127,14 +131,14 @@ local function buildVoidFloor()
 	floor.Position = Vector3.new(0, cfg.VoidFloorY, 0)
 	floor.Color = VisualStyle.Palette.VoidMist:Lerp(VisualStyle.Palette.VoidDeep, cfg.VoidFloorTone)
 	floor.Material = VisualStyle.Materials.Stone
-	floor.Parent = Workspace
+	floor.Parent = parent
 end
 
 function EnvironmentService.Start()
 	removeTemplateScenery()
-	applyLighting()
-	buildVoidFloor()
-	scatterDebris()
+	EnvironmentService.ApplyLighting()
+	EnvironmentService.BuildVoidFloor(Workspace)
+	EnvironmentService.ScatterDebris(Workspace)
 end
 
 return EnvironmentService

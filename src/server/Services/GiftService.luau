@@ -22,11 +22,9 @@ local PrestigeService = require(script.Parent.PrestigeService)
 local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
 local PropBuilder = require(script.Parent.PropBuilder)
+local PlotBuilder = require(script.Parent.PlotBuilder)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
-
-local GIFT_LIFT = 1.5 -- a gift hovers this far above the tile surface
-local GIFT_MARGIN = 4 -- gifts keep this far in from a tile edge
 
 type PlotState = PlotState.State
 
@@ -70,7 +68,7 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 		if part.Parent and part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
 			table.insert(solid, part)
 			-- Bigger tiles hold proportionally more gifts.
-			local area = part.Size.X * part.Size.Z / (Config.TileGen.PadNarrow * Config.TileGen.PadNarrow)
+			local area = part.Size.X * part.Size.Z / (Config.TileGen.PadMin * Config.TileGen.PadMin)
 			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing") * area)
 		end
 	end
@@ -117,12 +115,7 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 			lit += 1
 		end
 	end
-	local room = Vector3.new(math.max(0, tile.Size.X - GIFT_MARGIN), 0, math.max(0, tile.Size.Z - GIFT_MARGIN))
-	local position = Vector3.new(
-		tile.Position.X + (math.random() - 0.5) * room.X,
-		(tile:GetAttribute("SurfaceY") :: number) + GIFT_LIFT,
-		tile.Position.Z + (math.random() - 0.5) * room.Z
-	)
+	local position = PlotBuilder.GiftSpot(tile, math.random() - 0.5, math.random() - 0.5)
 	local kind = if golden then "Golden" else variant or "Normal"
 	local part = PropBuilder.Gift(kind, position, waiting < Config.Props.Gift.DetailLimit, golden and lit < Config.Props.Gift.LightLimit)
 	part.Name = "Gift" .. id

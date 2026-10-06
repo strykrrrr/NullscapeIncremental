@@ -7,6 +7,7 @@
 --   * Ramps and beams are tilted slabs; steps are solid treads; rails add two side rails.
 --   * Launchers (bounce / lift) are flat discs sitting on a tile.
 --   * Pads and the hub stand on a rough, stepped taper going down into the void.
+-- It also owns where a gift sits on a built tile (GiftSpot), since it writes the surface attributes that answer it.
 -- Everything that can fall is welded to its piece, so it falls together and is destroyed with it (TileCrumble.Drop).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -329,7 +330,12 @@ local function buildPiece(piece, origin: CFrame, parent: Instance): Part
 	part:SetAttribute("Solid", true)
 	part:SetAttribute("TileType", piece.Type)
 	part:SetAttribute("Tier", piece.Tier)
-	part:SetAttribute("SurfaceY", origin.Position.Y + piece.TopA) -- world height of the walkable surface
+	-- World height of the walkable surface at the piece's centre, and how it changes per stud along X and Z (slopes).
+	local rise, length = piece.TopB - piece.TopA, if piece.Axis == "X" then piece.SizeX else piece.SizeZ
+	local slope = if piece.Kind == "Launcher" then 0 else rise / length * piece.Sign
+	part:SetAttribute("SurfaceY", origin.Position.Y + (piece.TopA + piece.TopB) / 2)
+	part:SetAttribute("SlopeX", if piece.Axis == "X" then slope else 0)
+	part:SetAttribute("SlopeZ", if piece.Axis == "Z" then slope else 0)
 	part:SetAttribute("PieceKind", piece.Kind)
 	part:SetAttribute("GiftSpot", piece.Gifts)
 	part:SetAttribute("Protected", piece.Kind == "Hub") -- the hub never falls, and no enemy or altar goes on it
@@ -340,6 +346,18 @@ local function buildPiece(piece, origin: CFrame, parent: Instance): Part
 		buildHubEmblem(piece, part, origin)
 	end
 	return part
+end
+
+-- Where a gift sits on a built tile: `u` and `v` (each -0.5..0.5) spread it across the tile, kept
+-- Config.Props.Gift.EdgeMargin in from the edges, hovering Config.Props.Gift.Lift above the surface (slopes included).
+function PlotBuilder.GiftSpot(tile: BasePart, u: number, v: number): Vector3
+	local cfg = Config.Props.Gift
+	local dx = u * math.max(0, tile.Size.X - cfg.EdgeMargin)
+	local dz = v * math.max(0, tile.Size.Z - cfg.EdgeMargin)
+	local surface = (tile:GetAttribute("SurfaceY") :: number)
+		+ ((tile:GetAttribute("SlopeX") :: number?) or 0) * dx
+		+ ((tile:GetAttribute("SlopeZ") :: number?) or 0) * dz
+	return Vector3.new(tile.Position.X + dx, surface + cfg.Lift, tile.Position.Z + dz)
 end
 
 -- Builds every piece of `plot` under `model`, positioned from `origin` (the hub's centre column). Returns key -> Part.
