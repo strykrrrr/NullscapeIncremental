@@ -167,11 +167,11 @@ module may only shrink. Modules over 400 lines:
 | --- | --- | --- | --- |
 | `shared/TileGen` | 390 | Split done: geometry and reachability in `TileGeometry`, shapes, launchers and bridges in `TilePieces`, placement rules in `TilePlacement`; what is left is generation order, spires and finalising. | Watch only. |
 | `shared/Config` | 496 | Feel tables moved to `ConfigFeel` (fingerprint of the merged table unchanged). | Next split if it grows: `ConfigContent` (items, curses, enemies, classes), merged the same way. |
-| `client/FeedbackController` | 509 | Gift animation, pickup effects, tile warnings, death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
+| `client/FeedbackController` | 525 | Gift animation, pickup pops, tile warnings (with crack/drop effects and the fall fade), death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
 ## Known structure issues (for the next structure audit)
 
-- `RoundService` (389) is the one place that knows the whole round; it is under the limit but is the next to watch.
+- `RoundService` (405) is the one place that knows the whole round; it is over 400 since the collapse and bank effects; next to watch.
 - `EnemyService` repeats the "solid, GiftSpot tile" filter that gift spawning and altars also use: a shared `PlotQueries` helper would remove it.
 - Gifts are three parts (cube, ribbon, bow) up to `Config.Props` detail limits, then a plain cube beyond 60 waiting gifts;
   golden gifts add a light up to 12. Plot part count was 142 at Depth 1 (budget 600): re-measure at high Depth.
