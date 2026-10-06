@@ -1,7 +1,9 @@
 -- ScreenshotRig: Studio-only scene setup for visual verification (the roblox-visual-verify skill). In EDIT mode it builds
 -- plots from fixed seeds with the real TileGen and PlotBuilder, lights them like the game (EnvironmentService), places a
 -- stand-in character and gifts, and returns the named camera presets (plot_topdown, plot_34, player_height, hub_close) so
--- every before/after capture uses the same scene and cameras. Teardown removes everything and restores Lighting.
+-- every before/after capture uses the same scene and cameras. It reports the Studio viewport size with every setup and
+-- check, and warns when it differs from the baseline's (a wider window shows a plot smaller, so the comparison would be
+-- unfair). Teardown removes everything and restores Lighting.
 -- Not required by any game code: it is driven from the Studio MCP (execute_luau). Refuses to run outside Studio.
 -- Every call to it gets a fresh copy of the module, so all state lives in the DataModel (RIG_FOLDER, BACKUP_FOLDER).
 
@@ -24,7 +26,7 @@ local ScreenshotRig = {}
 local RIG_FOLDER = "_ScreenshotRig"
 local BACKUP_FOLDER = "_ScreenshotRigLighting"
 local PLOT_Y = 50 -- same height as live plots (PlotService.slotOrigin)
-local PLOT_SPACING = 700 -- far enough that plots never show up in each other's shots
+local PLOT_SPACING = 1400 -- far enough that plots never show up in each other's shots
 local LIGHTING_PROPS = {
 	"Ambient",
 	"OutdoorAmbient",
@@ -193,9 +195,34 @@ local function presetsFor(plot, origin: Vector3): ({ [string]: Camera }, Vector3
 		facing
 end
 
--- Builds one plot per spec (deterministic), lights the scene like the game and returns, per plot, its stats and the
--- camera presets: { [name] = { Pieces, Parts, Islands, Cameras = { preset = Camera } } }.
-function ScreenshotRig.Setup(specs: { PlotSpec }): { [string]: any }
+-- The Studio viewport size in pixels { width, height }: the size every screen capture comes out at.
+function ScreenshotRig.Viewport(): { number }
+	assertStudio()
+	local size = (Workspace.CurrentCamera :: Camera).ViewportSize
+	return { math.round(size.X), math.round(size.Y) }
+end
+
+-- The current viewport and, when it differs from `baseline` (the size recorded with the "before" shots), a warning.
+-- Call it right before capturing, since the window can change after Setup.
+function ScreenshotRig.CheckViewport(baseline: { number }?): ({ number }, string?)
+	local now = ScreenshotRig.Viewport()
+	if baseline and (baseline[1] ~= now[1] or baseline[2] ~= now[2]) then
+		return now,
+			string.format(
+				"viewport is %dx%d but the baseline was %dx%d: resize the Studio window before capturing",
+				now[1],
+				now[2],
+				baseline[1],
+				baseline[2]
+			)
+	end
+	return now, nil
+end
+
+-- Builds one plot per spec (deterministic), lights the scene like the game and returns
+-- { Plots = { [name] = { Pieces, Parts, Islands, Cameras = { preset = Camera } } }, Viewport = { w, h }, Warning }.
+-- Pass the baseline's viewport to get a Warning when this setup's viewport differs from it.
+function ScreenshotRig.Setup(specs: { PlotSpec }, baseline: { number }?): { [string]: any }
 	assertStudio()
 	ScreenshotRig.Teardown()
 	backupLighting()
@@ -232,7 +259,8 @@ function ScreenshotRig.Setup(specs: { PlotSpec }): { [string]: any }
 		end
 		out[name] = { Pieces = #plot.Pieces, Parts = partCount, Islands = count, Cameras = cameras }
 	end
-	return out
+	local viewport, warning = ScreenshotRig.CheckViewport(baseline)
+	return { Plots = out, Viewport = viewport, Warning = warning }
 end
 
 -- Removes the rig's plots and scenery and puts Lighting back exactly as it was. Safe to call when nothing is rigged.

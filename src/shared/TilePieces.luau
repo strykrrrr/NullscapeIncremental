@@ -207,7 +207,7 @@ function TilePieces.Bridge(a: Piece, b: Piece, rail: boolean): Piece?
 		return nil
 	end
 	bridge.Type = if rail then "Ice" else "Plain" -- rails are fast lanes
-	bridge.Island, bridge.Group = a.Island, a.Group
+	bridge.Island, bridge.Group, bridge.Tier = a.Island, a.Group, a.Tier
 	return bridge
 end
 

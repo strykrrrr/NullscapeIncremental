@@ -33,6 +33,7 @@ export type Plot = {
 	Pieces: { Piece },
 	Hub: Piece,
 	Links: { { string } }, -- { parentKey, childKey }: the planned jump that joins each island to the plot
+	Spires: { { Base: string, X: number, Z: number, Top: number } }, -- each spire's base tier and core line (for its column)
 	Radius: number, -- furthest any piece corner is from the hub
 	Removed: number, -- islands the reachability check had to drop (always 0 in practice; tests assert it)
 }

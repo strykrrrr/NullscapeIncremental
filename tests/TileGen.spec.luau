@@ -31,6 +31,28 @@ local function isLink(plot, a, b): boolean
 	return false
 end
 
+-- True when launcher `l` sits on tile `t` (same island, centre inside its rectangle).
+local function sitsOn(l, t): boolean
+	local x0, x1, z0, z1 = TileGeometry.Bounds(t)
+	return l.Island == t.Island and l.X > x0 and l.X < x1 and l.Z > z0 and l.Z < z1
+end
+
+-- True when launcher `l` points (Axis, Sign) toward tile `t`.
+local function aimsAt(l, t): boolean
+	local delta = if l.Axis == "X" then t.X - l.X else t.Z - l.Z
+	return delta * l.Sign > 0
+end
+
+-- A launcher on tile `from` aimed at tile `to`, if any.
+local function launcherToward(plot, from, to)
+	for _, p in plot.Pieces do
+		if p.Kind == "Launcher" and sitsOn(p, from) and aimsAt(p, to) then
+			return p
+		end
+	end
+	return nil
+end
+
 local function rectGap(a, b): number
 	local dx = math.max(0, (b.X - b.SizeX / 2) - (a.X + a.SizeX / 2), (a.X - a.SizeX / 2) - (b.X + b.SizeX / 2))
 	local dz = math.max(0, (b.Z - b.SizeZ / 2) - (a.Z + a.SizeZ / 2), (a.Z - a.SizeZ / 2) - (b.Z + b.SizeZ / 2))
@@ -121,13 +143,97 @@ return function(test, expect)
 				local a, b = byKey[link[1]], byKey[link[2]]
 				expect(a and b, "link to a missing piece")
 				-- Spire tiers (one group) climb diagonally round their core by lift pad; the reachability test covers those.
+				-- A gap wider than a plain jump is a far link: a launcher on each end, each aimed at the other tile.
 				local gap = rectGap(a, b)
-				expect(a.Group == b.Group or (gap >= cfg.GapMin - 1e-6 and gap <= cfg.GapMax + 1e-6), string.format("link gap %.2f", gap))
+				local farMax = TileGeometry.JumpReach(0, Config.Gifts.BounceVelocity) - cfg.GapSafety - 0.5
+				expect(a.Group == b.Group or (gap >= cfg.GapMin - 1e-6 and gap <= farMax + 1e-6), string.format("link gap %.2f", gap))
+				if a.Group ~= b.Group and gap > cfg.GapMax + 1e-6 then
+					expect(
+						launcherToward(plot, a, b) and launcherToward(plot, b, a),
+						string.format("far link (%.2f) without a launcher at each end facing the other tile", gap)
+					)
+				end
+				if a.Group ~= b.Group then
+					expect(math.abs(a.TopA - b.TopA) >= cfg.JumpRiseMin - 1e-6, "level link: the two tiles read as one floor")
+				end
 				expect(TileGeometry.SideOverlap(a, b) <= cfg.LinkMaxOverlap + 1e-6, "link tiles lie side by side")
 				linked[b.Island] = true
 			end
 			for _, p in plot.Pieces do
 				expect(p.Island == 1 or linked[p.Island], "island " .. p.Island .. " has no link")
+			end
+		end)
+	end)
+
+	test("the hub stands alone and stays the high point", function()
+		local cfg = Config.TileGen
+		forEachPlot(4, function(plot, _, _, tiers)
+			local hubLinked = {}
+			for _, link in plot.Links do
+				if link[1] == plot.Hub.Key then
+					hubLinked[link[2]] = true
+				end
+			end
+			local count = 0
+			for _ in hubLinked do
+				count += 1
+			end
+			expect(count <= cfg.HubLinks, "too many islands linked to the hub: " .. count)
+			local islandOf = {}
+			for _, p in plot.Pieces do
+				if hubLinked[p.Key] then
+					islandOf[p.Island] = true
+				end
+			end
+			for _, p in plot.Pieces do
+				if p.Kind ~= "Hub" and p.Kind ~= "Launcher" and p.Kind ~= "Bridge" and not islandOf[p.Island] then
+					expect(rectGap(plot.Hub, p) >= cfg.HubClearance - 1e-6, "a piece crowds the hub: " .. p.Key)
+				end
+				local spireTier = p.Group ~= p.Island
+				if p.Tier == 0 and p.Kind ~= "Hub" and p.Kind ~= "Launcher" and not spireTier and tiers >= 1 then
+					expect(math.max(p.TopA, p.TopB) < plot.Hub.TopA, "a ground-tier piece is level with or above the hub")
+				end
+			end
+		end)
+	end)
+
+	test("every launcher aims at a tile it is linked to", function()
+		forEachPlot(3, function(plot)
+			local byKey = {}
+			for _, p in plot.Pieces do
+				byKey[p.Key] = p
+			end
+			for _, l in plot.Pieces do
+				if l.Kind == "Launcher" then
+					local aimed = false
+					for _, link in plot.Links do
+						local a, b = byKey[link[1]], byKey[link[2]]
+						aimed = aimed or (sitsOn(l, a) and aimsAt(l, b)) or (sitsOn(l, b) and aimsAt(l, a))
+					end
+					expect(aimed, "launcher " .. l.Key .. " does not face the tile it links to")
+				end
+			end
+		end)
+	end)
+
+	test("a link never joins two long pieces end to end", function()
+		local ratio = Config.TileGen.EndToEndRatio
+		local function longAxis(p)
+			local long, short = math.max(p.SizeX, p.SizeZ), math.min(p.SizeX, p.SizeZ)
+			return if long >= ratio * short then (if p.SizeX > p.SizeZ then "X" else "Z") else nil
+		end
+		forEachPlot(3, function(plot)
+			local byKey = {}
+			for _, p in plot.Pieces do
+				byKey[p.Key] = p
+			end
+			for _, link in plot.Links do
+				local a, b = byKey[link[1]], byKey[link[2]]
+				local ax0, ax1, az0, az1 = TileGeometry.Bounds(a)
+				local bx0, bx1, bz0, bz1 = TileGeometry.Bounds(b)
+				local apartX = math.max(bx0 - ax1, ax0 - bx1) > 0
+				local axis = if apartX then "X" else "Z"
+				expect(not (longAxis(a) == axis and longAxis(b) == axis), "long pieces joined end to end")
 			end
 		end)
 	end)
@@ -210,6 +316,11 @@ return function(test, expect)
 			end
 		end
 		expect(spires > 0, "no spire was ever built")
+		local listed = 0
+		for seed = 1, 40 do
+			listed += #TileGen.Generate(seed * 7, 9, 40, 0, 1, false).Spires
+		end
+		expect(listed == spires, "every spire is listed for its core column")
 	end)
 
 	test("a starter island is always a plain jump from the hub", function()
@@ -397,7 +508,8 @@ return function(test, expect)
 	end)
 
 	test("unlock list follows the depth", function()
-		expect(#TileGen.Unlocks(1) == 0)
+		local at1 = TileGen.Unlocks(1)
+		expect(#at1 == 1 and at1[1] == "Bounce", "only bounce pads from the start")
 		local at20 = TileGen.Unlocks(20)
 		expect(table.find(at20, "Spires") and table.find(at20, "Rails") and table.find(at20, "Ramps"))
 	end)

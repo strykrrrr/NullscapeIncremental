@@ -7,6 +7,7 @@
 --   * Ramps and beams are tilted slabs; steps are solid treads; rails add two side rails.
 --   * Launchers (bounce / lift) are flat discs sitting on a tile, with a chevron pointing at the tile they launch you to.
 --   * Pads and the hub stand on a rough, stepped taper going down into the void.
+--   * A spire gets a stone core column up the middle of its tiers, welded to its base tier.
 -- It also owns where a gift sits on a built tile (GiftSpot), since it writes the surface attributes that answer it.
 -- Everything that can fall is welded to its piece, so it falls together and is destroyed with it (TileCrumble.Drop).
 
@@ -25,9 +26,9 @@ local CHAMFER = Config.TileGen.Chamfer
 local PILLAR_WIDTHS = { 0.6, 0.45, 0.3, 0.16 } -- shares of the pad width, top to bottom: tapers to a rough point
 local PILLAR_TWIST = math.rad(17) -- each segment is turned a little, so the pillar looks hand-cut
 local DISC_HEIGHT = 0.6
-local CHEVRON_ARM = 1.8 -- each bar of a launcher's chevron
-local CHEVRON_WIDTH = 0.45
-local CHEVRON_HEIGHT = 0.15
+local CHEVRON_ARM = 2.4 -- each bar of a launcher's chevron (light on the pad, so the direction reads at a distance)
+local CHEVRON_WIDTH = 0.7
+local CHEVRON_HEIGHT = 0.2
 local RAIL_HEIGHT = 1
 local RAIL_WIDTH = 0.4
 local EMBLEM_RING_WIDTH = 0.5
@@ -197,8 +198,8 @@ local function buildLauncher(piece, origin: CFrame, parent: Instance): Part
 			"Chevron",
 			Vector3.new(CHEVRON_WIDTH, CHEVRON_HEIGHT, CHEVRON_ARM),
 			origin * facing * CFrame.Angles(0, side * math.rad(45), 0) * CFrame.new(0, 0, CHEVRON_ARM / 2),
-			look.Trim,
-			material(look.TrimMaterial),
+			Palette.Text,
+			VisualStyle.Materials.Painted,
 			parent
 		)
 		bar.CastShadow = false
@@ -333,6 +334,23 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.EmberCore, VisualStyle.Materials.Emissive, math.rad(45)) -- the one glowing element
 end
 
+-- A spire's core: a plain stone column from below its base tier up to its top tier, so the tiers read as one tower.
+-- Decoration only (no collision), welded to the base tier so it falls with it.
+local function buildSpireCore(spire, base: Part, origin: CFrame, parent: Instance)
+	local cfg = Config.TileGen
+	local top = spire.Top - THICK
+	local bottom = (base:GetAttribute("SurfaceY") :: number) - origin.Position.Y - THICK - cfg.PillarDepth / #PILLAR_WIDTHS
+	local core = newPart(
+		"SpireCore",
+		Vector3.new(cfg.SpireCoreWidth, top - bottom, cfg.SpireCoreWidth),
+		origin * CFrame.new(spire.X, (top + bottom) / 2, spire.Z),
+		Palette.StoneShadow,
+		VisualStyle.Materials.Stone,
+		parent
+	)
+	attach(base, core, false)
+end
+
 -- ===== Entry point =====
 
 local function buildPiece(piece, origin: CFrame, parent: Instance): Part
@@ -384,6 +402,9 @@ function PlotBuilder.Build(plot, model: Model, origin: CFrame): { [string]: Part
 	local parts = {}
 	for _, piece in plot.Pieces do
 		parts[piece.Key] = buildPiece(piece, origin, model)
+	end
+	for _, spire in plot.Spires or {} do
+		buildSpireCore(spire, parts[spire.Base], origin, model)
 	end
 	return parts
 end

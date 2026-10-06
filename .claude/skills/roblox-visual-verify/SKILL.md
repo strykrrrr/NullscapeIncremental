@@ -43,3 +43,4 @@ Add presets when a new area or asset type appears. Edit-mode screenshots are rel
 - `screen_capture` calls time out when sent in parallel. Rule: capture one preset at a time.
 - Studio draws a skeleton gizmo over an R15 dummy even without joints. Rule: the rig uses a plain-part 5-stud figure with the game's player light and teal rim.
 - The game's void lighting makes plot_topdown / plot_34 very dark from 300+ studs (dense atmosphere). Judge layout on them, colour on player_height and close presets.
+- Round-1 before/after shots were taken at different Studio window sizes, so the after plots looked smaller. Rule: pass the baseline's `Viewport` to `ScreenshotRig.Setup` / `CheckViewport` before every capture and stop on a Warning; record the viewport in the review's `manifest.json`.

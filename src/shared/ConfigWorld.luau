@@ -86,7 +86,9 @@ World.TileGen = {
 	-- The spawn hub: a raised square in the middle of the plot (the beacon rises here). Warden fights use a big flat one.
 	HubSize = 26, -- larger than a pad, and raised (see HubTop)
 	HubTop = 4,
-	StarterDrop = 3, -- the starter island sits this far below the hub (a plain jump back up), so the hub reads as raised
+	StarterDrop = 5, -- the starter island sits this far below the hub (a plain jump back up), so the hub reads as raised
+	HubLinks = 3, -- islands linked straight to the hub (the starter included), each on a different side
+	HubClearance = 16, -- everything else keeps this far from the hub, so it stands alone
 	ArenaSize = 90,
 
 	-- Islands: a centre pad with arms, in one of several shapes (TilePieces). Plot Size (grid width 3-9) sets how many.
@@ -120,15 +122,17 @@ World.TileGen = {
 	Candidates = 8, -- valid spots compared per island; the best (far out, in an empty direction, plus jitter) wins
 	SpreadJitter = 30,
 	Sectors = 6, -- directions around the hub, for spreading islands evenly
-	SectorPenalty = 45, -- score lost per island already in a spot's direction
+	SectorPenalty = 80, -- score lost per island already in a spot's direction
 	ChainChance = 0.35, -- share of islands linked to the newest island (winding paths) rather than any island
-	MinTop = -18, -- island heights relative to the hub's top: mostly below it, so the hub stays the high point
-	MaxTop = 2,
+	MinTop = -18, -- island heights relative to the hub's top: all below it, so the hub stays the high point
+	MaxTop = -2,
 
 	-- Height changes between neighbours. Up to JumpRise you simply jump; bigger rises get a launcher pad on the lower tile.
 	JumpRise = 5, -- a plain jump peaks ~7.4 studs up (CharacterController JumpSpeed, Gravity); 5 leaves room to land
-	JumpRiseMin = 3, -- links that change height change it by at least this much, so heights read
-	LevelChance = 0.1, -- share of plain links that stay level
+	JumpRiseMin = 3, -- every link changes height by at least this much, so heights read and no two tiles look joined
+	FarChance = 0.3, -- share of links (from the bounce-pad unlock on) that cross a wide gap with a bounce pad at each end
+	FarGapMin = 9.5, -- a far link is at least this wide (up to what Config.Gifts.BounceVelocity reaches, less GapSafety)
+	EndToEndRatio = 2, -- a link never joins two pieces this elongated end to end along the jump (they read as one strip)
 	BounceRise = 9, -- a bounce pad (Config.Gifts.BounceVelocity) clears this much
 	LiftRise = 24, -- a lift pad (Config.Vertical.PadVelocity) clears this much
 	LauncherChance = 0.35, -- share of links (from the bounce-pad unlock on) that need a launcher
@@ -159,6 +163,7 @@ World.TileGen = {
 	SpireTierRise = 12,
 	SpireTiers = { 16, 14, 11, 9 }, -- pad sizes from the base up
 	SpireCore = 10.5, -- each tier's inner edge is this far from the spire's centre line (keeps tiers clear of each other)
+	SpireCoreWidth = 6, -- the stone column up the middle that makes a spire read as one tower
 	SpiresPerDepth = 20, -- one more spire every this many Depth past the unlock, up to MaxSpires
 	MaxSpires = 3,
 
@@ -166,13 +171,13 @@ World.TileGen = {
 	Thickness = 3, -- every tile is a 3 stud slab (all server maths uses this)
 	PillarDepth = 240, -- how far the tapered pillar under each pad reaches (well past the fog, so height reads)
 	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
-	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 3, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
+	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
 }
 
 -- One line shown the first time a feature can appear on your plot (keyed by the Depth it unlocks at).
 World.UnlockMessages = {
 	{ Depth = 2, Text = "New: beams - narrow walkways across the gaps." },
-	{ Depth = 3, Text = "New: ramps, steps and bounce pads." },
+	{ Depth = 3, Text = "New: ramps and steps." },
 	{ Depth = 5, Text = "New: mines can now join your plot." },
 	{ Depth = 12, Text = "New: ice lanes - slide fast, turn slow." },
 	{ Depth = 15, Text = "New: rails - fast, narrow bridges." },

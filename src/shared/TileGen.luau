@@ -91,11 +91,12 @@ local function isAnchor(p: Piece): boolean
 end
 
 -- True when `probe` sits too close to `other` (a piece of another island that it is not linked to): closer than
--- Clearance, or running side by side closer than ParallelClearance (two parallel arms would read as one floor).
+-- Clearance (HubClearance to the hub, so it stands alone), or running side by side closer than ParallelClearance (two
+-- parallel arms would read as one floor).
 local function crowds(probe: Piece, other: Piece): boolean
 	local cfg = Config.TileGen
 	local gap = gapBetween(probe, other)
-	if gap < cfg.Clearance then
+	if gap < (if other.Kind == "Hub" then cfg.HubClearance else cfg.Clearance) then
 		return true
 	end
 	return gap < cfg.ParallelClearance and TileGeometry.SideOverlap(probe, other) >= cfg.ParallelOverlap
@@ -112,18 +113,65 @@ local function sectorOf(x: number, z: number): number
 	return math.min(sectors, math.floor((math.atan2(z, x) + math.pi) / (2 * math.pi) * sectors) + 1)
 end
 
--- The widest gap a link may have: what a jump (or launch) covers for that rise, less a safety margin (and the half stud a
--- launcher sits in from its tile's edge), never more than GapMax. nil when even GapMin is out of reach.
-local function linkGapMax(rise: number, launcher: string?): number?
-	local cfg = Config.TileGen
-	local reach = TileGeometry.JumpReach(math.abs(rise), TileGeometry.LaunchSpeed(launcher))
-	local cap = math.min(cfg.GapMax, reach - cfg.GapSafety - (if launcher then 0.5 else 0))
-	return if cap >= cfg.GapMin then cap else nil
+-- The long axis ("X" / "Z") of a piece at least EndToEndRatio times longer than wide, or nil for squarish pieces.
+local function longAxis(p: Piece): string?
+	local long, short = math.max(p.SizeX, p.SizeZ), math.min(p.SizeX, p.SizeZ)
+	if long < Config.TileGen.EndToEndRatio * short then
+		return nil
+	end
+	return if p.SizeX > p.SizeZ then "X" else "Z"
 end
 
--- Tries to put `shape` (local pieces) a link gap (up to `gapMax`) away from one of `parents`, facing it, clear of
--- everything placed. Of the valid spots found, prefers ones far out and in directions with few islands (`crowd`).
-local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, placed: { Piece }, gapMax: number, crowd: { number })
+-- How an island joins the plot: its rise, the launcher it needs, whether a launcher sits at both ends (a far link across
+-- a wide gap) and the gap range. Every gap is what the jump (or launch) covers for that rise at base movement, less
+-- GapSafety and the half stud a launcher sits in from its tile's edge. nil when no jump can make the link.
+type LinkPlan = { Rise: number, Launcher: string?, BothEnds: boolean, GapMin: number, GapMax: number }
+
+local function planLink(rng: Random, depth: number, forced: number?, allowLift: boolean): LinkPlan?
+	local cfg = Config.TileGen
+	local bounce = depth >= cfg.Unlocks.Bounce
+	local sign = if rng:NextNumber() < 0.5 then 1 else -1
+	local rise = forced
+		or sign
+			* if bounce and rng:NextNumber() < cfg.LauncherChance
+				then rng:NextInteger(cfg.JumpRise + 2, cfg.BounceRise)
+				else rng:NextInteger(cfg.JumpRiseMin, cfg.JumpRise)
+	local size, launcher = math.abs(rise), nil
+	if size > cfg.JumpRise then
+		if size <= cfg.BounceRise and bounce then
+			launcher = "Bounce"
+		elseif size <= cfg.LiftRise and allowLift then
+			launcher = "Lift"
+		else
+			rise, size = math.sign(rise) * cfg.JumpRise, cfg.JumpRise
+		end
+	end
+	if not forced and not launcher and bounce and rng:NextNumber() < cfg.FarChance then
+		local far = TileGeometry.JumpReach(size, TileGeometry.LaunchSpeed("Bounce")) - cfg.GapSafety - 0.5
+		if far >= cfg.FarGapMin then
+			return { Rise = rise, Launcher = "Bounce", BothEnds = true, GapMin = cfg.FarGapMin, GapMax = far }
+		end
+	end
+	local reach = TileGeometry.JumpReach(size, TileGeometry.LaunchSpeed(launcher))
+	local cap = math.min(cfg.GapMax, reach - cfg.GapSafety - (if launcher then 0.5 else 0))
+	if cap < cfg.GapMin then
+		return nil
+	end
+	return { Rise = rise, Launcher = launcher, BothEnds = false, GapMin = cfg.GapMin, GapMax = cap }
+end
+
+-- Tries to put `shape` (local pieces) a link gap (from `plan`) away from one of `parents`, facing it, clear of everything
+-- placed. A link never joins two long pieces end to end, and uses a side of the hub at most once (`hubSides`). Of the
+-- valid spots found, prefers ones far out and in directions with few islands (`crowd`).
+local function findSpot(
+	rng: Random,
+	shape: { Piece },
+	parents: { Piece },
+	placed: { Piece },
+	plan: LinkPlan,
+	crowd: { number },
+	hubSides: { [number]: boolean }
+)
 	local cfg = Config.TileGen
 	local best, bestScore, found = nil, -math.huge, 0
 	local shapeAnchors = {}
@@ -135,8 +183,12 @@ local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, place
 	for _ = 1, cfg.PlaceTries do
 		local a = parents[rng:NextInteger(1, #parents)]
 		local b = shapeAnchors[rng:NextInteger(1, #shapeAnchors)]
-		local d = DIRS[rng:NextInteger(1, 4)]
-		local gap = cfg.GapMin + rng:NextNumber() * (gapMax - cfg.GapMin)
+		local side = rng:NextInteger(1, 4)
+		local d = DIRS[side]
+		local gap = plan.GapMin + rng:NextNumber() * (plan.GapMax - plan.GapMin)
+		if a.Kind == "Hub" and hubSides[side] then
+			continue
+		end
 		local ax0, ax1, az0, az1 = bounds(a)
 		local bx0, bx1, bz0, bz1 = bounds(b)
 		local dx, dz
@@ -160,6 +212,10 @@ local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, place
 		linked.Z += dz
 		if TileGeometry.SideOverlap(a, linked) > cfg.LinkMaxOverlap then
 			continue -- the two tiles would lie side by side: not a jump
+		end
+		local axis = if d[1] ~= 0 then "X" else "Z"
+		if longAxis(a) == axis and longAxis(linked) == axis then
+			continue -- two long pieces end to end along the jump read as one strip
 		end
 		local clear = true
 		for _, mine in shape do
@@ -185,7 +241,7 @@ local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, place
 			local score = math.sqrt(dx * dx + dz * dz) + rng:NextNumber() * cfg.SpreadJitter - cfg.SectorPenalty * crowd[sectorOf(dx, dz)]
 			if score > bestScore then
 				bestScore = score
-				best = { Dx = dx, Dz = dz, A = a, B = b, BIndex = table.find(shape, b) :: number }
+				best = { Dx = dx, Dz = dz, A = a, B = b, BIndex = table.find(shape, b) :: number, Side = side }
 			end
 			if found >= cfg.Candidates then
 				break
@@ -193,33 +249,6 @@ local function findSpot(rng: Random, shape: { Piece }, parents: { Piece }, place
 		end
 	end
 	return best
-end
-
--- Decides the height of a new island relative to its parent anchor and whether a launcher is needed.
--- Returns (rise, launcherType or nil).
-local function pickRise(rng: Random, depth: number, forced: number?, allowLift: boolean): (number, string?)
-	local cfg = Config.TileGen
-	local rise = forced
-	if not rise then
-		local magnitude
-		if depth >= cfg.Unlocks.Bounce and rng:NextNumber() < cfg.LauncherChance then
-			magnitude = rng:NextInteger(cfg.JumpRise + 2, cfg.BounceRise)
-		elseif rng:NextNumber() < cfg.LevelChance then
-			magnitude = 0
-		else
-			magnitude = rng:NextInteger(cfg.JumpRiseMin, cfg.JumpRise)
-		end
-		rise = magnitude * (if rng:NextNumber() < 0.5 then 1 else -1)
-	end
-	local size = math.abs(rise)
-	if size <= cfg.JumpRise then
-		return rise, nil
-	elseif size <= cfg.BounceRise and depth >= cfg.Unlocks.Bounce then
-		return rise, "Bounce"
-	elseif size <= cfg.LiftRise and allowLift then
-		return rise, "Lift"
-	end
-	return math.sign(rise) * cfg.JumpRise, nil
 end
 
 -- ===== Generation =====
@@ -238,7 +267,7 @@ end
 -- Removes islands the movement rules cannot reach (or get back from), numbers the pieces and writes the links as keys.
 -- With the construction in Generate this never removes anything; tests assert that, and it keeps a bad roll from ever
 -- stranding a player.
-local function finalize(plot: Plot, links: { { Piece } })
+local function finalize(plot: Plot, links: { { Piece } }, spires: { { Base: Piece, X: number, Z: number, Top: number } })
 	plot.Removed = 0
 	for _ = 1, 6 do
 		for index, p in plot.Pieces do
@@ -280,6 +309,11 @@ local function finalize(plot: Plot, links: { { Piece } })
 			table.insert(plot.Links, { link[1].Key, link[2].Key })
 		end
 	end
+	for _, spire in spires do
+		if present[spire.Base] then
+			table.insert(plot.Spires, { Base = spire.Base.Key, X = spire.X, Z = spire.Z, Top = spire.Top })
+		end
+	end
 end
 
 -- width: Plot Size grid width (3-9, plus party members); it sets the number of islands. tiers: Rupture tiers (>= 1).
@@ -302,7 +336,20 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	local islandTier: { number } = { 0 }
 	local links: { { Piece } } = {} -- { parent anchor, child anchor } per planned jump
 	local crowd: { number } = table.create(cfg.Sectors, 0) -- islands per direction around the hub
-	local plot: Plot = { Seed = seed, Depth = depth, Tiers = tiers, Pieces = pieces, Hub = hub, Links = {}, Radius = 0, Removed = 0 }
+	local hubSides: { [number]: boolean } = {} -- sides of the hub already used by a link
+	local hubLinks = 0
+	local spires = {} -- { Base, X, Z, Top } per spire, for its core column
+	local plot: Plot = {
+		Seed = seed,
+		Depth = depth,
+		Tiers = tiers,
+		Pieces = pieces,
+		Hub = hub,
+		Links = {},
+		Spires = {},
+		Radius = 0,
+		Removed = 0,
+	}
 
 	local function islandsOfTier(tier: number): { number }
 		local out = {}
@@ -314,14 +361,14 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		return out
 	end
 
-	-- Registers a new island (and the launcher its link needs, which sits on the lower tile's island).
-	local function commit(placed: { Piece }, tier: number, link: { Piece }, launcher: Piece?)
+	-- Registers a new island and the launchers its link needs (each sits on its own tile's island).
+	local function commit(placed: { Piece }, tier: number, link: { Piece }, launchers: { Piece })
 		local index = #islands + 1
 		islands[index], islandTier[index] = placed, tier
 		for _, p in placed do
 			table.insert(pieces, p)
 		end
-		if launcher then
+		for _, launcher in launchers do
 			table.insert(islands[launcher.Island], launcher)
 			table.insert(pieces, launcher)
 		end
@@ -334,40 +381,54 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		local parents = {}
 		for _, index in parentIslands do
 			for _, p in islands[index] do
-				if isAnchor(p) then
+				if isAnchor(p) and (p.Kind ~= "Hub" or hubLinks < cfg.HubLinks) then
 					table.insert(parents, p)
 				end
 			end
 		end
-		local rise, launcher = pickRise(rng, depth, forced, allowLift)
-		local gapMax = linkGapMax(rise, launcher)
-		if #parents == 0 or not gapMax then
+		local plan = planLink(rng, depth, forced, allowLift)
+		if #parents == 0 or not plan then
 			return false -- nothing on the tier below to link to, or a rise no jump can make
 		end
-		local spot = findSpot(rng, shape, parents, pieces, gapMax, crowd)
+		local spot = findSpot(rng, shape, parents, pieces, plan, crowd, hubSides)
 		if not spot then
 			return false
 		end
 		local a, b = spot.A, spot.B
-		local childTop = a.TopA + rise - b.TopA -- b is flat, so its local top is the pad's (0)
-		if not forced then
-			local shift = tier * Config.Vertical.TierHeight
-			local low, high = cfg.HubTop + cfg.MinTop + shift, cfg.HubTop + cfg.MaxTop + shift
-			if childTop < low or childTop > high then
-				childTop, launcher = a.TopA - b.TopA, nil -- out of the height band: stay level with the parent
-			end
+		local childTop = a.TopA + plan.Rise - b.TopA -- b is flat, so its local top is the pad's (0)
+		-- The whole island (sloped arms included) must sit in its tier's height band, below the hub. Out of the band, an
+		-- unforced link takes the same step the other way (a level link would read as one floor); otherwise it is rejected.
+		local lowest, highest = 0, 0
+		for _, p in shape do
+			lowest, highest = math.min(lowest, p.TopA, p.TopB), math.max(highest, p.TopA, p.TopB)
+		end
+		local shift = tier * Config.Vertical.TierHeight
+		local function inBand(top: number): boolean
+			return top + lowest >= cfg.HubTop + cfg.MinTop + shift and top + highest <= cfg.HubTop + cfg.MaxTop + shift
+		end
+		if not inBand(childTop) and not forced then
+			childTop = a.TopA - plan.Rise - b.TopA
+		end
+		if not inBand(childTop) then
+			return false
 		end
 		local placed = shifted(shape, spot.Dx, spot.Dz, childTop, #islands + 1, tier)
 		local childAnchor = placed[spot.BIndex]
-		local pad
-		if launcher then
+		local pads = {}
+		if plan.Launcher then
 			local childIsLower = childAnchor.TopA < a.TopA
-			pad = TilePieces.Launcher(if childIsLower then childAnchor else a, if childIsLower then a else childAnchor, launcher)
-			if not pad then
-				return false -- the lower tile is too small for the launcher this link needs: reject, try another spot
+			local lower, higher = if childIsLower then childAnchor else a, if childIsLower then a else childAnchor
+			local up = TilePieces.Launcher(lower, higher, plan.Launcher)
+			local down = if plan.BothEnds then TilePieces.Launcher(higher, lower, plan.Launcher) else nil
+			if not up or (plan.BothEnds and not down) then
+				return false -- a tile is too small for the launcher this link needs: reject, try another spot
 			end
+			pads = { up, down }
 		end
-		commit(placed, tier, { a, childAnchor }, pad)
+		if a.Kind == "Hub" then
+			hubSides[spot.Side], hubLinks = true, hubLinks + 1
+		end
+		commit(placed, tier, { a, childAnchor }, pads)
 		return true
 	end
 
@@ -405,9 +466,10 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 						if not lift then
 							return -- the tier below is too small for a lift pad: the spire stops here
 						end
-						commit({ pad }, 0, { below, pad }, lift)
+						commit({ pad }, 0, { below, pad }, { lift })
 						below = pad
 					end
+					table.insert(spires, { Base = base, X = cx, Z = cz, Top = below.TopA })
 					return
 				end
 			end
@@ -429,7 +491,8 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			local pad = TilePieces.Pad(cfg.PadMin, roll())
 			pad.X, pad.TopA = hub.SizeX / 2 + cfg.GapMin + cfg.PadMin / 2, hub.TopA - cfg.StarterDrop
 			pad.TopB, pad.Island, pad.Group = pad.TopA, 2, 2
-			commit({ pad }, 0, { hub, pad }, nil)
+			hubSides[1], hubLinks = true, 1 -- DIRS[1] is +X
+			commit({ pad }, 0, { hub, pad }, {})
 		end
 		for _ = 2, count do
 			-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
@@ -492,7 +555,7 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	end
 
 	plot.Pieces = pieces
-	finalize(plot, links)
+	finalize(plot, links, spires)
 	return plot
 end
 
