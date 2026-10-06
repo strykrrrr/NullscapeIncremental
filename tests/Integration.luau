@@ -6,6 +6,8 @@ local Mock = require("./harness/Mock")
 local bundle = require("./bundle")
 
 local Vector3 = Mock.Vector3
+local CFrame = Mock.CFrame
+local CFrame = Mock.CFrame
 local Instance = Mock.Instance
 local DURATION = tonumber(...) or 600
 
@@ -29,6 +31,35 @@ end
 
 local clientFolder = Mock.StarterPlayer:FindFirstChild("StarterPlayerScripts"):FindFirstChild("Client")
 local ClientState = Mock.loadModule(clientFolder:FindFirstChild("ClientState"))
+local GiftField = Mock.loadModule(clientFolder:FindFirstChild("GiftField"))
+local GiftRenderer = Mock.loadModule(clientFolder:FindFirstChild("GiftRenderer"))
+local ServerPlotState =
+	Mock.loadModule(Mock.ServerScriptService:FindFirstChild("Server"):FindFirstChild("Services"):FindFirstChild("PlotState"))
+
+-- Gifts have no Instances: the server holds { Position, Golden, ... } per id, each client draws its own.
+-- The gift on `who`'s plot (the tester's by default) nearest to `from`, as the server holds it: id, gift.
+local function nearestGift(from, who: any?, normalOnly: boolean?)
+	local state = ServerPlotState.Plots[who or player]
+	local bestId, best, bestDist = nil, nil, math.huge
+	for id, gift in if state then state.Gifts else {} do
+		local d = (gift.Position - from).Magnitude
+		if d < bestDist and not (normalOnly and gift.Golden) then
+			bestId, best, bestDist = id, gift, d
+		end
+	end
+	return bestId, best
+end
+
+-- How many gifts the server holds on `who`'s plot: total and golden.
+local function serverGiftCount(who: any?): (number, number)
+	local state = ServerPlotState.Plots[who or player]
+	local total, golden = 0, 0
+	for _, gift in if state then state.Gifts else {} do
+		total += 1
+		golden += if gift.Golden then 1 else 0
+	end
+	return total, golden
+end
 local Remotes = Mock.ReplicatedStorage:FindFirstChild("Remotes")
 local Workspace = Mock.Workspace
 
@@ -86,6 +117,7 @@ local function standOnBeacon(model)
 end
 
 local lastGiftCount = 0
+local giftSync = { Checks = 0, Mismatches = 0, MaxDrawn = 0 }
 local nextBuy = 0
 local wasCollapsing = false
 
@@ -140,21 +172,24 @@ for step = 1, DURATION * 10 do
 			end
 		end
 
+		-- The client's copy of the gifts matches the server's, and only a capped number of them are drawn.
+		if step % 20 == 0 then
+			Mock.runDue() -- removals queued this frame go out in the next scheduler pass (one frame of latency, as in Roblox)
+			giftSync.Checks += 1
+			if GiftField.Count() ~= serverGiftCount() then
+				giftSync.Mismatches += 1
+			end
+			giftSync.MaxDrawn = math.max(giftSync.MaxDrawn, GiftRenderer.DrawnCount())
+		end
+
 		-- Walk onto the nearest gift (teleport; the mock has no physics) so the real collect path runs.
 		local r = root()
 		if r then
-			local best, bestDist = nil, math.huge
-			for _, child in model:GetChildren() do
-				if child:GetAttribute("GiftId") then
-					local d = (child.Position - r.Position).Magnitude
-					if d < bestDist then
-						best, bestDist = child, d
-					end
-				end
-			end
+			local _, best = nearestGift(r.Position)
 			if best then
 				r.Position = best.Position
 			end
+			Workspace.CurrentCamera.CFrame = CFrame.new(r.Position + Vector3.new(0, 12, 20)) -- the mock camera does not follow
 		end
 
 		-- The collapse starts by itself when the quota fills; every few seconds the bot runs to the beacon and banks.
@@ -276,11 +311,9 @@ if profile then
 		if model and r then
 			local roundNow = ClientState.Round
 			if not (roundNow and roundNow.Phase == "Warden") then
-				for _, child in model:GetChildren() do
-					if child:GetAttribute("GiftId") then
-						r.Position = child.Position
-						break
-					end
+				local _, gift = nearestGift(r.Position)
+				if gift then
+					r.Position = gift.Position
 				end
 			end
 			local round2 = ClientState.Round
@@ -410,13 +443,10 @@ do
 		if ClientState.Round.Collected >= 6 then
 			break -- enough progress to lose, but well short of lighting the beacon
 		end
-		local model = plotModel()
 		local r = root()
-		for _, child in model:GetChildren() do
-			if child:GetAttribute("GiftId") then
-				r.Position = child.Position
-				break
-			end
+		local _, gift = nearestGift(r.Position)
+		if gift then
+			r.Position = gift.Position
 		end
 		Mock.step(0.2)
 	end
@@ -443,12 +473,9 @@ do
 	end
 	local giftsBeforeDead = ClientState.Currencies.Gifts and BigNum.toString(ClientState.Currencies.Gifts)
 	for _ = 1, 20 do -- stand on gifts while dead: nothing may be collected
-		local model = plotModel()
-		for _, child in model:GetChildren() do
-			if child:GetAttribute("GiftId") then
-				root().Position = child.Position
-				break
-			end
+		local _, gift = nearestGift(root().Position)
+		if gift then
+			root().Position = gift.Position
 		end
 		Mock.step(0.1)
 	end
@@ -480,13 +507,9 @@ do
 			local dtStep = math.min(0.05, left)
 			Mock.step(dtStep)
 			left -= dtStep
-			local m = plotModel()
-			if m then
-				for _, child in m:GetChildren() do
-					if child:GetAttribute("GiftId") then
-						child:Destroy()
-					end
-				end
+			local state = ServerPlotState.Plots[player]
+			if state and next(state.Gifts) then
+				serverModule("Services/GiftService").ClearGifts(state)
 			end
 		end
 	end
@@ -820,11 +843,9 @@ do
 		local model = plotModel()
 		local r = root()
 		if model and r then
-			for _, child in model:GetChildren() do
-				if child:GetAttribute("GiftId") then
-					r.Position = child.Position
-					break
-				end
+			local _, gift = nearestGift(r.Position)
+			if gift then
+				r.Position = gift.Position
 			end
 			local round5 = ClientState.Round
 			if round5 and (round5.Phase == "Collapsing" or round5.Phase == "BeaconLit") then
@@ -883,11 +904,9 @@ do
 		local model = plotModel()
 		local r = root()
 		if model and r then
-			for _, child in model:GetChildren() do
-				if child:GetAttribute("GiftId") then
-					r.Position = child.Position
-					break
-				end
+			local _, gift = nearestGift(r.Position)
+			if gift then
+				r.Position = gift.Position
 			end
 			if ClientState.Round and (ClientState.Round.Phase == "Collapsing" or ClientState.Round.Phase == "BeaconLit") then
 				standOnBeacon(model)
@@ -1004,9 +1023,10 @@ do
 	Mock.step(4)
 	assert(PlotService.MemberCount(player) == 2 and PlotService.MemberCount(guest) == 2, "both players should share one plot")
 	assert(PartyService.PartySize(player) == 2 and PartyService.PartySize(guest) == 2)
+	local partyQuota = sharedModule("GiftMath").RoundCount(ClientState.Round.Depth, 2)
 	assert(
-		ClientState.Round.Quota >= math.ceil(quotaSolo * 1.6) - 1,
-		string.format("quota should scale x1.6 for two: %d -> %d", quotaSolo, ClientState.Round.Quota)
+		quotaSolo == sharedModule("GiftMath").RoundCount(ClientState.Round.Depth, 1) and ClientState.Round.Quota == partyQuota,
+		string.format("quota should be base + one extra player's share for two: %d -> %d", quotaSolo, ClientState.Round.Quota)
 	)
 
 	-- The guest stands on the host's plot, collects on it (server-validated), and is paid at their own rate.
@@ -1021,14 +1041,9 @@ do
 	end
 	assert((gr.Position - hostCentre).Magnitude < 120, "the guest was not teleported to the host's plot")
 	local guestGiftsBefore = BigNum.toNumber(DataService.GetCurrency(guest, "Gifts"))
-	local giftTarget
+	local giftId, giftTarget
 	for _ = 1, 40 do
-		for _, child in model:GetChildren() do
-			if child:GetAttribute("GiftId") then
-				giftTarget = child
-				break
-			end
-		end
+		giftId, giftTarget = nearestGift(gr.Position, guest)
 		if giftTarget then
 			break
 		end
@@ -1036,7 +1051,7 @@ do
 	end
 	assert(giftTarget, "no gift appeared on the party plot")
 	gr.Position = giftTarget.Position
-	Remotes:FindFirstChild("CollectGift").OnServerEvent:Fire(guest, giftTarget:GetAttribute("GiftId"))
+	Remotes:FindFirstChild("CollectGift").OnServerEvent:Fire(guest, giftId)
 	Mock.step(0.3)
 	local guestGiftsAfter = BigNum.toNumber(DataService.GetCurrency(guest, "Gifts"))
 	assert(guestGiftsAfter > guestGiftsBefore, "the guest collected a gift but was not paid")
@@ -1047,14 +1062,9 @@ do
 	local roundBefore = ClientState.Round.Depth
 	for _ = 1, 3000 do
 		Mock.step(0.1)
-		local m = plotModel()
-		if m then
-			for _, child in m:GetChildren() do
-				if child:GetAttribute("GiftId") then
-					root().Position = child.Position
-					break
-				end
-			end
+		local _, gift = nearestGift(root().Position)
+		if gift then
+			root().Position = gift.Position
 		end
 		if ClientState.Round.Phase == "Collapsing" then
 			break
@@ -1138,17 +1148,8 @@ do
 	Remotes:FindFirstChild("DebugCommand"):FireServer("SetDepth", 10)
 	Mock.step(5)
 	local function census()
-		local normal, golden = 0, 0
-		for _, child in plotModel():GetChildren() do
-			if child:GetAttribute("GiftId") then
-				if child:GetAttribute("Golden") then
-					golden += 1
-				else
-					normal += 1
-				end
-			end
-		end
-		return normal, golden
+		local total, golden = GiftField.Count() -- what this client was told is on the plot
+		return total - golden, golden
 	end
 	local worstOver, maxGoldenWhileGathering, maxNormal = 0, 0, 0
 	-- (a) idle for a long while: the plot never holds more than the round still needs, and no gold appears.
@@ -1209,14 +1210,9 @@ do
 		end
 		Mock.step(0.5)
 	end
-	local gift
+	local giftId, gift
 	for _ = 1, 20 do
-		for _, child in plotModel():GetChildren() do
-			if child:GetAttribute("GiftId") and not child:GetAttribute("Golden") then
-				gift = child
-				break
-			end
-		end
+		giftId, gift = nearestGift(root().Position, nil, true)
 		if gift then
 			break
 		end
@@ -1226,12 +1222,15 @@ do
 	local pickupsBefore = events.Pickups
 	root().Position = gift.Position
 	Mock.step(1 / 60)
+	local seenByClient = GiftField.Get(giftId)
 	assert(
-		gift.Parent == nil and events.Pickups > pickupsBefore, -- sprites or the Chain Idol may add another pickup this frame
+		ServerPlotState.Plots[player].Gifts[giftId] == nil
+			and (seenByClient == nil or seenByClient.Hidden)
+			and events.Pickups > pickupsBefore, -- sprites or the Chain Idol may add another pickup this frame
 		string.format(
-			"touching a gift did not take it on that frame (parent %s, hidden %s, pickups +%d, %.1f studs away, dead %s, round %s)",
-			tostring(gift.Parent),
-			tostring(gift.LocalTransparencyModifier),
+			"touching a gift did not take it on that frame (on server %s, hidden %s, pickups +%d, %.1f studs away, dead %s, round %s)",
+			tostring(ServerPlotState.Plots[player].Gifts[giftId] ~= nil),
+			tostring(seenByClient and seenByClient.Hidden),
 			events.Pickups - pickupsBefore,
 			(gift.Position - root().Position).Magnitude,
 			tostring(ClientState.DeadUntil > Mock.Sched.time),
@@ -1275,6 +1274,103 @@ do
 	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
 	print("  touch: gift taken and Wisp hit on the frame of the touch, server confirmation not replayed")
 end
+
+-- Scale: 3,000 gifts on one plot. The server keeps only ids and positions (no Instances), spawning and validating stay
+-- cheap, the client receives every gift and draws only a capped number near its camera.
+do
+	local GiftService = serverModule("Services/GiftService")
+	local Config = sharedModule("Config")
+	local GIFTS = 3000
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+	Mock.step(4)
+	local state = ServerPlotState.Plots[player]
+	local instancesBefore = #state.Model:GetDescendants()
+	GiftService.ClearGifts(state)
+	state.Round.Quota = GIFTS * 10 -- the pickups below must not fill the quota and end the round
+	local t0 = os.clock()
+	for _ = 1, GIFTS do
+		GiftService.SpawnGift(state, false)
+	end
+	local spawnSeconds = os.clock() - t0
+	Mock.step(0.05) -- the batched "Gifts" message goes out
+	assert(serverGiftCount() == GIFTS, "the server did not hold every spawned gift: " .. serverGiftCount())
+	assert(#state.Model:GetDescendants() == instancesBefore, "gifts created server Instances")
+	assert(GiftField.Count() == GIFTS, "the client was not told about every gift: " .. GiftField.Count())
+
+	-- Validation cost: refused requests (unknown ids, far away, wrong type) and real pickups at the bot's feet.
+	local collect = Remotes:FindFirstChild("CollectGift").OnServerEvent
+	t0 = os.clock()
+	for i = 1, 1000 do
+		collect:Fire(player, if i % 3 == 0 then "x" else 1e9 + i)
+	end
+	local refuseSeconds = os.clock() - t0
+	local farId, far = nearestGift(root().Position + Vector3.new(5000, 0, 0))
+	if (far.Position - root().Position).Magnitude > 30 then
+		collect:Fire(player, farId)
+		assert(state.Gifts[farId] ~= nil, "a far-away gift was taken")
+	end
+	-- A teleport lands before the server's next position sample, so the first ask can be refused; the gift then comes
+	-- back after Config.Contact.PredictTimeout and the client asks again, as it would for a real player.
+	local taken = 0
+	t0 = os.clock()
+	for _ = 1, 30 do
+		local id, gift = nearestGift(root().Position, nil, true)
+		root().Position = gift.Position
+		for _ = 1, 15 do
+			Mock.step(0.1)
+			if state.Gifts[id] == nil then
+				taken += 1
+				break
+			end
+		end
+		if ClientState.Round.Phase ~= "Gathering" then
+			break
+		end
+	end
+	local pickSeconds = os.clock() - t0
+	assert(taken >= 28, "pickups among 3,000 gifts failed: " .. taken .. " / 30")
+
+	-- The plot tick with 3,000 gifts waiting, the camera on the player (the mock's camera does not follow by itself).
+	Workspace.CurrentCamera.CFrame = CFrame.new(root().Position + Vector3.new(0, 12, 20))
+	t0 = os.clock()
+	for _ = 1, 20 do
+		Mock.step(0.1)
+	end
+	local tickSeconds = (os.clock() - t0) / 20
+	local drawn = GiftRenderer.DrawnCount()
+	assert(drawn > 0 and drawn <= Config.Props.GiftRender.MaxDrawn, "drew " .. drawn .. " gifts, cap " .. Config.Props.GiftRender.MaxDrawn)
+	-- Budgets are loose for the interpreted mock (Roblox runs this several times faster); they catch O(n^2) regressions.
+	assert(spawnSeconds < 2, string.format("spawning %d gifts took %.2f s", GIFTS, spawnSeconds))
+	assert(refuseSeconds < 0.5, string.format("1,000 refused requests took %.2f s", refuseSeconds))
+	assert(tickSeconds < 0.25, string.format("a full step with %d gifts took %.3f s", GIFTS, tickSeconds))
+	print(
+		string.format(
+			"  scale: %d gifts, spawn %.1f us/gift, refused request %.1f us, %d pickups in %.2f s, step %.1f ms, %d drawn",
+			GIFTS,
+			spawnSeconds / GIFTS * 1e6,
+			refuseSeconds / 1000 * 1e6,
+			taken,
+			pickSeconds,
+			tickSeconds * 1000,
+			drawn
+		)
+	)
+	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+	Mock.step(2)
+end
+
+-- The client's gift copy matched the server's through the whole run.
+print(
+	string.format(
+		"  gift sync: %d checks, %d mismatches between client and server, %d visuals drawn at most",
+		giftSync.Checks,
+		giftSync.Mismatches,
+		giftSync.MaxDrawn
+	)
+)
+assert(giftSync.Checks > 0 and giftSync.Mismatches == 0, "the client's gifts drifted from the server's")
+assert(giftSync.MaxDrawn > 0, "the client never drew a gift near its camera")
 
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.
 print(

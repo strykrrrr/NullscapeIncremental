@@ -16,11 +16,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local GiftVisual = require(Shared.GiftVisual)
 local TileGen = require(Shared.TileGen)
 local VisualStyle = require(Shared.VisualStyle)
 local EnvironmentService = require(script.Parent.EnvironmentService)
 local PlotBuilder = require(script.Parent.PlotBuilder)
-local PropBuilder = require(script.Parent.PropBuilder)
 
 local ScreenshotRig = {}
 
@@ -153,7 +153,7 @@ local function placeGifts(model: Model, parts: { [string]: Part }, seed: number)
 				n += 1
 				local golden = n % GOLDEN_EVERY == 0
 				local spot = PlotBuilder.GiftSpot(tile, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5)
-				local gift = PropBuilder.Gift(if golden then "Golden" else "Normal", spot, true, golden)
+				local gift = GiftVisual.Build(if golden then "Golden" else "Normal", spot, true, golden)
 				gift.Parent = model
 			end
 		end

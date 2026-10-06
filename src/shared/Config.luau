@@ -21,9 +21,6 @@ Config.Currencies = { "Gifts", "Gold", "Embers", "Shards", "Tokens", "Null" }
 Config.Balance = {
 	GiftValueBase = 1,
 	GiftValuePerDepth = 1.08, -- gift value x 1.08^Depth
-	QuotaBase = 10,
-	QuotaPerDepth = 1.15, -- round quota = 10 x 1.15^Depth
-	QuotaCap = 300,
 	SpawnIntervalStart = 1.5, -- seconds
 	SpawnIntervalMin = 0.1,
 	StartPlotWidth = 3,
@@ -41,6 +38,19 @@ Config.Balance = {
 	StartGifts = 5, -- gifts already on the plot when a round begins (Bigger Piles adds more; never above the round quota)
 	BiggerPilesGifts = 2, -- extra gifts waiting at round start per Bigger Piles level
 	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
+}
+
+-- Gifts in a round (the quota): base(Depth) + perExtraPlayer(Depth) x (players - 1), both linear in Depth, capped.
+-- Solo: 50 at Depth 1, ~800 at Depth 30; each extra player adds ~100 at Depth 30. Most of them are placed when the round
+-- begins (StartShare); the rest spawn on the normal interval, sped up by count / SpawnRefCount so rounds keep their pace.
+Config.GiftCount = {
+	BaseStart = 50, -- base gifts at Depth 1
+	BasePerDepth = 26, -- base gifts added per Depth
+	PerPlayerStart = 6, -- gifts each extra player adds at Depth 1
+	PerPlayerPerDepth = 3.25, -- added to that per Depth
+	Cap = 3000,
+	StartShare = 0.6, -- share of the round's gifts already waiting when it begins (Bigger Piles adds on top)
+	SpawnRefCount = 50, -- the spawn interval is divided by count / SpawnRefCount (never sped below x1)
 }
 
 -- Tile types for the first launch set (Shrine/Cursed arrive with altars and curses).
@@ -399,7 +409,6 @@ end
 Config.Party = {
 	MaxMembers = 4,
 	BonusPerExtra = 0.25, -- x1.25 for 2, x1.75 for 4 (1 + 0.25 per extra member)
-	QuotaPerExtra = 1.6,
 	GoldenPerExtra = 0.5,
 	DepthWindow = 10, -- guests only gain Depth if the host is within this many of their own
 }
@@ -475,6 +484,7 @@ function Config.NewData()
 		Settings = {
 			NumberFormat = "Suffix",
 			ReduceEffects = false,
+			CameraMotion = true, -- idle wobble, speed sway and speed blur (CameraFeelController); off under ReduceEffects too
 			AutoBank = false,
 			AutoBuy = false,
 			Stance = "Balanced",

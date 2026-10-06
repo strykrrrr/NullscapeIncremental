@@ -10,11 +10,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local CurseMath = require(Shared.CurseMath)
 local EconomyMath = require(Shared.EconomyMath)
+local GiftMath = require(Shared.GiftMath)
 local PartyMath = require(Shared.PartyMath)
 local RoundLogic = require(Shared.RoundLogic)
 local PlotState = require(script.Parent.PlotState)
 local RoundService = require(script.Parent.RoundService)
 local GiftService = require(script.Parent.GiftService)
+local GiftReplicator = require(script.Parent.GiftReplicator)
 local PlayerHazardService = require(script.Parent.PlayerHazardService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -77,7 +79,7 @@ local function onProfileLoaded(player: Player)
 		Plot = nil,
 		TileParts = {},
 		Gifts = {},
-		Round = RoundLogic.NewRound(profile.Data.Stats.Depth),
+		Round = RoundLogic.NewRound(profile.Data.Stats.Depth, 1),
 		Members = { [player] = true },
 		Markers = {},
 		Decoys = {},
@@ -88,6 +90,8 @@ local function onProfileLoaded(player: Player)
 		RoundStart = os.clock(),
 		GenerationId = 0,
 		NextGiftId = 1,
+		NormalGifts = 0,
+		LooseGolden = 0,
 		GoldenCollected = 0,
 		BeaconArmedAt = math.huge,
 	}
@@ -172,6 +176,7 @@ function PlotService.RemoveGuest(guest: Player)
 	local ownProfile = DataService.GetProfile(guest)
 	if ownProfile then
 		syncRound(own)
+		GiftReplicator.Snapshot(own, guest)
 	end
 end
 
@@ -200,6 +205,7 @@ function PlotService.Start()
 		local state = plots[player]
 		if state and state.Round then
 			syncRound(state)
+			GiftReplicator.Snapshot(state, player)
 		end
 	end)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
@@ -233,6 +239,7 @@ function PlotService.Start()
 						accumulators[player] = (accumulators[player] or 0) + dt
 						local interval = EconomyMath.SpawnInterval(profile.Data.GiftUpgrades)
 							* CurseMath.SpawnIntervalMult(profile.Data.Curses.Active)
+							/ GiftMath.SpawnRateScale(state.Round.Quota)
 						while accumulators[player] >= interval do
 							accumulators[player] -= interval
 							spawnNormal(state)

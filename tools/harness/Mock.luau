@@ -28,10 +28,13 @@ function task.spawn(fn, ...)
 	resume(co, ...)
 	return co
 end
-task.defer = task.spawn
-
 function task.delay(seconds: number, fn, ...)
 	table.insert(Sched.queue, { at = Sched.time + (seconds or 0), fn = fn, args = table.pack(...) })
+end
+
+-- Deferred work runs on the scheduler's next pass, after the code that queued it (as in Roblox), not inline.
+function task.defer(fn, ...)
+	task.delay(0, fn, ...)
 end
 
 function task.wait(seconds: number?)
@@ -1044,8 +1047,8 @@ end
 -- ===== Time =====
 
 -- Advances the virtual clock by dt, running due tasks and firing frame signals.
-function Mock.step(dt: number)
-	Sched.time += dt
+-- Runs the scheduled work that is due (delays, waits, deferred calls) without stepping the frame.
+function Mock.runDue()
 	local due = {}
 	local remaining = {}
 	for _, item in Sched.queue do
@@ -1066,6 +1069,11 @@ function Mock.step(dt: number)
 			task.spawn(item.fn, table.unpack(item.args, 1, item.args.n))
 		end
 	end
+end
+
+function Mock.step(dt: number)
+	Sched.time += dt
+	Mock.runDue()
 	for _, fn in table.clone(Mock.renderSteps) do
 		fn(dt)
 	end
@@ -1082,6 +1090,7 @@ Mock.RunService = RunService
 Mock.StarterPlayer = StarterPlayer
 Mock.ServerScriptService = ServerScriptService
 Mock.Vector3 = Vector3
+Mock.CFrame = CFrame
 Mock.Instance = Instance
 Mock.Enum = Enum
 Mock.loadModule = loadModule

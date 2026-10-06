@@ -18,13 +18,21 @@ World.Props = {
 		KnotSize = 0.5, -- the golden gift's ember core
 		Lift = 1.5, -- a gift hovers this far above the tile surface
 		EdgeMargin = 4, -- gifts keep this far in from a tile edge
-		DetailLimit = 60, -- gifts waiting beyond this many spawn as a plain cube (plot part budget)
-		LightLimit = 12, -- golden gifts with a light, per plot
+		LightLimit = 12, -- golden gifts drawn with their light on, nearest first
 		LightRange = 8,
 		BobAmplitude = 0.3, -- client-side hover: slow bob and spin
 		BobSpeed = 2.2,
 		SpinSpeed = 1.1,
 		PrismHueSpeed = 0.25, -- prism gifts cycle through the rainbow
+	},
+	-- Client-side drawing (GiftRenderer): the server holds only ids and positions; each client draws the gifts near its
+	-- camera from a pool of visuals.
+	GiftRender = {
+		DrawRadius = 150, -- studs from the camera
+		MaxDrawn = 250, -- at most this many visuals at once (nearest win)
+		CellSize = 24, -- GiftGrid cell size
+		RefreshSeconds = 0.1, -- how often the drawn set is rebuilt (animation runs every frame)
+		SearchLimit = 4000, -- studs: the nearest-gift search (gift arrow) gives up beyond this
 	},
 	Altar = { Base = 5, BaseHeight = 1, Column = 3, ColumnHeight = 2.5, Cap = 4, CapHeight = 0.8, Gem = 1.6, GemLift = 2.4 },
 	Mine = { Size = 2.5, Height = 0.8, Core = 0.9 },
@@ -221,6 +229,15 @@ World.EnemySprites = {
 	CueVolume = 0.6,
 	CueRange = 90, -- studs within which the cue is heard
 	MaxDistance = 260, -- studs beyond which a sprite is not drawn
+}
+
+-- The big collected / total counter at the bottom centre (GiftCounter): the shown number eases toward the real one so a
+-- fast sweep ticks up smoothly instead of popping per gift.
+World.GiftCounter = {
+	EaseRate = 10, -- per second; higher catches up faster (the gap shrinks by ~63% every 1 / EaseRate s)
+	LiarSeconds = 0.5, -- Liar's Counter: how often the fake numbers change
+	BottomOffset = 112, -- px above the bottom edge (clear of the surge meter below it)
+	TextSize = 44,
 }
 
 World.VFX = require(script.Parent.ConfigVFX)

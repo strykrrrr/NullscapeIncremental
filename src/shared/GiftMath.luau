@@ -1,8 +1,30 @@
--- GiftMath: golden gift odds and weighted tile choice for spawns. Pure.
+-- GiftMath: how many gifts a round has and how they arrive (count, start pile, spawn pace), golden gift odds and the
+-- weighted tile choice for spawns. Pure: no Instances. Called by RoundLogic, GiftService, PlotService and the tests.
 
 local Config = require(script.Parent.Config)
 
 local GiftMath = {}
+
+local Count = Config.GiftCount
+
+-- Gifts in a round: base(depth) + perExtraPlayer(depth) x (players - 1), rounded up and capped.
+function GiftMath.RoundCount(depth: number, players: number?): number
+	local steps = math.max(0, depth - 1)
+	local base = Count.BaseStart + Count.BasePerDepth * steps
+	local perExtra = Count.PerPlayerStart + Count.PerPlayerPerDepth * steps
+	local extra = math.max(0, (players or 1) - 1)
+	return math.min(Count.Cap, math.ceil(base + perExtra * extra))
+end
+
+-- Gifts already waiting when a round begins: a share of the count plus `extra` (Bigger Piles), never above the count.
+function GiftMath.StartCount(count: number, extra: number): number
+	return math.min(count, math.floor(count * Count.StartShare) + extra)
+end
+
+-- How much faster than the upgraded interval the rest of a big round spawns (x1 for small rounds).
+function GiftMath.SpawnRateScale(count: number): number
+	return math.max(1, count / Count.SpawnRefCount)
+end
 
 -- Chance that a spawned normal gift is golden: 0.5% base, x2 with Golden Touch, +10% per Ignite.
 function GiftMath.RareGoldenChance(goldenChanceMult: number, ignites: number): number

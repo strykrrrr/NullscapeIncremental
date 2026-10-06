@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Formatter = require(Shared.Formatter)
 local VisualStyle = require(Shared.VisualStyle)
-local PlotLocator = require(script.Parent.PlotLocator)
+local GiftField = require(script.Parent.GiftField)
 local UIKit = require(script.Parent.UIKit)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
@@ -122,16 +122,8 @@ local function onCollapse(info)
 end
 
 local function goldenRemaining(): number
-	local plot = PlotLocator.Current()
-	local n = 0
-	if plot then
-		for _, child in plot:GetChildren() do
-			if child:GetAttribute("GiftId") and child:GetAttribute("Golden") then
-				n += 1
-			end
-		end
-	end
-	return n
+	local _, golden = GiftField.Count()
+	return golden
 end
 
 local function refreshCollapse()

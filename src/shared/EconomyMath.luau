@@ -69,11 +69,6 @@ function EconomyMath.PlotTiers(ruptures: number, width: number): number
 	return 1 + math.min(Config.Vertical.MaxTiers - 1, math.max(0, ruptures))
 end
 
--- Gifts needed to finish a round (a count, not a value).
-function EconomyMath.RoundQuota(depth: number): number
-	return math.min(Balance.QuotaCap, math.ceil(Balance.QuotaBase * Balance.QuotaPerDepth ^ depth))
-end
-
 -- Expected gifts per second from spawning alone (single spawner, no collecting delay).
 function EconomyMath.GiftsPerSecond(levels: { [string]: number }): number
 	return 1 / EconomyMath.SpawnInterval(levels)

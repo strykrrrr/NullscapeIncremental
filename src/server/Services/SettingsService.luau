@@ -27,6 +27,9 @@ local validators: { [string]: (any, any) -> boolean } = {
 	ReduceEffects = function(v)
 		return type(v) == "boolean"
 	end,
+	CameraMotion = function(v)
+		return type(v) == "boolean"
+	end,
 	AutoBank = function(v)
 		return type(v) == "boolean"
 	end,

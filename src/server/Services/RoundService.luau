@@ -11,6 +11,7 @@ local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
 local CurseMath = require(Shared.CurseMath)
 local EconomyMath = require(Shared.EconomyMath)
+local GiftMath = require(Shared.GiftMath)
 local ItemMath = require(Shared.ItemMath)
 local PartyMath = require(Shared.PartyMath)
 local RoundLogic = require(Shared.RoundLogic)
@@ -70,9 +71,8 @@ local function beginRound(state: PlotState)
 	end
 	table.clear(state.Markers)
 	table.clear(state.Decoys)
-	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
-	-- Party plots: quota scales x1.6 per extra member.
-	state.Round.Quota = math.ceil(state.Round.Quota * PartyMath.QuotaMult(memberCount(state)))
+	-- Party plots need more gifts: GiftMath.RoundCount adds a per-player share for each extra member.
+	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth, memberCount(state))
 	state.WardenFailed = false
 	state.WardenLeft = 0
 	if WardenLogic.IsWardenDepth(state.Round.Depth) then
@@ -104,9 +104,10 @@ local function beginRound(state: PlotState)
 	RoundService.StartGatherFall(state)
 	AltarService.SpawnAltar(state)
 	WardenService.StartWarden(state)
-	-- A few gifts are already waiting so the round starts moving immediately.
+	-- Most of the round's gifts are already waiting (Config.GiftCount.StartShare, plus Bigger Piles); the rest spawn.
 	if state.Round.Phase == "Gathering" then
-		for _ = 1, EconomyMath.StartingGifts(DataService.GetProfile(state.Player).Data.GiftUpgrades) do
+		local extra = EconomyMath.StartingGifts(DataService.GetProfile(state.Player).Data.GiftUpgrades)
+		for _ = 1, GiftMath.StartCount(state.Round.Quota, extra) do
 			spawnNormal(state)
 		end
 	end
@@ -355,7 +356,6 @@ function buildPlot(state: PlotState)
 	model.Parent = plotsFolder
 	state.Model = model
 	state.TileParts = PlotBuilder.Build(state.Plot, model, state.Origin)
-	state.Gifts = {}
 
 	-- Beacon: a pillar with its light beam at the spawn hub, hidden until raiseBeacon lifts it out of the hub.
 	local hubTop = state.Origin.Position + Vector3.new(state.Plot.Hub.X, state.Plot.Hub.TopA, state.Plot.Hub.Z)

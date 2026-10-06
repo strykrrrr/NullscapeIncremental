@@ -19,7 +19,8 @@ local StateSync = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("StateS
 local STAND_HEIGHT = 3 -- root height above the feet (CharacterController Stand)
 local STEP_UP_REACH = 1.5 -- a surface this far above your feet still counts as underfoot (slopes, steps)
 
-export type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? } -- Instant: rare/rush gold paid on pickup
+-- A gift is data only (no Instance; clients draw it). Kind: "Normal", "Golden" or a variant. Instant: rare/rush gold paid on pickup.
+export type Gift = { Position: Vector3, Kind: string, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? }
 export type State = {
 	Player: Player,
 	Slot: number,
@@ -39,6 +40,8 @@ export type State = {
 	AltarUsed: boolean,
 	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
 	NextGiftId: number,
+	NormalGifts: number, -- normal gifts on the plot (GiftService keeps it current)
+	LooseGolden: number, -- instant golden gifts on the plot
 	GoldenCollected: number,
 	Beacon: Part?, -- the pillar at the spawn hub; hidden until it rises (collapse start / Warden win)
 	BeaconColumn: Part?, -- the beacon's light beam holder (PropBuilder.BeaconBeam): visible from anywhere on the plot

@@ -1,8 +1,7 @@
--- PropBuilder: the 3D props that are not tiles, built to the style guide (sizes in Config.Props / Config.Beacon, colours and
--- materials from VisualStyle). Every prop has one main Part (what the game moves, names and attaches attributes to) and welded,
+-- PropBuilder: the 3D props that are not tiles or gifts (each client draws gifts with the shared GiftVisual), built to
+-- the style guide (sizes in Config.Props / Config.Beacon, colours and materials from VisualStyle). Every prop has one main Part (what the game moves, names and attaches attributes to) and welded,
 -- anchored, non-colliding decoration as children, so destroying the main Part destroys the whole prop and PartUtil.MoveTo
 -- (or tweening PartUtil.PartsOf) moves it.
---   Gift       rounded cube, ribbon girdle, oversized bow (golden: metal, ember knot, small light)
 --   Beacon     tapered pillar, metal collar, glass lantern with an ember core (also the plum-cored False Beacon decoy)
 --   BeaconBeam the gold light beam that grows out of the beacon's lantern when it rises
 --   Altar      stacked stone with a hovering gem
@@ -27,52 +26,6 @@ local function decor(host: Part, name: string, size: Vector3, offset: CFrame, co
 	local part = newPart(name, size, host.CFrame * offset, color, material, nil)
 	PartUtil.Fixture(host, part)
 	return part
-end
-
--- ===== Gifts =====
-
-local GIFT_KINDS = {
-	Normal = { Size = Config.Props.Gift.Size, Body = Palette.GiftCream, BodyMaterial = Materials.Painted },
-	Golden = { Size = Config.Props.Gift.GoldenSize, Body = Palette.Gold, BodyMaterial = Materials.Metal },
-	Prism = { Size = Config.Props.Gift.PrismSize, Body = VisualStyle.VariantColors.Prism, BodyMaterial = Materials.Painted },
-	Void = { Size = Config.Props.Gift.Size, Body = VisualStyle.VariantColors.Void, BodyMaterial = Materials.Painted },
-	Cracked = { Size = Config.Props.Gift.Size, Body = VisualStyle.VariantColors.Cracked, BodyMaterial = Materials.Painted },
-}
-
--- A gift at `position`. `detail` adds the ribbon and bow (3 visible parts); a plain cube is the cheap version used when
--- many gifts are waiting. `light` gives a golden gift its small light. Returns the body Part, named by the caller.
-function PropBuilder.Gift(kind: string, position: Vector3, detail: boolean, light: boolean): Part
-	local look = GIFT_KINDS[kind]
-	local cfg = Config.Props.Gift
-	local size = look.Size
-	local body = newPart("Gift", Vector3.one * size, CFrame.new(position), look.Body, look.BodyMaterial, nil)
-	body.CanCollide, body.CanTouch, body.CanQuery = false, false, false
-	if not detail then
-		return body
-	end
-	local ribbon = if kind == "Prism" then Palette.Text else Palette.Amber
-	local girdle = size + 0.2
-	decor(body, "Ribbon", Vector3.new(girdle, cfg.BandHeight, girdle), CFrame.identity, ribbon, Materials.Painted)
-	-- The bow is the focal point: a chunky flat bow tie turned 45 degrees so it reads from any side.
-	local bow = decor(
-		body,
-		"Bow",
-		Vector3.new(cfg.BowLength, cfg.BowHeight, cfg.BowDepth),
-		CFrame.new(0, size / 2 + cfg.BowHeight / 2, 0) * CFrame.Angles(0, math.rad(45), 0),
-		ribbon,
-		Materials.Painted
-	)
-	if kind == "Golden" then
-		decor(bow, "Knot", Vector3.one * cfg.KnotSize, CFrame.new(0, cfg.BowHeight / 2, 0), Palette.EmberCore, Materials.Emissive)
-		if light then
-			local glow = Instance.new("PointLight")
-			glow.Color = Palette.Gold
-			glow.Range = cfg.LightRange
-			glow.Brightness = 1.5
-			glow.Parent = body
-		end
-	end
-	return body
 end
 
 -- ===== Beacon =====

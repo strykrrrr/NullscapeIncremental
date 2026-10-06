@@ -1,6 +1,8 @@
 -- GiftService: gifts on a plot: spawning (normal, golden, variants, the waiting cap), validating and paying
--- CollectGift requests, sprite collection, Golden Rush drops and the Chain Idol. It never starts a collapse or banks:
--- when a pickup fills the quota it calls the handler the round owner registers.
+-- CollectGift requests, sprite collection, Golden Rush drops and the Chain Idol. A gift on the server is only an id, a
+-- position and its value data: no Instance. Every add and removal goes through addGift / removeGift, which keep the
+-- counts and tell GiftReplicator (each client draws its own gifts). It never starts a collapse or banks: when a pickup
+-- fills the quota it calls the handler the round owner registers.
 -- Called by PlotService (round start, collapse, the spawn tick, wiring).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +24,7 @@ local ClassService = require(script.Parent.ClassService)
 local PrestigeService = require(script.Parent.PrestigeService)
 local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
-local PropBuilder = require(script.Parent.PropBuilder)
+local GiftReplicator = require(script.Parent.GiftReplicator)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 local VFXService = require(script.Parent.VFXService)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -44,22 +46,41 @@ function GiftService.SetQuotaHandler(handler: (PlotState) -> ())
 	onQuotaReached = handler
 end
 
-local function clearGifts(state: PlotState)
-	for _, gift in state.Gifts do
-		gift.Part:Destroy()
+-- The counts every spawn checks, kept up to date here instead of scanning thousands of gifts.
+local function adjustCounts(state: PlotState, gift: PlotState.Gift, delta: number)
+	if not gift.Golden then
+		state.NormalGifts += delta
+	elseif gift.Instant then
+		state.LooseGolden += delta -- instant (rare / rush) golden gifts lying on the plot
 	end
-	table.clear(state.Gifts)
 end
 
--- Instant (rare / rush) golden gifts currently lying on the plot.
-local function countLooseGolden(state: PlotState): number
-	local n = 0
-	for _, gift in state.Gifts do
-		if gift.Golden and gift.Instant then
-			n += 1
-		end
+local function addGift(state: PlotState, id: number, gift: PlotState.Gift)
+	state.Gifts[id] = gift
+	adjustCounts(state, gift, 1)
+	GiftReplicator.Added(state, id, gift)
+end
+
+-- Takes a gift off the plot; returns it, or nil if it was already gone.
+local function removeGift(state: PlotState, id: number): PlotState.Gift?
+	local gift = state.Gifts[id]
+	if not gift then
+		return nil
 	end
-	return n
+	state.Gifts[id] = nil
+	adjustCounts(state, gift, -1)
+	GiftReplicator.Removed(state, id)
+	return gift
+end
+
+local function clearGifts(state: PlotState)
+	table.clear(state.Gifts)
+	state.NormalGifts, state.LooseGolden = 0, 0
+	GiftReplicator.Reset(state)
+end
+
+local function countLooseGolden(state: PlotState): number
+	return state.LooseGolden
 end
 
 -- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
@@ -107,39 +128,26 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 			mult = def.GiftMult
 		end
 	end
-
-	-- Gifts are 3-part models, which is more than the plot part budget allows when hundreds are waiting: beyond
-	-- Config.Props.Gift.DetailLimit they spawn as a plain cube, and only the first LightLimit golden gifts carry a light.
-	local waiting, lit = 0, 0
-	for _, other in state.Gifts do
-		waiting += 1
-		if other.Golden and other.Part:FindFirstChildOfClass("PointLight") then
-			lit += 1
-		end
-	end
-	local position = PlotBuilder.GiftSpot(tile, math.random() - 0.5, math.random() - 0.5)
-	local kind = if golden then "Golden" else variant or "Normal"
-	local part = PropBuilder.Gift(kind, position, waiting < Config.Props.Gift.DetailLimit, golden and lit < Config.Props.Gift.LightLimit)
-	part.Name = "Gift" .. id
-	part:SetAttribute("GiftId", id)
-	part:SetAttribute("Golden", golden)
-	part:SetAttribute("Instant", instant == true) -- the client applies the same collectable rule (ContactMath)
-	part:SetAttribute("Variant", variant)
-	part.Parent = state.Model
 	if variant == "Prism" then
 		mult *= Config.GiftVariants.Prism.ValueMult
 	elseif variant == "Cracked" then
 		mult *= Config.GiftVariants.Cracked.ValueMult
 	end
-	state.Gifts[id] = { Part = part, Golden = golden, Mult = if golden then 1 else mult, Instant = instant, Variant = variant }
+	local gift = {
+		Position = PlotBuilder.GiftSpot(tile, math.random() - 0.5, math.random() - 0.5),
+		Kind = if golden then "Golden" else variant or "Normal",
+		Golden = golden,
+		Mult = if golden then 1 else mult,
+		Instant = instant,
+		Variant = variant,
+	}
+	addGift(state, id, gift)
 
 	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
 	if not golden and CurseMath.Has(DataService.GetProfile(state.Player).Data.Curses.Active, "ShatteredWrapping") then
 		task.delay(4, function()
-			local gift = state.Gifts[id]
-			if gift then
-				state.Gifts[id] = nil
-				gift.Part:Destroy()
+			if state.Gifts[id] == gift then
+				removeGift(state, id)
 			end
 		end)
 	end
@@ -148,13 +156,7 @@ end
 -- The plot never holds more normal gifts than the round still needs: quota minus what you have already collected. So
 -- standing around does not stockpile gifts to sweep up later; waiting just means waiting.
 local function countNormal(state: PlotState): number
-	local n = 0
-	for _, gift in state.Gifts do
-		if not gift.Golden then
-			n += 1
-		end
-	end
-	return n
+	return state.NormalGifts
 end
 
 local function spawnNormal(state: PlotState): boolean
@@ -181,12 +183,12 @@ local function collect(player: Player, giftId)
 	end
 	local gift = state.Gifts[giftId] -- plot membership: only gifts on the player's own plot exist here
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not gift or not gift.Part.Parent or not root then
+	if not gift or not root then
 		return
 	end
 	-- Lag: the client asks the moment it touches the gift, but the position the server holds may be a few frames behind
 	-- or ahead, so the touch is checked against the path the player took over the last Config.Contact.LagWindow.
-	local giftAt, at = gift.Part.Position, root.Position
+	local giftAt, at = gift.Position, root.Position
 	local distance = ContactMath.PathDistance(rt(player).Trail, { 0, at.X, at.Y, at.Z }, giftAt.X, giftAt.Y, giftAt.Z)
 	local data = DataService.GetProfile(player).Data
 	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
@@ -218,9 +220,8 @@ local function collect(player: Player, giftId)
 	end
 
 	local quotaReached = false
-	local giftPosition = gift.Part.Position
-	state.Gifts[giftId] = nil
-	gift.Part:Destroy()
+	local giftPosition = gift.Position
+	removeGift(state, giftId)
 	if gift.Golden then
 		local goldValue = BigNum.mul(EconomyService.GoldenValue(player), state.Mods.GoldMult)
 		if gift.Instant then
@@ -273,7 +274,7 @@ local function collect(player: Player, giftId)
 		if math.random() < ItemMath.ChainChance(data.Items) then
 			local nearestId, nearestDist = nil, 20
 			for id, other in state.Gifts do
-				local d = (other.Part.Position - gift.Part.Position).Magnitude
+				local d = (other.Position - giftPosition).Magnitude
 				if not other.Golden and d < nearestDist then
 					nearestId, nearestDist = id, d
 				end
@@ -300,13 +301,11 @@ function GiftService.SpriteCollect(state: PlotState, giftId: number)
 		if not PrestigeService.GetShardEffects(state.Player).SafeCollapse or state.Round.Phase ~= "Collapsing" then
 			return
 		end
-		state.Gifts[giftId] = nil
-		gift.Part:Destroy()
+		removeGift(state, giftId)
 		DataService.AddCurrency(state.Player, "Gold", BigNum.mul(EconomyService.GoldenValue(state.Player), 0.25))
 		return
 	end
-	state.Gifts[giftId] = nil
-	gift.Part:Destroy()
+	removeGift(state, giftId)
 	EconomyService.GrantGifts(state.Player, 1, gift.Mult * PrestigeService.GetShardEffects(state.Player).SpriteValue)
 	local quotaReached = RoundLogic.AddCollected(state.Round, 1)
 	syncRound(state)

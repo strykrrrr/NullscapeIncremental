@@ -11,6 +11,7 @@ local BigNum = require("../shared/BigNum")
 local Config = require("../shared/Config")
 local EconomyMath = require("../shared/EconomyMath")
 local Formatter = require("../shared/Formatter")
+local GiftMath = require("../shared/GiftMath")
 local PrestigeMath = require("../shared/PrestigeMath")
 local UpgradeMath = require("../shared/UpgradeMath")
 
@@ -98,7 +99,7 @@ local function runOnce(): (number, number, number?)
 		collected += rate * DT
 		time += DT
 
-		if collected >= EconomyMath.RoundQuota(depth) then
+		if collected >= GiftMath.RoundCount(depth) then
 			collected = 0
 			depth += 1
 			pipeline = EconomyMath.BuildGiftPipeline(levels, depth, extras())

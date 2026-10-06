@@ -1,6 +1,7 @@
--- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers, plus particle effects through
+-- FeedbackController: juice. Pickup pops (floating numbers, plus particle effects through
 -- VFXController), the knocked-out screen with its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it
--- reads server events and never decides outcomes. "Reduce effects" (Settings) turns off sparks, flashes and the bob.
+-- reads server events and never decides outcomes. "Reduce effects" (Settings) turns off sparks and flashes (GiftRenderer
+-- owns the gift bob).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,8 +35,6 @@ local surgeLabel: TextLabel
 
 type Anim = { Kind: string, Part: Part, Age: number, Life: number, From: Vector3?, Label: TextLabel? }
 local anims: { Anim } = {}
-local giftBase: { [Instance]: Vector3 } = {}
-local giftParts: { [Instance]: { { Part: BasePart, Offset: CFrame } } } = {} -- a gift's other parts, relative to its body
 
 local function fmt(value): string
 	return Formatter.format(value, ClientState.Settings.NumberFormat)
@@ -245,57 +244,6 @@ local function slideDust(position: Vector3, direction: Vector3, speed: number)
 	end
 end
 
--- ===== Gifts: gentle bob and spin so they read as pickups =====
-
-local function animateGifts(dt: number)
-	if reduced() then
-		return
-	end
-	local plot = PlotLocator.Current()
-	if not plot then
-		return
-	end
-	local t = os.clock()
-	local gift = Config.Props.Gift
-	for _, child in plot:GetChildren() do
-		local id = child:GetAttribute("GiftId")
-		if id and child:IsA("BasePart") then
-			local base = giftBase[child]
-			if not base then
-				base = child.Position
-				giftBase[child] = base
-				-- The ribbon and bow are anchored children, so they are moved along with the body each frame.
-				local rest = child.CFrame
-				local others = {}
-				for _, descendant in child:GetDescendants() do
-					if descendant:IsA("BasePart") then
-						table.insert(others, { Part = descendant, Offset = rest:ToObjectSpace(descendant.CFrame) })
-					end
-				end
-				giftParts[child] = others
-			end
-			local bob = math.sin(t * gift.BobSpeed + id) * gift.BobAmplitude
-			local placed = CFrame.new(base + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * gift.SpinSpeed + id, 0)
-			child.CFrame = placed
-			for _, other in giftParts[child] do
-				other.Part.CFrame = placed * other.Offset
-			end
-			if child:GetAttribute("Variant") == "Prism" then
-				-- The prism gift is the only rainbow object in the game, and the cycle stays on the gift itself.
-				child.Color = Color3.fromHSV((t * gift.PrismHueSpeed + id * 0.1) % 1, 0.35, 1)
-			end
-		end
-	end
-	-- Forget gifts that have been collected.
-	for part in giftBase do
-		if not part.Parent then
-			giftBase[part] = nil
-			giftParts[part] = nil
-		end
-	end
-	_ = dt
-end
-
 local function stepAnims(dt: number)
 	for i = #anims, 1, -1 do
 		local a = anims[i]
@@ -483,7 +431,6 @@ function FeedbackController.Start()
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
-		animateGifts(dt)
 		animateTileWarnings()
 		stepAnims(dt)
 		refreshDeath()

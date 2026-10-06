@@ -61,7 +61,7 @@ function SpriteService.Tick(state, dt: number, safeCollapse: boolean)
 		local bestId, bestGift, bestDist = nil, nil, math.huge
 		for id, gift in state.Gifts do
 			if (goldenOk or not gift.Golden) and not claimed[id] then
-				local d = (gift.Part.Position - sprite.Position).Magnitude
+				local d = (gift.Position - sprite.Position).Magnitude
 				if d < bestDist then
 					bestId, bestGift, bestDist = id, gift, d
 				end
@@ -70,7 +70,7 @@ function SpriteService.Tick(state, dt: number, safeCollapse: boolean)
 		if bestGift then
 			claimed[bestId] = true
 			local pos = sprite.Position
-			local target = bestGift.Part.Position
+			local target = bestGift.Position
 			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.X, target.Z, Config.Sprites.Speed, dt)
 			sprite.Position = Vector3.new(x, target.Y, z)
 			if bestDist <= Config.Sprites.CollectRange and collectHandler then

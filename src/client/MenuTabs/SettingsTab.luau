@@ -30,6 +30,7 @@ function SettingsTab.Render(content: ScrollingFrame)
 	end)
 	y += 38
 	toggle("ReduceEffects", "Reduce effects")
+	toggle("CameraMotion", "Camera sway and blur")
 	toggle("AutoBank", "Auto-bank")
 	toggle("AutoBuy", "Auto-buy")
 	local order = { "Grip", "Balanced", "Slide" }

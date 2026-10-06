@@ -4,7 +4,7 @@
 -- Owns no Roblox state, so PlotService stays thin and everything here is unit-tested.
 
 local Config = require(script.Parent.Config)
-local EconomyMath = require(script.Parent.EconomyMath)
+local GiftMath = require(script.Parent.GiftMath)
 
 local Balance = Config.Balance
 
@@ -28,11 +28,12 @@ function RoundLogic.GoldenCount(depth: number): number
 	return math.min(Balance.GoldenMax, Balance.GoldenBase + math.floor(depth / Balance.GoldenPerDepthDivisor))
 end
 
-function RoundLogic.NewRound(depth: number): Round
+-- `players`: everyone playing on the plot (party plots need more gifts).
+function RoundLogic.NewRound(depth: number, players: number?): Round
 	return {
 		Phase = "Gathering",
 		Depth = depth,
-		Quota = EconomyMath.RoundQuota(depth),
+		Quota = GiftMath.RoundCount(depth, players),
 		Collected = 0,
 		GoldenSpawned = 0,
 		CollapseGold = false,

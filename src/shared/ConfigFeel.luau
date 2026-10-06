@@ -124,4 +124,22 @@ Feel.Contact = {
 	PadFootprint = 2, -- studs: a pad fires as soon as any of this square under you is on it (the body's width), not just its centre
 }
 
+-- Camera feel (CameraFeelController): a subtle idle wobble that fades as you move, a roll into sideways motion with a light
+-- bob at speed, and blur that ramps in when you go fast. Degrees, studs/s, seconds. Off with the CameraMotion setting
+-- or Reduce Effects.
+Feel.CameraFeel = {
+	IdleDeg = 0.35, -- idle wobble amplitude
+	IdleFreq = 0.9, -- radians/s of the idle wobble
+	IdleFadeSpeed = 6, -- the wobble is gone by this speed
+	RollDeg = 2.2, -- roll at full sideways speed
+	RollSpeed = 24, -- sideways speed that gives the full roll
+	BobDeg = 0.4, -- pitch bob at full speed
+	BobFreq = 9,
+	SwayFullSpeed = 30, -- the bob is at full strength from this speed
+	Smoothing = 6, -- ease rate toward the targets (per second)
+	BlurStartSpeed = 28, -- blur starts above base top speed...
+	BlurFullSpeed = 42, -- ...and is full by a surged slide
+	BlurMax = 6, -- BlurEffect.Size at full blur
+}
+
 return Feel
