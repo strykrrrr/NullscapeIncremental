@@ -36,4 +36,51 @@ VFX.HolderSize = 0.2 -- the invisible part an effect is emitted from (Area layer
 
 VFX.Effects = {}
 
+-- Normal gift pickup (Micro): white pop, cream ring, six amber dots burst out and fade. Briefs: docs/VFX.md.
+VFX.Effects.GiftPickup = {
+	Life = 0.3,
+	Max = 8,
+	AllAround = true,
+	Layers = {
+		{
+			Name = "Core",
+			Texture = "SoftDot",
+			Color = "Text",
+			Count = 1,
+			Lifetime = { 0.12, 0.12 },
+			Speed = { 0, 0 },
+			Size = { 0.8, 1.8, 0 },
+			Spread = 0,
+			LightEmission = 1,
+		},
+		{
+			Name = "Ring",
+			Texture = "Ring",
+			Color = "GiftCream",
+			Count = 1,
+			Lifetime = { 0.2, 0.2 },
+			Speed = { 0, 0 },
+			Size = { 0.6, 3, 3.6 },
+			Alpha = 0.2,
+			Hold = 0.1,
+			Spread = 0,
+			LightEmission = 0.8,
+			Secondary = true,
+		},
+		{
+			Name = "Dots",
+			Texture = "SoftDot",
+			Color = "Amber",
+			Count = 6,
+			Lifetime = { 0.18, 0.26 },
+			Speed = { 10, 16 },
+			Size = { 0.3, 0.55, 0 },
+			Spread = 180,
+			Drag = 6,
+			Rise = 6,
+			LightEmission = 1,
+		},
+	},
+}
+
 return VFX

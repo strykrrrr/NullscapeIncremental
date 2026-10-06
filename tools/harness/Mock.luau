@@ -225,6 +225,19 @@ local UDim2 = {
 	end,
 }
 
+-- Particle value types: stored as given (the mock does not render).
+local function valueType(kind: string)
+	return {
+		new = function(...)
+			return { _type = kind, Args = table.pack(...) }
+		end,
+	}
+end
+local ColorSequence = valueType("ColorSequence")
+local NumberSequence = valueType("NumberSequence")
+local NumberSequenceKeypoint = valueType("NumberSequenceKeypoint")
+local NumberRange = valueType("NumberRange")
+
 -- Enum values are memoised so `humanoid.FloorMaterial == Enum.Material.Air` compares by identity.
 local Enum = setmetatable({}, {
 	__index = function(t, enumName)
@@ -371,6 +384,28 @@ function Instance:Destroy()
 	for _, child in table.clone(self._children) do
 		child:Destroy()
 	end
+end
+
+-- Copies plain properties, attributes and children (not signals), like Roblox's Clone.
+function Instance:Clone()
+	local copy = newInstance(self.ClassName)
+	for key, value in self do
+		local signal = type(value) == "table" and getmetatable(value) == Signal
+		if key ~= "_children" and key ~= "_parent" and key ~= "_attributes" and not signal then
+			rawset(copy, key, value)
+		end
+	end
+	rawset(copy, "_attributes", table.clone(self._attributes))
+	for _, child in self._children do
+		child:Clone().Parent = copy
+	end
+	return copy
+end
+
+-- ParticleEmitter:Emit: counts particles so the integration run can report effects.
+Mock.Emitted = 0
+function Instance:Emit(count: number)
+	Mock.Emitted += count
 end
 
 function Instance:ClearAllChildren()
@@ -883,6 +918,10 @@ local function buildEnv(scriptInstance)
 		Color3 = Color3,
 		UDim = UDim,
 		UDim2 = UDim2,
+		ColorSequence = ColorSequence,
+		NumberSequence = NumberSequence,
+		NumberSequenceKeypoint = NumberSequenceKeypoint,
+		NumberRange = NumberRange,
 		Enum = Enum,
 		Content = {
 			fromObject = function(object)

@@ -1,6 +1,6 @@
--- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers and sparks), the knocked-out screen with
--- its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it reads server events and never decides outcomes.
--- "Reduce effects" (Settings) turns off sparks, flashes and the bob.
+-- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers, plus particle effects through
+-- VFXController), the knocked-out screen with its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it
+-- reads server events and never decides outcomes. "Reduce effects" (Settings) turns off sparks, flashes and the bob.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +16,7 @@ local PlotLocator = require(script.Parent.PlotLocator)
 local UIScaler = require(script.Parent.UIScaler)
 local ClientState = require(script.Parent.ClientState)
 local MovementController = require(script.Parent.MovementController)
+local VFXController = require(script.Parent.VFXController)
 
 local Palette = VisualStyle.Palette
 local FeedbackController = {}
@@ -104,8 +105,14 @@ local function onPickup(info)
 	end
 	local size = if info.Golden or info.Variant then 26 else math.clamp(18 + (info.Combo or 0) * 0.15, 18, 26)
 	floatingText(info.Pos, text, color, size)
-	if not reduced() and not info.Predicted then -- a touched gift already sparked on the frame of the touch
-		spark(info.Pos)
+	if not info.Predicted then -- a touched gift already played its effect on the frame of the touch
+		if info.Golden then
+			if not reduced() then
+				spark(info.Pos)
+			end
+		else
+			VFXController.Play("GiftPickup", CFrame.new(info.Pos), { Own = true })
+		end
 	end
 end
 
@@ -454,8 +461,10 @@ function FeedbackController.Start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	ClientState.Pickup:Connect(onPickup)
-	ClientState.GiftTouched:Connect(function(_id, position)
-		if not reduced() then
+	ClientState.GiftTouched:Connect(function(_id, position, golden)
+		if not golden then
+			VFXController.Play("GiftPickup", CFrame.new(position), { Own = true })
+		elseif not reduced() then
 			spark(position)
 		end
 	end)

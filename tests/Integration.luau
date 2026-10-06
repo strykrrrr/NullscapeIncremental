@@ -48,6 +48,10 @@ end)
 ClientState.CollapseStarted:Connect(function()
 	events.CollapseTimers += 1
 end)
+local vfxSent: { [string]: number } = {} -- PlayVFX messages this client received, by effect id
+Remotes:FindFirstChild("PlayVFX").OnClientEvent:Connect(function(id)
+	vfxSent[id] = (vfxSent[id] or 0) + 1
+end)
 local slideEvents = {}
 Remotes:FindFirstChild("SlideState").OnServerEvent:Connect(function(_, on)
 	table.insert(slideEvents, on)
@@ -1311,6 +1315,13 @@ end
 table.sort(enemies)
 print("  enemies spawned: " .. (if #enemies > 0 then table.concat(enemies, ", ") else "none"))
 print("  gifts (client):  " .. tostring(ClientState.Currencies.Gifts and ClientState.Currencies.Gifts:__tostring() or "?"))
+local vfx = {}
+for k, v in vfxSent do
+	table.insert(vfx, k .. "=" .. v)
+end
+table.sort(vfx)
+print("  vfx:             " .. Mock.Emitted .. " particles emitted; PlayVFX " .. (if #vfx > 0 then table.concat(vfx, ", ") else "none"))
+assert(events.Pickups == 0 or Mock.Emitted > 0, "gifts were collected but no effect particle was emitted")
 print("  warnings: " .. #Mock.Sched.warnings)
 for _, w in Mock.Sched.warnings do
 	print("    " .. w)
