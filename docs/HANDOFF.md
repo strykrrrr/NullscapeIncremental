@@ -1,6 +1,6 @@
 # Handoff
 
-**Updated:** 2026-10-06. Branch `main`, with `claude/cool-cray-uj7j9j` (tile layout rounds 1-5, touch responsiveness, the pose
+**Updated:** 2026-10-06, on branch `gift-scale` (not merged; see "Branches" and "`gift-scale`" below). Before it: `main`, with `claude/cool-cray-uj7j9j` (tile layout rounds 1-5, touch responsiveness, the pose
 fix) and `vfx-pass` (pooled VFX system, five effects, the gold beacon beam) merged in. See "Branches". Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
 
 ## Current state
@@ -23,8 +23,49 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
 | `main` | main folder | Module split, plus `claude/cool-cray-uj7j9j` merged: tile layout rounds 1-5 (`ScreenshotRig`, `TilePieces`, `TilePlacement`), `ConfigFeel`, touch responsiveness, the pose fix; plus `vfx-pass` merged (`e55d79d`). |
 | `claude/cool-cray-uj7j9j` | GitHub only | The cloud session's branch (rounds 1-4 from `tile-layout-polish` plus round 5, `ConfigFeel`, responsiveness, pose fix). Merged into `main`. |
 | `tile-layout-polish` | - | Rounds 1-4; contained in `main` through the cloud branch. Its last commit (`f4d52e5`) only touched this file and is superseded. |
+| `gift-scale` | GitHub | From `main` (`8a45e6c`), **not merged**. Gift count formula, data-only server gifts drawn by each client, the bottom-centre counter, camera feel. See "`gift-scale`" below. Needs a Studio play-test before merging. |
 | `vfx-pass` | local only | Merged into `main` (`e55d79d`); worktree removed. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets), five effects (gift and golden pickup, collapse start, tile crack and drop, bank) and the gold beacon beam. Textures are engine stand-ins (see `docs/VFX.md`). |
 | `claude/kind-feynman-aegbqs`, `phase3-tiles`, `phase4-models`, `tooling` | - | Old phase branches, all merged into `main`; kept for history. |
+
+**`gift-scale` (2026-10-06, cloud session, no Studio).**
+- **Gift count** = base(Depth) + perExtraPlayer(Depth) x (players - 1) (`GiftMath.RoundCount`, `Config.GiftCount`): base
+  50 + 26 per Depth after 1, per extra player 6 + 3.25 per Depth after 1, capped at 3,000. Solo / 4 / 8 players: Depth 1
+  50 / 68 / 92, Depth 10 284 / 390 / 531, Depth 30 804 / 1,105 / 1,506, Depth 60 1,584 / 2,178 / 2,969 (parties are
+  still capped at 4). Replaces the old quota (10 x 1.15^Depth, cap 300) and the party x1.6 per member.
+- **Spawn model (your choice):** `StartShare` (60%) of the round's gifts plus Bigger Piles are placed when the round begins;
+  the rest spawn on the Quick Spawn interval divided by count / `SpawnRefCount` (50), so big rounds keep their pace. The
+  waiting cap (never more normal gifts than the round still needs) is unchanged.
+- **Gifts are data on the server:** `GiftService` keeps id -> position, kind and value (no Instances) and keeps the
+  counts; `GiftReplicator` sends adds / removals / resets to the plot's members once per frame over `StateSync` (`Gifts`,
+  packed by `GiftWire`). On the client `GiftField` holds the copy in a `GiftGrid`; `GiftRenderer` draws the nearest 250
+  within 150 studs of the camera from per-kind pools; `CollectController` asks `GiftField` what is in reach, so touch
+  prediction (hide on touch, come back after `PredictTimeout`) works as before. `ArrowGuide`, the collapse's golden count
+  and Sprites read the new data.
+- **Gift look unchanged and replaceable:** `PropBuilder.Gift` moved as-is to `shared/GiftVisual.Build` (used by
+  `GiftRenderer` and `ScreenshotRig`). The gift redesign branch should replace only that function and keep its contract
+  (one body Part, decoration as anchored BaseParts under it).
+- **Counter:** `GiftCounter`, a big collected / total at the bottom centre that eases toward the real count
+  (`Config.GiftCounter`); Liar's Counter scrambles it like the quota bar.
+- **Camera:** `CameraFeelController` + `CameraFeelMath`: idle wobble, sideways roll and a speed bob, speed blur (a
+  `BlurEffect`; Roblox has no true motion blur) above 28 studs/s. `Config.CameraFeel`; new setting "Camera sway and blur"
+  (`CameraMotion`, default on); everything is off under Reduce Effects.
+- **Tests:** `tests/Gifts.spec.luau` (count table, start pile, wire, grid, camera feel); the integration run checks that
+  the client's gifts match the server's all run, and a 3,000-gift phase (no server Instances, every gift reaches the
+  client, refused and real pickups, step cost, draw cap). The mock's `task.defer` now defers like Roblox.
+- **Not verified (no Studio here):** how the pooled gifts, the counter and the camera feel look and feel; selene could
+  not run in this container (see "Gate on gift-scale").
+- **Studio check before merging:** play Depth 1 and Depth 30 (`DebugCommand SetDepth 30`): gifts appear around you,
+  vanish the frame you touch them, the counter ticks smoothly; walk far across a big plot (gifts pop in at ~150 studs,
+  watch for visible popping); run and slide: the sway should be subtle, blur only at slide speed; toggle Reduce Effects
+  and the new setting; a party of two: both see the same gifts; the Gift Compass arrow; the micro-profiler with 1,500+
+  gifts.
+
+**Gate on gift-scale (cloud, 2026-10-06).** StyLua check, size check, 206/206 unit tests and the 300 s integration run
+pass (0 script errors, 0 warnings; 3,000 gifts: ~15 us per spawn, ~2 us per refused request, 8.8 ms per mock frame
+with 250 drawn; client and server gift lists matched on all 150 checks). Not run here: **selene** (it cannot fetch
+the Roblox API dump through the cloud proxy; run `tools/check.sh` locally) and the Studio play-test. `rojo build` with
+the cloud's Rojo 7.4.4 / 7.5.1 fails on `StarterPlayer.CharacterBreakJointsOnDeath` (main too: these versions do not
+know the property); without that one property the project builds.
 
 **`vfx-pass` (merged 2026-10-06).** Adds `ConfigVFX`, `VFXController`, `VFXLibrary`, `VFXService`, `VFXMath`, the `PlayVFX`
 remote and `PropBuilder.BeaconBeam`. Pickup effects follow touch responsiveness: they play on `GiftTouched` (the frame you touch
@@ -87,7 +128,7 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
    style-guide effects (Ignite, enemy telegraph, hit / shield break, class abilities, curse accepted, slide dust onto
    VFX), beacon orbiting shards, final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder
    tones. Hub top colour and gold surfaces. Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
-6. **Watch list (400-600 lines):** `FeedbackController` 525, `Config` 498, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
+6. **Watch list (400-600 lines):** `FeedbackController` 472, `Config` 508, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
    `ClientState` 412. Split plans are in `docs/ARCHITECTURE.md`.
 
 ## Known issues
@@ -97,7 +138,10 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
 - The hub's teal ring rendered brighter than its colour values suggest in some screenshots (toned down, not re-verified).
 - VFX textures are engine built-ins (`rbxasset://textures/particles/...`) standing in for the style guide's texture library; swap the ids in `Config.VFX.Textures`.
 - `Place1.rbxl` is tracked although it is listed in `.gitignore`; Studio saves show up as a modified file. Do not rely on it for code.
-- Plot part count was measured only at Depth 1 (142 parts, budget 600); re-measure at high Depth and with many waiting gifts.
+- Plot part count was measured only at Depth 1 (142 parts, budget 600); gifts no longer add parts on the server
+  (`gift-scale`), re-measure tiles at high Depth.
+- `gift-scale`: gifts are only sent to a plot's members, so other players' plots show no gifts. Golden gifts still do not
+  vanish when the tile under them falls (they never did).
 - R6 avatars get no procedural pose (the game expects R15). The play-test character was R15 (on `AnimationConstraint` joints); Game
   Settings' Avatar type cannot be read from a script, so confirm it shows R15 there.
 - Layout (round 5, last round before the models pass): seed 1's hub still sits at the east edge of its plot (islands N, S and W,

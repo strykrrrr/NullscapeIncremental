@@ -1,6 +1,8 @@
 # Architecture
 
-**Updated:** 2026-10-06, on `main` after merging `vfx-pass` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
+**Updated:** 2026-10-06, on `gift-scale` (gift count formula, data-only server gifts drawn by each client: `GiftWire`,
+`GiftGrid`, `GiftVisual`, `GiftReplicator`, `GiftField`, `GiftRenderer`; the `GiftCounter` HUD; camera feel:
+`CameraFeelMath`, `CameraFeelController`). Before that: `main` after merging `vfx-pass` (see `docs/VFX.md`).
 
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
@@ -35,7 +37,9 @@ mirrors state back through one remote, `StateSync`. The client reads that mirror
 ```
 beginRound (RoundService)
   TileGen.Generate  ->  PlotBuilder.Build  ->  EnemyService.OnRoundStart / SpriteService.OnRoundStart / altar, unlock toast
-gather:   client CollectController (every frame, hides the gift on touch) -> CollectGift remote -> GiftService.Collect
+spawn:    GiftService (ids + positions only) -> GiftReplicator -> StateSync "Gifts" (batched per frame) -> GiftField
+          (client copy, grid-indexed) -> GiftRenderer (pooled visuals near the camera, built by GiftVisual)
+gather:   client CollectController (every frame, asks GiftField what is in reach, hides it on touch) -> CollectGift -> GiftService.Collect
           (validates plot membership and the touch against the player's recent path, ContactMath)
           -> EconomyService.GrantGifts (pipeline: Multipliers) -> RoundLogic.AddCollected
 quota reached -> RoundService.onQuotaReached (handler injected into GiftService): Auto-Bank ? bank : startCollapse
@@ -58,13 +62,18 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `VFXMath` | How much of an effect plays: distance falloff, Reduce Effects, live-particle budget, definition queries. **pure** | VFXController, tests |
 | `BigNum`, `Formatter` | Numbers of any size (mantissa;exponent strings) and their short text. **pure** | economy, UI |
 | `Multipliers`, `EconomyMath`, `UpgradeMath`, `ItemMath` | Gift pipeline `(base * prod(mult)) ^ prod(pow)`, costs and bulk-buy, item effects. **pure** | EconomyService, UIs |
-| `PrestigeMath`, `OfflineMath`, `ClassMath`, `CurseMath`, `TrialMath`, `PartyMath`, `EventMath`, `BadgeLogic`, `AltarLogic`, `OfferLogic`, `GiftMath`, `WardenLogic`, `EnemyLogic`, `DeathLogic` | Rules for one system each. **pure** | their Service, sometimes a controller |
+| `PrestigeMath`, `OfflineMath`, `ClassMath`, `CurseMath`, `TrialMath`, `PartyMath`, `EventMath`, `BadgeLogic`, `AltarLogic`, `OfferLogic`, `WardenLogic`, `EnemyLogic`, `DeathLogic` | Rules for one system each. **pure** | their Service, sometimes a controller |
+| `GiftMath` | Gifts per round (`RoundCount`: base(Depth) + perExtraPlayer(Depth) x (players - 1), `Config.GiftCount`), the start pile and spawn pace, golden odds, weighted tile choice. **pure** | RoundLogic, GiftService, RoundService, PlotService |
 | `RoundLogic` | Round phase machine (Gathering, BeaconLit, Collapsing, Banked), collect checks, collapse order. **pure** | RoundService, GiftService, PlotService, PlotState |
 | `TileGen` | Deterministic plot layout: places the hub and islands (one planned link each: a plain hop, a bounce climb, or a far link with a bounce pad at each end; at most `HubLinks` on the hub; spacing, end-to-end, hub-line and height-band rules), bridges, spiral spires; drops anything the reachability proof rejects. **pure** | RoundService, ScreenshotRig |
 | `TilePlacement` | Where an island may go: spacing between islands (clearance, side by side, end to end, hub clearance), extent, lines and directions round the hub, link plans (rise, launcher, gap range) and the spot search. Never builds a plot or sets the generation order. **pure** | TileGen |
 | `TilePieces` | The pieces a plot is made of, as data: island shapes (plus, T, L, bend, long), launcher pads aimed at their target, bridges. Never decides placement. **pure** | TileGen |
 | `TileGeometry` | The `Piece` / `Plot` types and queries on a laid-out plot: rects, gaps and `SideOverlap`, `SurfaceY`, `PieceAt`, `JumpReach`, `LaunchSpeed`, the `Reachability` proof. **pure** | TileGen, TilePieces, PlotState |
 | `MovementMath`, `Momentum`, `SurgeMath`, `CharacterController` | Speed, skill meters, our own character physics. **pure** | MovementController, GiftService / PlayerHazardService (server mirrors Surge/Momentum for anti-cheat) |
+| `GiftWire` | The packed number array gift spawns travel in (`id, x, y, z, flags`), kind codes, read-side validation. **pure** | GiftReplicator, GiftField |
+| `GiftGrid` | Spatial hash of gift ids by x/z cell for cheap "gifts near here" lookups. **pure** | GiftField, tests |
+| `GiftVisual` | **The one function that builds a gift's look** (`Build(kind, position, detail, light)`). Creates Instances but holds no state and requires no services (the one non-pure builder in `shared`, so client and ScreenshotRig share it). Replace this module to restyle gifts. | GiftRenderer, ScreenshotRig |
+| `CameraFeelMath` | Idle wobble, sideways roll, speed bob and speed blur targets, eased per frame. **pure** | CameraFeelController, tests |
 | `ContactMath` | What counts as touching: the recent-path trail and its distance check (lag tolerance), gift collectability, pad launch speeds, enemy hitboxes (scaled by `Config.Contact.EnemyHitboxScale`) and when an enemy's touch hurts. **pure** | CollectController, MovementController, EnemyContactController; GiftService, EnemyService, PlayerHazardService |
 | `PoseMath` | Procedural R15 joint targets, state and blending (12 fps stepped by the caller). **pure** | PoseController |
 | `SpriteShapes` | Pixel shapes (signed-distance) for the five placeholder enemy sprites and their frames. **pure** | SpriteSheet |
@@ -86,7 +95,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `DailyService`, `BadgeService`, `LeaderboardService`, `EventService`, `PassService` | Daily reward and quests, badges, leaderstats/OrderedDataStore, server-wide events, gamepass multipliers | Data, Economy | PlotService |
 | `EnvironmentService` | Template cleanup, lighting, sky, void floor and debris (`ApplyLighting`, `BuildVoidFloor`, `ScatterDebris` are public for the rig) | Config, VisualStyle | Main, ScreenshotRig |
 | `PlotBuilder` | Turns a TileGen plot into Parts (bevelled slabs, slopes, stairs, launchers with a chevron, pillars, hub emblem, spire core columns) and writes the surface attributes; `GiftSpot` answers where a gift sits on a built tile (slopes included) | Config, VisualStyle, PartUtil | RoundService, GiftService, ScreenshotRig |
-| `PropBuilder` | The 3D props that are not tiles: gifts, beacon and its gold light beam (`BeaconBeam`), altars, mines, Echo, Warden | Config, VisualStyle, PartUtil | RoundService, GiftService, AltarService, WardenService, EnemyService |
+| `PropBuilder` | The 3D props that are not tiles or gifts: beacon and its gold light beam (`BeaconBeam`), altars, mines, Echo, Warden | Config, VisualStyle, PartUtil | RoundService, GiftService, AltarService, WardenService, EnemyService |
 | `PartUtil` | Part helpers: anchored `Fixture` for script-moved props, welded `Attach` for falling tiles, `MoveTo`, `PartsOf` | - | PlotBuilder, PropBuilder, EnemyService, RoundService |
 | `UnlockAnnouncer` | The one-line message the first time a feature unlocks | Config, TrialMath, DataService | RoundService, PlotService |
 | `TileCrumble` | The only way a tile breaks: warn, then drop | Config | RoundService, PlayerHazardService, EnemyService |
@@ -96,7 +105,8 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `AltarService` | Altar shrines (roll, place, use, pay) and the False Beacons decoys | Data, Economy, EnemyService, PropBuilder, PlotState, AltarLogic | PlotService (round start) |
 | `PlayerHazardService` | A player's body on a plot: knock-outs and falls, enemy hits and shields, revive markers, tile triggers underfoot (brittle, False Beacons, beacon touch via an injected handler; pads launch on the client), ability speed allowance, server-side position sampling for Momentum and the touch trail | Data, Badge, TileCrumble, PlotState, DeathLogic, Momentum | PlotService (tick, wiring), Main |
 | `WardenService` | The Warden boss round: boss prop, telegraphed slams, survival timer, win/lose with pity; bank, beacon and restart come from the round owner through `SetRoundHandlers` | Data, PropBuilder, PlayerHazardService, PlotState, WardenLogic | PlotService |
-| `GiftService` | Gifts on a plot: spawning (normal, golden, variants, waiting cap), validating and paying `CollectGift`, sprite collection, Golden Rush drops, Chain Idol; quota-reached goes to the round owner's handler | Data, Economy, Class, Prestige, Daily, Event, PropBuilder, PlotState, GiftMath, Momentum | PlotService |
+| `GiftService` | Gifts on a plot as data (id -> position, kind, value; no Instances): spawning (normal, golden, variants, waiting cap, kept counts), validating and paying `CollectGift`, sprite collection, Golden Rush drops, Chain Idol; every add/remove goes through one pair of functions that also tells `GiftReplicator`; quota-reached goes to the round owner's handler | Data, Economy, Class, Prestige, Daily, Event, GiftReplicator, PlotBuilder, PlotState, GiftMath, Momentum | PlotService, RoundService |
+| `GiftReplicator` | Sends a plot's gift adds / removals / resets to its members as one StateSync `Gifts` message per frame, and full snapshots (resync, guest returning home). Never decides which gifts exist. | PlotState, GiftWire | GiftService, PlotService |
 | `RoundService` | A round from start to bank: begin (build the plot, reset per-round state, start enemies, sprites, altars, curses, the Warden), quota reached, collapse, raising the beacon, banking and the next round. Registers bank / quota / round handlers with Gift, Hazard and Warden services. | Gift, Warden, Hazard, Altar, Enemy, Sprite, Offer, Trial, PlotBuilder, TileGen, PlotState | PlotService |
 | `PlotService` | Plot lifecycle: ring slots, plot state per player, party guests moving between plots, the 0.1 s plot tick (spawning, sprites, markers, meters, triggers, falls), remote wiring | PlotState, Round, Gift, Hazard, Enemy, Sprite, Event | Main |
 | `VFXService` | The only server path to an effect: fires `PlayVFX` (id, position, own) to the plot's members and players within the cull radius; never creates instances | Config | GiftService, RoundService |
@@ -115,12 +125,16 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 | `ClientState` | Read-only mirror of server state + BindableEvents (`RoundChanged`, `Pickup`, `Died`...). Handles `StateSync`. |
 | `MovementController` | Our character controller: input, floor raycasts, writes the root part; launches off bounce and lift pads on the frame you land; reports slide state. |
 | `PoseController` | Drives R15 joints from `PoseMath` in PreSimulation (re-finding joints when the avatar replaces body parts); a pose state change shows on its frame, 12 fps steps within a state; disables Roblox animations. |
-| `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). `CollectController` checks every frame and hides a gift on touch, bringing it back if the server does not take it. |
+| `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). `CollectController` asks `GiftField` for gifts in reach every frame and hides one on touch, bringing it back if the server does not take it. |
+| `GiftField` | The client's copy of the gifts on its plot (from StateSync `Gifts`), grid-indexed; the hidden-on-touch flag; `Near`, `Nearest`, `Count`. |
+| `GiftRenderer` | Draws the nearest `Config.Props.GiftRender.MaxDrawn` gifts within `DrawRadius` of the camera from per-kind pools (`GiftVisual.Build`), bob, spin, prism hue, nearest golden lights. |
+| `GiftCounter` | The big collected / total counter at the bottom centre; the shown number eases toward the real one (runs a frame loop only while catching up). |
+| `CameraFeelController` | Applies `CameraFeelMath` after the camera update (and removes it before the next): idle wobble, speed sway, speed blur (`BlurEffect` in Lighting). Off with the CameraMotion setting or Reduce Effects. |
 | `EnemyContactController` | Reports an enemy touch on the frame it happens (`EnemyContact`) and plays the stagger / knockback at once; `ClientState` swallows the server's confirmation of the same hit. Never decides damage. |
 | `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |
 | `MenuTabs/*Tab` (`Items`, `Classes`, `Hazards`, `Embers`, `Shards`, `Trials`, `Daily`, `Party`, `Settings`) | One menu tab each: `Render(content, rerender)` draws it; buttons fire validated remotes. Required only by `MenuController`, the shell (panel, tab bar, open/close, re-render on state change). |
 | `MenuTabs/MenuWidgets` | Label and button builders and the number format shared by the menu shell and tabs. No state. |
-| `FeedbackController` | Juice: gift bob and prism cycle, pickup pops, tile warnings, death screen, surge meter. Calls `VFXController` for particle effects. |
+| `FeedbackController` | Juice: pickup pops, tile warnings, death screen, surge meter. Calls `VFXController` for particle effects. |
 | `VFXController` | The one client entry point for effects: `Play(name, cframe, { Own, Size })`, pooled copies in `Workspace/VFX`, `:Emit` bursts, light pulse, camera punch for your own big moments, budgets; plays what `PlayVFX` sends. |
 | `VFXLibrary` | Builds the effect templates into `ReplicatedStorage/VFX` (client-local) from `Config.VFX` and `VisualStyle`. Called only by VFXController. |
 | `EnemySprites`, `SpriteSheet` | Billboard sprite enemies: in-engine placeholder sheets from `SpriteShapes`, flipbook at 8-12 fps, telegraph glow and cue. |
@@ -130,7 +144,8 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 
 ### Remotes (`src/remotes`)
 
-`StateSync` is the server-to-client channel for state snapshots and events; `PlayVFX` (effect id, position, own) is the one
+`StateSync` is the server-to-client channel for state snapshots and events (including `Gifts`: packed gift adds, removals
+and resets for the plot you play on); `PlayVFX` (effect id, position, own) is the one
 server-to-client channel for effects shown to other players and plot members (no server handler, nothing read from clients). Everything else is client-to-server
 intent and is validated: `CollectGift`, `EnemyContact` (can only hurt the reporter, re-checked), `SlideState` (a flag only), `UseAbility`, `PurchaseUpgrade`, `PurchaseItem`,
 `BuyTreeNode`, `BuyShardNode`, `Ignite`, `Ascend`, `Rupture`, `EquipClass`, `UnlockClass`, `ChooseOffer`, `ClaimDaily`,
@@ -167,14 +182,15 @@ module may only shrink. Modules over 400 lines:
 | --- | --- | --- | --- |
 | `shared/TileGen` | 390 | Split done: geometry and reachability in `TileGeometry`, shapes, launchers and bridges in `TilePieces`, placement rules in `TilePlacement`; what is left is generation order, spires and finalising. | Watch only. |
 | `shared/Config` | 496 | Feel tables moved to `ConfigFeel` (fingerprint of the merged table unchanged). | Next split if it grows: `ConfigContent` (items, curses, enemies, classes), merged the same way. |
-| `client/FeedbackController` | 525 | Gift animation, pickup pops, tile warnings (with crack/drop effects and the fall fade), death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
+| `client/FeedbackController` | 472 | Pickup pops, tile warnings (with crack/drop effects and the fall fade), death screen and the surge meter in one controller (gift animation moved to `GiftRenderer`). | `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
 ## Known structure issues (for the next structure audit)
 
 - `RoundService` (389) is the one place that knows the whole round; it is under the limit but is the next to watch.
 - `EnemyService` repeats the "solid, GiftSpot tile" filter that gift spawning and altars also use: a shared `PlotQueries` helper would remove it.
-- Gifts are three parts (cube, ribbon, bow) up to `Config.Props` detail limits, then a plain cube beyond 60 waiting gifts;
-  golden gifts add a light up to 12. Plot part count was 142 at Depth 1 (budget 600): re-measure at high Depth.
+- Gifts are no longer parts on the server: plot part count (142 at Depth 1, budget 600) no longer grows with gifts. Each
+  client draws at most `Config.Props.GiftRender.MaxDrawn` (250) three-part visuals. Gifts are sent only to a plot's
+  members, so you do not see gifts on other players' plots.
 - `EnemyService` (413) is on the watch list; the sprite hitbox and 3D enemy code could split into `SpriteEnemies` and `Enemies3D`.
 - Tile layout polish: first pass on `tile-layout-polish`; whole-island rotation is deferred (see `docs/HANDOFF.md`).
 
