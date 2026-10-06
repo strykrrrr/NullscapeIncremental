@@ -304,4 +304,84 @@ VFX.Effects.TileDrop = {
 }
 VFX.TileFadeSeconds = 1.2 -- a dropped tile fades out over this long as it falls (client-side only)
 
+-- Bank at the beacon (Event), at the lantern: white flare and amber light, glow, fourteen streaks shoot straight up as a
+-- beam, an amber ring, and sixteen sparks fountain up and fall; 3 degree FOV punch for plot members. The Gold counting
+-- into the HUD is the existing currency / round summary UI.
+VFX.Effects.Bank = {
+	Life = 1.3,
+	Max = 40,
+	Light = { Color = "Amber", Brightness = 8, Range = 40, Seconds = 1 },
+	Camera = { FovPunch = 3 },
+	Layers = {
+		{
+			Name = "Flare",
+			Texture = "SoftDot",
+			Color = "Text",
+			Count = 1,
+			Lifetime = { 0.3, 0.3 },
+			Speed = { 0, 0 },
+			Size = { 2, 7, 0 },
+			Spread = 0,
+			LightEmission = 1,
+		},
+		{
+			Name = "Glow",
+			Texture = "SoftDot",
+			Color = "Amber",
+			Count = 2,
+			Lifetime = { 0.5, 0.5 },
+			Speed = { 0, 0 },
+			Size = { 4, 8, 0 },
+			Alpha = 0.4,
+			Spread = 0,
+			LightEmission = 0.8,
+			Secondary = true,
+		},
+		{
+			Name = "Beam",
+			Texture = "HardSpark",
+			Color = "Amber",
+			Count = 14,
+			Lifetime = { 0.45, 0.6 },
+			Speed = { 70, 90 },
+			Size = { 0.6, 0.9, 0.3 },
+			Spread = 4,
+			Drag = 3,
+			LightEmission = 1,
+			Orientation = "VelocityParallel",
+			Delay = 0.08,
+		},
+		{
+			Name = "Ring",
+			Texture = "Ring",
+			Color = "Amber",
+			Count = 1,
+			Lifetime = { 0.5, 0.5 },
+			Speed = { 0, 0 },
+			Size = { 3, 16, 18 },
+			Alpha = 0.1,
+			Hold = 0.1,
+			Spread = 0,
+			LightEmission = 1,
+			Delay = 0.1,
+			Secondary = true,
+		},
+		{
+			Name = "Sparks",
+			Texture = "HardSpark",
+			Color = "Amber",
+			Count = 16,
+			Lifetime = { 0.5, 0.8 },
+			Speed = { 14, 24 },
+			Size = { 0.35, 0.6, 0.1 },
+			Spread = 30,
+			Drag = 4,
+			Rise = -30,
+			LightEmission = 1,
+			Orientation = "VelocityParallel",
+			Delay = 0.2,
+		},
+	},
+}
+
 return VFX

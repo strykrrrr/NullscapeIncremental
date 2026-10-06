@@ -124,6 +124,18 @@ local function beginRound(state: PlotState)
 	syncRound(state)
 end
 
+-- The bank effect plays at the lantern once the beacon has risen (a collapse), else at the hub top (Auto-Bank and
+-- Warden rounds bank without raising it).
+local function playBankEffect(state: PlotState, raised: boolean)
+	local beacon = state.Beacon
+	if not beacon then
+		return
+	end
+	local lantern = beacon:FindFirstChild("Lantern", true) :: BasePart?
+	local position = if raised and lantern then lantern.Position else beacon:GetAttribute("HubTop") :: Vector3
+	VFXService.Play("Bank", position, state.Members)
+end
+
 local function bank(state: PlotState)
 	local profile = DataService.GetProfile(state.Player)
 	-- Encore: while collapsing, the beacon needs a share of the golden gifts collected first.
@@ -139,6 +151,7 @@ local function bank(state: PlotState)
 		return
 	end
 	local hostDepth = state.Round.Depth
+	playBankEffect(state, wasCollapse)
 
 	-- Everyone on the plot banks together: each member keeps their own Gold, stats and Depth progress.
 	for member in state.Members do
