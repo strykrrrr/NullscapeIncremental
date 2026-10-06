@@ -704,6 +704,33 @@ do
 	step(0.6)
 	assert(math.abs(joint("RightHip")[1]) < 0.15, "legs should settle when standing still")
 
+	-- (f) no delay: the slide pose starts on the very frame the slide does (not at the next 12 fps step).
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.4)
+	local runKnee = joint("RightKnee")[1]
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.Begin)
+	Mock.step(1 / 60)
+	assert(joint("RightKnee")[1] < runKnee - 0.3, "the slide pose did not start on the frame of the slide, knee " .. joint("RightKnee")[1])
+	Mock.Actions.Slide(nil, Mock.Enum.UserInputState.End)
+	humanoid.MoveDirection = Vector3.zero
+	step(1.5)
+
+	-- (g) Roblox swaps in the avatar's own body parts (new joints) after the character spawns: the pose follows them.
+	local lower = player.Character:FindFirstChild("LowerTorso")
+	for _, name in { "Waist", "RightHip", "LeftHip", "RightKnee", "LeftKnee" } do
+		lower:FindFirstChild(name):Destroy()
+		local motor = Instance.new("Motor6D")
+		motor.Name = name
+		motor.Parent = lower
+	end
+	freshRound()
+	humanoid.MoveDirection = safeDirection()
+	step(0.4)
+	assert(joint("Waist")[1] < -0.45, "the run pose stopped after the joints were replaced, waist " .. joint("Waist")[1])
+	humanoid.MoveDirection = Vector3.zero
+	step(0.6)
+
 	-- Surge: chained pickups raise top speed, then it fades.
 	freshRound()
 	humanoid.MoveDirection = safeDirection()

@@ -111,7 +111,7 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 | --- | --- |
 | `ClientState` | Read-only mirror of server state + BindableEvents (`RoundChanged`, `Pickup`, `Died`...). Handles `StateSync`. |
 | `MovementController` | Our character controller: input, floor raycasts, writes the root part; launches off bounce and lift pads on the frame you land; reports slide state. |
-| `PoseController` | Drives R15 joints from `PoseMath`; disables Roblox animations. |
+| `PoseController` | Drives R15 joints from `PoseMath` in PreSimulation (re-finding joints when the avatar replaces body parts); a pose state change shows on its frame, 12 fps steps within a state; disables Roblox animations. |
 | `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). `CollectController` checks every frame and hides a gift on touch, bringing it back if the server does not take it. |
 | `EnemyContactController` | Reports an enemy touch on the frame it happens (`EnemyContact`) and plays the stagger / knockback at once; `ClientState` swallows the server's confirmation of the same hit. Never decides damage. |
 | `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |

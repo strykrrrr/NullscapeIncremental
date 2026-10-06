@@ -60,7 +60,7 @@ Feel.Slide = {
 -- 12 fps steps for the stepped look, and eased only for BlendSeconds when the state changes (run to slide and so on).
 Feel.Pose = {
 	StepsPerSecond = 12,
-	BlendSeconds = 0.1,
+	BlendSeconds = 0.06, -- short: a new state shows on the frame it starts, this only takes the pop out
 	WalkSpeed = 7, -- studs/s that count as a walk (below it the lean scales down to standing)
 	LeanWalkDeg = 18, -- torso pitch forward at a walk...
 	LeanRunDeg = 40, -- ...and at top speed; the head counter-pitches to keep the eyes level
@@ -77,12 +77,12 @@ Feel.Pose = {
 	TurnLeanDeg = 15, -- lean into a turn, at full turn rate
 	MaxTurnRate = 5, -- rad/s of heading change that counts as a full turn
 	IdleBreathDeg = 1.2,
-	SlideCrouchSeconds = 0.08, -- quick crouch...
-	SlideSnapSeconds = 0.16, -- ...then snap into the slide pose by here
+	SlideCrouchSeconds = 0.04, -- one quick crouch frame...
+	SlideSnapSeconds = 0.08, -- ...then snap into the slide pose by the next 12 fps step
 	SlideLeanBackDeg = 25,
 	SlideJitterDeg = 1.5, -- tiny jitter while holding the slide pose
-	SlideExitCrouchSeconds = 0.25, -- pop up through a crouch...
-	SlideExitSettleSeconds = 0.5, -- ...and settle into the walk lean by here
+	SlideExitCrouchSeconds = 0.15, -- pop up through a crouch...
+	SlideExitSettleSeconds = 0.35, -- ...and settle into the run lean by here
 	SlideExitExtraLeanDeg = 10,
 }
 
