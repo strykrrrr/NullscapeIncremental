@@ -53,6 +53,16 @@
       "viewport_check": "Setup against the round-2/3 viewport: no warning",
       "captures": "1786x1080",
       "extra": "round4_s7_spire.jpg: seed 7 has a spire this round; spire_view preset"
+    },
+    "round5": {
+      "commit": "round 5 (cloud branch claude/cool-cray-uj7j9j, merged into main as eb5defa)",
+      "viewport": [
+        1905,
+        1152
+      ],
+      "viewport_check": "Setup against the round-2/3/4 viewport: no warning",
+      "captures": "1786x1080, taken locally on 2026-10-06 (the cloud session had no Studio)",
+      "extra": "seed 7 has no spire in round 5 (spire frequency back to about half), so no spire_view"
     }
   },
   "fairness": "Studio's camera FieldOfView is vertical, and every capture is 1080 px tall, so a wider window only adds picture at the sides. Comparison images centre-crop the wider captures to the before frame (940x1080).",
@@ -182,6 +192,30 @@
       1080
     ],
     "round4_s7_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "round5_s1_34.jpg": [
+      1786,
+      1080
+    ],
+    "round5_s1_player.jpg": [
+      1786,
+      1080
+    ],
+    "round5_s1_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "round5_s7_34.jpg": [
+      1786,
+      1080
+    ],
+    "round5_s7_player.jpg": [
+      1786,
+      1080
+    ],
+    "round5_s7_topdown.jpg": [
       1786,
       1080
     ]

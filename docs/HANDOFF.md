@@ -32,8 +32,18 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
 since changed (`ConfigFeel` split, touch responsiveness). Merge `main` into it first, resolve, run `tools/check.sh --all`,
 play-test, then merge it.
 
-**The 2026-10-06 cloud work** (round 5, touch responsiveness, the pose fix) was verified in the cloud by unit tests and the
-integration harness only; its Studio play-test and the round 5 captures come next (see "What is next", item 1).
+**Studio play-test of the merge (2026-10-06, local, Rojo from the main folder).** Measured frame by frame through the MCP:
+- The character is R15, but on Roblox's newer avatar joints: every joint is an `AnimationConstraint` (no `Motor6D` at all), so the
+  cloud's pose fix still found no joints and the character stood stiff. `PoseController` now drives either kind; running shows a
+  -28 to -39 degree torso lean, arms swept back -61 to -79 degrees, hip sway and a turn lean, and it settles to idle on stopping.
+- Pads fired ~66 ms (4 frames) after your feet reached them: one ray from the body's centre only hit once the middle of the body was
+  over the disc. Now a footprint the body's width (`Config.Contact.PadFootprint`) is swept down: the launch comes 16-17 ms (one
+  frame) after the feet touch.
+- Gifts hid one frame after coming within reach and the server took them 31-36 ms later (Studio, no network latency). The user
+  still felt an occasional gift delay: not reproduced; see "What is next", item 1.
+- A Hopper's knockback played on the same frame its landing (Act) began.
+- Slide: the MCP keyboard tool did not reach the game, so the slide pose is not verified in Studio yet.
+- Round 5 captures for seeds 1 and 7 are in `docs/reviews/tile-layout-2026-10-05/` (`*_before_round4_round5.jpg`).
 
 ## What is done
 
@@ -43,12 +53,12 @@ integration harness only; its Studio play-test and the round 5 captures come nex
 | 2. Environment | Void atmosphere, depth-band fog, debris, a dim `VoidFloor` plate far below, a light that follows the player and a teal rim on the character. |
 | 3. Tile generation | `TileGen` v2: hub + plus-shaped islands, arms, bounce and lift launchers, ramps, steps, rails, spires, Rupture tiers; reachability proof; property tests. |
 | 4. Models | Style-guide tiles (3 thick, chamfers, tapered pillars, hub emblem), 3-part gifts, beacon with collar and lantern, billboard sprite enemies with telegraph glow and a cue. |
-| 5. Animation | Procedural R15 poses (walk, run, slide, air, dead, turn lean): 12 fps steps within a state, a state change shows on its frame with a 0.06 s blend. Fixed 2026-10-06: the pose showed nothing when Roblox swapped in the avatar's body parts (new joints) after spawn; joints are now re-found and the pose is written in PreSimulation. |
+| 5. Animation | Procedural R15 poses (walk, run, slide, air, dead, turn lean): 12 fps steps within a state, a state change shows on its frame with a 0.06 s blend. Fixed 2026-10-06: the pose showed nothing when Roblox swapped in the avatar's body parts (new joints) after spawn; joints are now re-found and the pose is written in PreSimulation. Fixed again in the local play-test: avatars on Roblox's newer joints use `AnimationConstraint`s instead of `Motor6D`s, and `PoseController` now drives both. |
 | 6. UI | `UIKit` look, HUD inside the safe area with named rows, next-goal card, affordable-upgrade highlights, offer cards, Builder Sans fonts. |
 | 7. Audit | Remotes and collection validated on the server; leaks and overlaps fixed (see commit history). |
 | 8. Module split | No behaviour change, one commit per split, full gate green after each. `TileGen` 704 -> 561 + `TileGeometry`; `MenuController` 677 -> 121-line shell + `MenuTabs/` (one module per tab, `MenuWidgets`); `PlotService` 1510 -> 252 (lifecycle, party guests, the plot tick) + `PlotState`, `AltarService`, `PlayerHazardService`, `WardenService`, `GiftService`, `RoundService`. Lower plot services call up only through handlers `RoundService.Start` registers. Nothing is over 600 lines; `tools/size-baseline.txt` is empty. |
 | 9. Tile layout (rounds 1-5) | Rounds 1-4 on `tile-layout-polish` (spacing and links, bounce pads from Depth 1, far links, a standalone raised hub, ring placement round the hub, no tucked islands, capped spire core; BounceVelocity 90 kept after the user's play-test). Round 5, the last layout round: small plots (width <= `OppositeFirstWidth` 5) link the hub both ways first, `Clearance` 14, spires on about half the plots (`SpireChance` 0.8 after placement losses), upper spire tiers hang off the core on brackets instead of their own pillars, and the end-to-end rule also stops a pad lining up with an arm. Seeds 1 and 7 pass every structural check (reachable, nothing dropped, all four quarters used). |
-| 10. Touch responsiveness | Gifts, pads and enemies act on the frame you touch them. `ContactMath` (shared, tested) holds the rules and a 0.4 s server-side position trail, so the server checks a touch against the path you took (lag never turns a real touch into a miss). Gifts hide and spark on touch and come back if the server refuses; pads launch from `MovementController` (the server no longer sends `Launch`); enemy touches are reported through the new `EnemyContact` remote (it can only hurt the reporter, and `EnemyService.Contact` re-checks both paths) with the stagger / knockback played at once and the server's echo swallowed. Knock-outs still wait for the server. Enemy hitboxes are 0.85x (`Config.Contact.EnemyHitboxScale`). |
+| 10. Touch responsiveness | Gifts, pads and enemies act on the frame you touch them. `ContactMath` (shared, tested) holds the rules and a 0.4 s server-side position trail, so the server checks a touch against the path you took (lag never turns a real touch into a miss). Gifts hide and spark on touch and come back if the server refuses; pads launch from `MovementController` the frame any part of your footprint is on one (`Config.Contact.PadFootprint`; the server no longer sends `Launch`); enemy touches are reported through the new `EnemyContact` remote (it can only hurt the reporter, and `EnemyService.Contact` re-checks both paths) with the stagger / knockback played at once and the server's echo swallowed. Knock-outs still wait for the server. Enemy hitboxes are 0.85x (`Config.Contact.EnemyHitboxScale`). |
 | 11. Config split | `ConfigFeel` (Movement, Surge, Slide, Pose, Death, Stances, Contact) split out of `Config` (598 -> 498 lines); the merged table's fingerprint was identical before and after. |
 
 Tooling: Luau CLI test runner with a Mock Roblox harness (`tools/run-tests.sh [--integration N]`), `tools/check.sh [--tests|--all|--fix]`,
@@ -56,14 +66,14 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
 
 ## What is next
 
-1. **Studio play-test of this branch, then merge to `main`.** Check: gifts vanish the instant you touch them (and none come
-   back), pads launch on landing, enemy hits feel fair with the smaller hitboxes, the character now runs and slides (it was
-   stiff), round-5 layouts on seeds 1 and 7 (`ScreenshotRig` captures for `docs/reviews/`, round 5 has none yet), spire
-   brackets read as holding the tiers. Tune `Config.Contact` and `Config.Pose` from what you see. Note GitHub `main` is
-   behind the local `main` described in earlier handoffs: push local `main` first and merge this branch into it.
-2. **Animate other players.** `Motor6D.Transform` is not replicated, so other players (party plots) still look stiff. Plan:
-   the server mirrors the slide flag as a character attribute (it already receives `SlideState`), and `PoseController`
-   drives every character, reading speed and air state from the replicated root velocity.
+1. **Your own feel check.** Slide (C / Left Shift) and the slide pose, which the MCP could not press; pads after the footprint
+   fix; gifts: the occasional delay you felt was not reproduced in Studio (normal gifts hide one frame after coming in reach).
+   If it happens again, note which gift (golden ones only count during the collapse), whether you were jumping or sliding,
+   and whether it was in Studio or a live server (live latency only delays the server's confirmation, not the hiding).
+   Tune `Config.Contact` and `Config.Pose` from what you feel.
+2. **Animate other players.** Joint transforms (`Motor6D` or `AnimationConstraint`) are not replicated, so other players (party
+   plots) still look stiff. Plan: the server mirrors the slide flag as a character attribute (it already receives
+   `SlideState`), and `PoseController` drives every character, reading speed and air state from the replicated root velocity.
 3. **Animation polish (after the play-test):** landing, pad-launch and hit reactions; more stride life if the glide reads
    too stiff (`Config.Pose.LegSwayDeg`).
 4. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
@@ -81,8 +91,10 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
 - The hub's teal ring rendered brighter than its colour values suggest in some screenshots (toned down, not re-verified).
 - `Place1.rbxl` is tracked although it is listed in `.gitignore`; Studio saves show up as a modified file. Do not rely on it for code.
 - Plot part count was measured only at Depth 1 (142 parts, budget 600); re-measure at high Depth and with many waiting gifts.
-- R6 avatars get no procedural pose (the game expects R15): set Avatar type to R15 in Game Settings if a play-test shows a stiff
-  character on an R6 avatar.
+- R6 avatars get no procedural pose (the game expects R15). The play-test character was R15 (on `AnimationConstraint` joints); Game
+  Settings' Avatar type cannot be read from a script, so confirm it shows R15 there.
+- Layout (round 5, last round before the models pass): seed 1's hub still sits at the east edge of its plot (islands N, S and W,
+  none E): a 4-island plot cannot fill every side. Seed 7's hub is central with islands all round.
 - A predicted enemy stagger can play when the server then refuses the hit (rare: a refused touch, or invulnerability the client
   does not know about). It is only movement feel; the server still decides every penalty.
 - Gifts: the client uses the base collect reach (items, class, slide); Hookshot and Phantom bonuses only exist on the server, so
