@@ -166,7 +166,10 @@ World.TileGen = {
 	SpireTierRise = 12,
 	SpireTiers = { 16, 14, 11, 9 }, -- pad sizes from the base up
 	SpireCore = 10.5, -- each tier's inner edge is this far from the spire's centre line (keeps tiers clear of each other)
-	SpireCoreWidth = 6, -- the stone column up the middle that makes a spire read as one tower
+	SpireCoreWidth = 12, -- the stone column up the middle that makes a spire read as one tower (tiers sit SpireCore from its axis)
+	SpireCapRise = 6, -- the column rises this far above the top tier...
+	SpireCapWidth = 15, -- ...and ends in a wider cap this big
+	SpireCapHeight = 2,
 	SpiresPerDepth = 20, -- one more spire every this many Depth past the unlock, up to MaxSpires
 	MaxSpires = 3,
 

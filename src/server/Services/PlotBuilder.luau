@@ -334,11 +334,11 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.EmberCore, VisualStyle.Materials.Emissive, math.rad(45)) -- the one glowing element
 end
 
--- A spire's core: a plain stone column from below its base tier up to its top tier, so the tiers read as one tower.
--- Decoration only (no collision), welded to the base tier so it falls with it.
+-- A spire's core: a stone column from below its base tier to above its top tier, with a wider cap, so the tiers read as
+-- one tower. Decoration only (no collision), welded to the base tier so it falls with it.
 local function buildSpireCore(spire, base: Part, origin: CFrame, parent: Instance)
 	local cfg = Config.TileGen
-	local top = spire.Top - THICK
+	local top = spire.Top + cfg.SpireCapRise
 	local bottom = (base:GetAttribute("SurfaceY") :: number) - origin.Position.Y - THICK - cfg.PillarDepth / #PILLAR_WIDTHS
 	local core = newPart(
 		"SpireCore",
@@ -349,6 +349,16 @@ local function buildSpireCore(spire, base: Part, origin: CFrame, parent: Instanc
 		parent
 	)
 	attach(base, core, false)
+	-- The cap: a wider slab crowning the column above the top tier, so the tower has a clear top.
+	local cap = newPart(
+		"SpireCap",
+		Vector3.new(cfg.SpireCapWidth, cfg.SpireCapHeight, cfg.SpireCapWidth),
+		origin * CFrame.new(spire.X, top + cfg.SpireCapHeight / 2, spire.Z),
+		Palette.StoneBase,
+		VisualStyle.Materials.Stone,
+		parent
+	)
+	attach(base, cap, false)
 end
 
 -- ===== Entry point =====

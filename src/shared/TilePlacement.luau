@@ -77,7 +77,12 @@ end
 
 -- How islands are spread so far: per direction around the hub (Crowd), the hub sides used by links (HubSides) and how
 -- many island pads sit on each line through the hub (Lines.X: along X, near z = 0; Lines.Z: along Z, near x = 0).
-export type Spread = { Crowd: { number }, HubSides: { [number]: boolean }, Lines: { X: number, Z: number } }
+export type Spread = {
+	Crowd: { number },
+	HubSides: { [number]: boolean },
+	Lines: { X: number, Z: number },
+	Quarters: { number }, -- island pads per quarter round the hub (TilePlacement.QuarterOf)
+}
 
 -- True when a pad centred at (x, z) would join a line through the hub that already holds AxisLineMax pads.
 local function lineFull(spread: Spread, x: number, z: number): boolean
@@ -87,6 +92,11 @@ local function lineFull(spread: Spread, x: number, z: number): boolean
 end
 
 -- Which of Config.TileGen.Sectors directions around the hub a point lies in.
+-- Which quarter round the hub (1-4, split along the hub's X and Z lines) a point lies in.
+function TilePlacement.QuarterOf(x: number, z: number): number
+	return (if x >= 0 then 1 else 2) + (if z >= 0 then 0 else 2)
+end
+
 function TilePlacement.SectorOf(x: number, z: number): number
 	local sectors = Config.TileGen.Sectors
 	return math.min(sectors, math.floor((math.atan2(z, x) + math.pi) / (2 * math.pi) * sectors) + 1)
@@ -95,7 +105,17 @@ end
 -- How an island joins the plot: its rise, the launcher it needs, whether a launcher sits at both ends (a far link across
 -- a wide gap) and the gap range. Every gap is what the jump (or launch) covers for that rise at base movement, less
 -- GapSafety and the half stud a launcher sits in from its tile's edge. nil when no jump can make the link.
-export type LinkPlan = { Rise: number, Launcher: string?, BothEnds: boolean, GapMin: number, GapMax: number }
+-- Side and Quarter, when set, pin where the island goes: Side is the direction (TilePlacement.Dirs) from its parent,
+-- Quarter the quarter round the hub its pad must land in.
+export type LinkPlan = {
+	Rise: number,
+	Launcher: string?,
+	BothEnds: boolean,
+	GapMin: number,
+	GapMax: number,
+	Side: number?,
+	Quarter: number?,
+}
 
 function TilePlacement.PlanLink(rng: Random, depth: number, forced: number?, allowLift: boolean): LinkPlan?
 	local cfg = Config.TileGen
@@ -130,13 +150,49 @@ function TilePlacement.PlanLink(rng: Random, depth: number, forced: number?, all
 	return { Rise = rise, Launcher = launcher, BothEnds = false, GapMin = cfg.GapMin, GapMax = cap }
 end
 
+-- The footprint (x0, x1, z0, z1) and pad centre of each island group among `placed` (bridges and launchers left out).
+local function footprints(placed: { Piece })
+	local out = {}
+	for _, p in placed do
+		if p.Kind ~= "Bridge" and p.Kind ~= "Launcher" then
+			local x0, x1, z0, z1 = bounds(p)
+			local f = out[p.Group]
+			if not f then
+				f = { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1 }
+				out[p.Group] = f
+			end
+			f.X0, f.X1, f.Z0, f.Z1 = math.min(f.X0, x0), math.max(f.X1, x1), math.min(f.Z0, z0), math.max(f.Z1, z1)
+			if not f.Pad and (p.Kind == "Pad" or p.Kind == "Hub") then
+				f.Pad = { p.X, p.Z }
+			end
+		end
+	end
+	return out
+end
+
+local function inside(f, x: number, z: number): boolean
+	return x > f.X0 and x < f.X1 and z > f.Z0 and z < f.Z1
+end
+
+-- True when the new island (footprint `mine`, pad centre (x, z)) would sit tucked inside another island's footprint, or
+-- wrap its own footprint round another island's centre: the two would read as one tangled island.
+local function tucked(mine, x: number, z: number, others): boolean
+	for _, f in others do
+		if inside(f, x, z) or (f.Pad and inside(mine, f.Pad[1], f.Pad[2])) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Tries to put `shape` (local pieces) a link gap (from `plan`) away from one of `parents`, facing it, clear of everything
--- placed. A link never joins two long pieces end to end, uses a side of the hub at most once, and the new pad never
--- joins a full line through the hub (`spread`). Of the valid spots found, prefers ones far out and in directions with
--- few islands.
+-- placed. A link never joins two long pieces end to end, uses a side of the hub at most once, the new pad never joins a
+-- full line through the hub (`spread`), and islands never tuck into each other's footprints. `plan.Side` / `plan.Quarter`
+-- pin the direction or the quarter. Of the valid spots found, prefers ones far out and in directions with few islands.
 function TilePlacement.FindSpot(rng: Random, shape: { Piece }, parents: { Piece }, placed: { Piece }, plan: LinkPlan, spread: Spread)
 	local cfg = Config.TileGen
 	local best, bestScore, found = nil, -math.huge, 0
+	local others = footprints(placed)
 	local shapeAnchors = {}
 	for _, p in shape do
 		if TilePlacement.IsAnchor(p) then
@@ -146,7 +202,7 @@ function TilePlacement.FindSpot(rng: Random, shape: { Piece }, parents: { Piece 
 	for _ = 1, cfg.PlaceTries do
 		local a = parents[rng:NextInteger(1, #parents)]
 		local b = shapeAnchors[rng:NextInteger(1, #shapeAnchors)]
-		local side = rng:NextInteger(1, 4)
+		local side = plan.Side or rng:NextInteger(1, 4)
 		local d = DIRS[side]
 		local gap = plan.GapMin + rng:NextNumber() * (plan.GapMax - plan.GapMin)
 		if a.Kind == "Hub" and spread.HubSides[side] then
@@ -182,6 +238,18 @@ function TilePlacement.FindSpot(rng: Random, shape: { Piece }, parents: { Piece 
 		end
 		if lineFull(spread, dx, dz) then
 			continue -- a spine of islands through the hub
+		end
+		if plan.Quarter and TilePlacement.QuarterOf(dx, dz) ~= plan.Quarter then
+			continue
+		end
+		local footprint = { X0 = math.huge, X1 = -math.huge, Z0 = math.huge, Z1 = -math.huge }
+		for _, p in shape do
+			local x0, x1, z0, z1 = bounds(p)
+			footprint.X0, footprint.X1 = math.min(footprint.X0, x0 + dx), math.max(footprint.X1, x1 + dx)
+			footprint.Z0, footprint.Z1 = math.min(footprint.Z0, z0 + dz), math.max(footprint.Z1, z1 + dz)
+		end
+		if tucked(footprint, dx, dz, others) then
+			continue
 		end
 		local clear = true
 		for _, mine in shape do

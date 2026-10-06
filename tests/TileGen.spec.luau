@@ -273,6 +273,53 @@ return function(test, expect)
 		end)
 	end)
 
+	test("the hub stays central: islands fill the quarters round it", function()
+		for _, case in { { 1, 3 }, { 3, 5 }, { 25, 6 }, { 60, 9 } } do
+			local quarters, offset, n = 0, 0, 60
+			for seed = 1, n do
+				local plot = TileGen.Generate(seed * 13, case[2], case[1], 0, 1, false)
+				local sx, sz, pads, seen = 0, 0, 0, {}
+				for _, p in plot.Pieces do
+					if p.Kind == "Pad" and p.Group == p.Island then
+						sx, sz, pads = sx + p.X, sz + p.Z, pads + 1
+						seen[(if p.X >= 0 then 1 else 2) + (if p.Z >= 0 then 0 else 2)] = true
+					end
+				end
+				for _ in seen do
+					quarters += 1
+				end
+				offset += math.sqrt((sx / pads) ^ 2 + (sz / pads) ^ 2) / plot.Radius
+			end
+			expect(quarters / n >= 3.4, string.format("Depth %d: islands use only %.2f quarters", case[1], quarters / n))
+			expect(offset / n <= 0.3, string.format("Depth %d: islands sit off to one side (%.2f of the radius)", case[1], offset / n))
+		end
+	end)
+
+	test("no island is tucked inside another island's footprint", function()
+		forEachPlot(3, function(plot)
+			local groups = {}
+			for _, p in plot.Pieces do
+				if p.Kind ~= "Bridge" and p.Kind ~= "Launcher" then
+					local x0, x1, z0, z1 = TileGeometry.Bounds(p)
+					local g = groups[p.Group] or { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1 }
+					g.X0, g.X1, g.Z0, g.Z1 = math.min(g.X0, x0), math.max(g.X1, x1), math.min(g.Z0, z0), math.max(g.Z1, z1)
+					if not g.Pad and (p.Kind == "Pad" or p.Kind == "Hub") then
+						g.Pad = p
+					end
+					groups[p.Group] = g
+				end
+			end
+			for ga, a in groups do
+				for gb, b in groups do
+					if ga ~= gb and a.Pad then
+						local x, z = a.Pad.X, a.Pad.Z
+						expect(not (x > b.X0 and x < b.X1 and z > b.Z0 and z < b.Z1), "island " .. ga .. " sits inside island " .. gb)
+					end
+				end
+			end
+		end)
+	end)
+
 	test("islands spread around the hub", function()
 		local used, plots = 0, 0
 		for seed = 1, 60 do

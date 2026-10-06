@@ -157,7 +157,7 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	local islands: { { Piece } } = { { hub } } -- islands[i] = the pieces of island i
 	local islandTier: { number } = { 0 }
 	local links: { { Piece } } = {} -- { parent anchor, child anchor } per planned jump
-	local spread: Spread = { Crowd = table.create(cfg.Sectors, 0), HubSides = {}, Lines = { X = 0, Z = 0 } }
+	local spread: Spread = { Crowd = table.create(cfg.Sectors, 0), HubSides = {}, Lines = { X = 0, Z = 0 }, Quarters = table.create(4, 0) }
 	local hubLinks = 0
 	local spires = {} -- { Base, X, Z, Top } per spire, for its core column
 	local plot: Plot = {
@@ -199,11 +199,20 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		if pad.Group == pad.Island then -- spire tiers cluster round their base and do not count as a line
 			spread.Lines.X += if math.abs(pad.Z) < cfg.AxisBand then 1 else 0
 			spread.Lines.Z += if math.abs(pad.X) < cfg.AxisBand then 1 else 0
+			spread.Quarters[TilePlacement.QuarterOf(pad.X, pad.Z)] += 1
 		end
 	end
 
-	-- Puts `shape` a link gap from one of the `parentIslands`. `forced` fixes the rise (starter, tiers). Returns success.
-	local function addIsland(shape: { Piece }, parentIslands: { number }, tier: number, forced: number?, allowLift: boolean): boolean
+	-- Puts `shape` a link gap from one of the `parentIslands`. `forced` fixes the rise (starter, tiers); `aim` pins the
+	-- direction from the parent (Side) or the quarter round the hub (Quarter). Returns success.
+	local function addIsland(
+		shape: { Piece },
+		parentIslands: { number },
+		tier: number,
+		forced: number?,
+		allowLift: boolean,
+		aim: { Side: number?, Quarter: number? }?
+	): boolean
 		local parents = {}
 		for _, index in parentIslands do
 			for _, p in islands[index] do
@@ -215,6 +224,9 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		local plan = TilePlacement.PlanLink(rng, depth, forced, allowLift)
 		if #parents == 0 or not plan then
 			return false -- nothing on the tier below to link to, or a rise no jump can make
+		end
+		if aim then
+			plan.Side, plan.Quarter = aim.Side, aim.Quarter
 		end
 		local spot = TilePlacement.FindSpot(rng, shape, parents, pieces, plan, spread)
 		if not spot then
@@ -322,7 +334,33 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			spread.HubSides[1], hubLinks = true, 1 -- DIRS[1] is +X
 			commit({ pad }, 0, { hub, pad }, { back })
 		end
-		for _ = 2, count do
+		-- The ring, so the hub stays central: the hub's other links, each on its own side and well below it (a bounce pad
+		-- back up), then one island in every quarter round the hub that is still empty. Random placement fills in after.
+		local ring = { 1, 2, 3, 4 } -- hub sides (TilePlacement.Dirs), in a random order
+		for i = 4, 2, -1 do
+			local j = rng:NextInteger(1, i)
+			ring[i], ring[j] = ring[j], ring[i]
+		end
+		for _, side in ring do
+			if hubLinks < cfg.HubLinks and #islands - 1 < count and not spread.HubSides[side] then
+				for _ = 1, cfg.ShapeRetries do
+					local drop = -rng:NextInteger(cfg.StarterDrop, cfg.BounceRise)
+					if addIsland(TilePieces.Island(rng, depth, roll), { 1 }, 0, drop, false, { Side = side }) then
+						break
+					end
+				end
+			end
+		end
+		for quarter = 1, 4 do
+			if spread.Quarters[quarter] == 0 and #islands - 1 < count then
+				for _ = 1, cfg.ShapeRetries do
+					if addIsland(TilePieces.Island(rng, depth, roll), islandsOfTier(0), 0, nil, false, { Quarter = quarter }) then
+						break
+					end
+				end
+			end
+		end
+		for _ = #islands, count do
 			-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
 			for _ = 1, cfg.ShapeRetries do
 				local parents = islandsOfTier(0)

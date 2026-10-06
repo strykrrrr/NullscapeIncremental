@@ -46,3 +46,6 @@ Tiles glow → crack → drop, edges inward, with a short warning before each dr
 - The height band must cover the whole island (ramps rise up to SlopeRiseMax), and bridges must inherit their tier; both were caught by the "hub stays the high point" test.
 - Round 2 at Depth 25 still showed a spine of islands on one line through the hub, and separate long pieces lining up end to end. Rule: at most AxisLineMax island pads on each line through the hub, and EndToEndClearance between ANY two long pieces on one line, not only linked ones.
 - Raising the hub above its neighbours by more than JumpRise means the starter (and the fallback starter) needs a bounce pad facing the hub; the generator adds it and a test checks it.
+- Round 3 pushed the hub to the plot's edge: every new rule removed spots near the hub, so islands chained off whichever side started first. Rule: place a ring first (the hub's links on their own sides, then one island per empty quarter) before random placement; a test checks quarters used and how far the islands' centre sits from the hub.
+- Islands could tuck into the concave corner of another (an L inside a plus's arms). Rule: no island's pad centre inside another island's footprint, checked both ways.
+- Splitting a pure generator: fingerprint thousands of generated pieces before and after; identical output proves the split changed no behaviour.
