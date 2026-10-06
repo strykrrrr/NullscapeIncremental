@@ -1,3 +1,18 @@
-* text=auto
-*.sh text eol=lf
-tools/size-baseline.txt text eol=lf
+# Every text file is stored and checked out with LF on every machine. StyLua, Selene and the Luau tools expect LF, and
+# Git for Windows' default core.autocrlf=true used to write CRLF on checkout and fail the format check. The repo also sets
+# core.autocrlf=false locally; these attributes are what keep it LF for anyone who clones it.
+* text=auto eol=lf
+
+# Binary files: never converted.
+*.rbxl binary
+*.rbxm binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
