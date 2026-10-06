@@ -31,10 +31,11 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
 
 ## What is next
 
-1. **Tile layout polish.** Review generated plots at several seeds and Depths against `docs/reference/gameplay` frames and the
-   style guide: island proportions, arm lengths and gap variety, more readable launcher placement, ramp and spire pacing, where gift
-   spots fall, how the plot reads from the hub at gameplay distance. Use the `roblox-map` skill and the TileGen property tests; keep the
-   reachability proof green.
+1. **Tile layout polish (branch `tile-layout-polish`, not merged).** Three rounds done (rig, spacing and links, bounce pads from
+   Depth 1, far links, a standalone hub, spiral spires, BounceVelocity 90); reviews and captures in `docs/reviews/tile-layout-2026-10-05/`.
+   Waiting on the user's own play-test of pad strength and jumps before merging. Whole-island rotation is deferred (approach agreed:
+   rotation in TileGeometry only, hub/spires/linked islands stay grid-aligned, tests that TileUnder finds every point on a rotated tile).
+   Hub top colour and gold surfaces are for the Models session.
 2. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
    layout (fonts only).
 3. **Art and effects polish:** beacon orbiting shards, collapse and bank VFX per the style guide (rewards brightest, short pooled bursts),

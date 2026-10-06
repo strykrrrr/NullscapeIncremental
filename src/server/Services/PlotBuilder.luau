@@ -26,9 +26,9 @@ local CHAMFER = Config.TileGen.Chamfer
 local PILLAR_WIDTHS = { 0.6, 0.45, 0.3, 0.16 } -- shares of the pad width, top to bottom: tapers to a rough point
 local PILLAR_TWIST = math.rad(17) -- each segment is turned a little, so the pillar looks hand-cut
 local DISC_HEIGHT = 0.6
-local CHEVRON_ARM = 2.4 -- each bar of a launcher's chevron (light on the pad, so the direction reads at a distance)
-local CHEVRON_WIDTH = 0.7
-local CHEVRON_HEIGHT = 0.2
+local CHEVRON_ARM = 3.2 -- each bar of a launcher's chevron (light on the pad, so the direction reads at a distance)
+local CHEVRON_WIDTH = 0.9
+local CHEVRON_HEIGHT = 0.3
 local RAIL_HEIGHT = 1
 local RAIL_WIDTH = 0.4
 local EMBLEM_RING_WIDTH = 0.5
@@ -344,7 +344,7 @@ local function buildSpireCore(spire, base: Part, origin: CFrame, parent: Instanc
 		"SpireCore",
 		Vector3.new(cfg.SpireCoreWidth, top - bottom, cfg.SpireCoreWidth),
 		origin * CFrame.new(spire.X, (top + bottom) / 2, spire.Z),
-		Palette.StoneShadow,
+		Palette.StoneLight, -- lighter than the pillars, so the core reads as the tower's spine against the void
 		VisualStyle.Materials.Stone,
 		parent
 	)

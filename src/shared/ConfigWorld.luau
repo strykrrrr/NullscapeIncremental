@@ -84,9 +84,9 @@ World.TileGen = {
 	PlainFloorDepth = 20, -- ...by this Depth
 
 	-- The spawn hub: a raised square in the middle of the plot (the beacon rises here). Warden fights use a big flat one.
-	HubSize = 26, -- larger than a pad, and raised (see HubTop)
+	HubSize = 32, -- clearly larger than any pad, and raised (see HubTop)
 	HubTop = 4,
-	StarterDrop = 5, -- the starter island sits this far below the hub (a plain jump back up), so the hub reads as raised
+	StarterDrop = 7, -- the starter island sits this far below the hub (a bounce pad back up), so the hub reads as raised
 	HubLinks = 3, -- islands linked straight to the hub (the starter included), each on a different side
 	HubClearance = 16, -- everything else keeps this far from the hub, so it stands alone
 	ArenaSize = 90,
@@ -124,15 +124,18 @@ World.TileGen = {
 	Sectors = 6, -- directions around the hub, for spreading islands evenly
 	SectorPenalty = 80, -- score lost per island already in a spot's direction
 	ChainChance = 0.35, -- share of islands linked to the newest island (winding paths) rather than any island
-	MinTop = -18, -- island heights relative to the hub's top: all below it, so the hub stays the high point
-	MaxTop = -2,
+	MinTop = -20, -- island heights relative to the hub's top: all well below it, so the hub stays the high point
+	MaxTop = -6,
+	AxisBand = 14, -- island pads this close to a line through the hub (along X or Z) count as lined up on it...
+	AxisLineMax = 2, -- ...and at most this many may line up on each line, so no spine of islands runs through the hub
 
 	-- Height changes between neighbours. Up to JumpRise you simply jump; bigger rises get a launcher pad on the lower tile.
 	JumpRise = 5, -- a plain jump peaks ~7.4 studs up (CharacterController JumpSpeed, Gravity); 5 leaves room to land
 	JumpRiseMin = 3, -- every link changes height by at least this much, so heights read and no two tiles look joined
 	FarChance = 0.3, -- share of links (from the bounce-pad unlock on) that cross a wide gap with a bounce pad at each end
-	FarGapMin = 9.5, -- a far link is at least this wide (up to what Config.Gifts.BounceVelocity reaches, less GapSafety)
-	EndToEndRatio = 2, -- a link never joins two pieces this elongated end to end along the jump (they read as one strip)
+	FarGapMin = 11, -- a far link is at least this wide (up to what Config.Gifts.BounceVelocity reaches, less GapSafety)
+	EndToEndRatio = 2, -- pieces this elongated count as "long": two long pieces never lie end to end on one line...
+	EndToEndClearance = 30, -- ...closer than this (they would read as one strip), whether linked or not
 	BounceRise = 9, -- a bounce pad (Config.Gifts.BounceVelocity) clears this much
 	LiftRise = 24, -- a lift pad (Config.Vertical.PadVelocity) clears this much
 	LauncherChance = 0.35, -- share of links (from the bounce-pad unlock on) that need a launcher

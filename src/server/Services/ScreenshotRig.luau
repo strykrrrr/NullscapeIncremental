@@ -1,6 +1,7 @@
 -- ScreenshotRig: Studio-only scene setup for visual verification (the roblox-visual-verify skill). In EDIT mode it builds
 -- plots from fixed seeds with the real TileGen and PlotBuilder, lights them like the game (EnvironmentService), places a
--- stand-in character and gifts, and returns the named camera presets (plot_topdown, plot_34, player_height, hub_close) so
+-- stand-in character and gifts, and returns the named camera presets (plot_topdown, plot_34, player_height, hub_close, and
+-- spire_view on plots with a spire) so
 -- every before/after capture uses the same scene and cameras. It reports the Studio viewport size with every setup and
 -- check, and warns when it differs from the baseline's (a wider window shows a plot smaller, so the comparison would be
 -- unfair). Teardown removes everything and restores Lighting.
@@ -39,6 +40,7 @@ local LIGHTING_PROPS = {
 local EYE = 5 -- eye height above the surface (a default character is ~5 studs)
 local FOLLOW_BACK, FOLLOW_UP = 14, 4 -- player_height: the camera sits behind and above the character, like gameplay
 local HUB_CLOSE = 12
+local SPIRE_VIEW_BACK, SPIRE_VIEW_UP = 70, 18 -- spire_view: this far from the spire's core, toward the hub, and above its middle
 local GIFTS_PER_TILE = 2
 local GOLDEN_EVERY = 7 -- every Nth gift placed is golden
 
@@ -181,7 +183,7 @@ local function presetsFor(plot, origin: Vector3): ({ [string]: Camera }, Vector3
 	local facing = Vector3.new(farPoint.X - hubTop.X, 0, farPoint.Z - hubTop.Z).Unit
 	local feet = hubTop + facing * (plot.Hub.SizeX / 2 - 3)
 	local distance = span * 0.9 + 40
-	return {
+	local cameras = {
 		plot_topdown = camera(centre + Vector3.new(0, span * 1.4 + 60, 0.5), centre),
 		plot_34 = camera(hubTop + away * distance + Vector3.new(0, distance, 0), centre),
 		-- Looks level (eye height) toward the farthest piece, so a tall spire does not tip the camera up off the character.
@@ -190,9 +192,22 @@ local function presetsFor(plot, origin: Vector3): ({ [string]: Camera }, Vector3
 			Vector3.new(farPoint.X, hubTop.Y + EYE, farPoint.Z)
 		),
 		hub_close = camera(hubTop + away * HUB_CLOSE + Vector3.new(0, HUB_CLOSE * 0.6, 0), hubTop),
-	},
-		feet,
-		facing
+	}
+	-- spire_view: the first spire seen from the hub's side, framed on the middle of its climb.
+	local spire = plot.Spires and plot.Spires[1]
+	if spire then
+		local baseTop = spire.Top
+		for _, p in plot.Pieces do
+			if p.Key == spire.Base then
+				baseTop = p.TopA
+			end
+		end
+		local core = origin + Vector3.new(spire.X, (baseTop + spire.Top) / 2, spire.Z)
+		local toHub = Vector3.new(hubTop.X - core.X, 0, hubTop.Z - core.Z)
+		toHub = if toHub.Magnitude > 1 then toHub.Unit else Vector3.new(1, 0, 0)
+		cameras.spire_view = camera(core + toHub * SPIRE_VIEW_BACK + Vector3.new(0, SPIRE_VIEW_UP, 0), core)
+	end
+	return cameras, feet, facing
 end
 
 -- The Studio viewport size in pixels { width, height }: the size every screen capture comes out at.

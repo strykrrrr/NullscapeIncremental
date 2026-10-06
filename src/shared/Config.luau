@@ -392,7 +392,7 @@ Config.Gifts = {
 	IgniteGoldenBonus = 0.1, -- each Ignite raises golden chance by 10% of base (permanent)
 	GildedCollapseWeight = 3, -- gilded tiles are 3x as likely to hold golden gifts during a collapse
 	BrittleDropDelay = 3, -- seconds after a step before a brittle tile falls
-	BounceVelocity = 70, -- upward launch speed from a bounce pad
+	BounceVelocity = 90, -- upward launch speed from a bounce pad (a level pad jump covers ~15 studs at base speed)
 }
 
 -- Launch badges (design doc "Badges and milestones"). Token rewards for tier badges are placeholders

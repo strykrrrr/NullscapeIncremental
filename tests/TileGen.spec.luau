@@ -53,6 +53,23 @@ local function launcherToward(plot, from, to)
 	return nil
 end
 
+-- True when two long pieces (Config.TileGen.EndToEndRatio) lie end to end on one line.
+local function endToEnd(a, b): boolean
+	local ratio = Config.TileGen.EndToEndRatio
+	local function longAxis(p)
+		local long, short = math.max(p.SizeX, p.SizeZ), math.min(p.SizeX, p.SizeZ)
+		return if long >= ratio * short then (if p.SizeX > p.SizeZ then "X" else "Z") else nil
+	end
+	local axis = longAxis(a)
+	if not axis or axis ~= longAxis(b) then
+		return false
+	end
+	local ax0, ax1, az0, az1 = TileGeometry.Bounds(a)
+	local bx0, bx1, bz0, bz1 = TileGeometry.Bounds(b)
+	local overlapX, overlapZ = math.min(ax1, bx1) - math.max(ax0, bx0), math.min(az1, bz1) - math.max(az0, bz0)
+	return if axis == "X" then overlapZ > 0 and overlapX <= 0 else overlapX > 0 and overlapZ <= 0
+end
+
 local function rectGap(a, b): number
 	local dx = math.max(0, (b.X - b.SizeX / 2) - (a.X + a.SizeX / 2), (a.X - a.SizeX / 2) - (b.X + b.SizeX / 2))
 	local dz = math.max(0, (b.Z - b.SizeZ / 2) - (a.Z + a.SizeZ / 2), (a.Z - a.SizeZ / 2) - (b.Z + b.SizeZ / 2))
@@ -125,6 +142,10 @@ return function(test, expect)
 						expect(
 							gap >= cfg.ParallelClearance - 1e-6 or TileGeometry.SideOverlap(a, b) < cfg.ParallelOverlap,
 							string.format("%s and %s run side by side %.2f apart", a.Key, b.Key, gap)
+						)
+						expect(
+							gap >= cfg.EndToEndClearance - 1e-6 or not endToEnd(a, b),
+							string.format("%s and %s lie end to end %.2f apart", a.Key, b.Key, gap)
 						)
 					end
 				end
@@ -238,6 +259,20 @@ return function(test, expect)
 		end)
 	end)
 
+	test("no spine of islands lines up through the hub", function()
+		local cfg = Config.TileGen
+		forEachPlot(4, function(plot)
+			local onX, onZ = 0, 0
+			for _, p in plot.Pieces do
+				if p.Kind == "Pad" and p.Group == p.Island and p.Tier == 0 then
+					onX += if math.abs(p.Z) < cfg.AxisBand then 1 else 0
+					onZ += if math.abs(p.X) < cfg.AxisBand then 1 else 0
+				end
+			end
+			expect(onX <= cfg.AxisLineMax and onZ <= cfg.AxisLineMax, string.format("%d / %d islands on the hub's lines", onX, onZ))
+		end)
+	end)
+
 	test("islands spread around the hub", function()
 		local used, plots = 0, 0
 		for seed = 1, 60 do
@@ -323,18 +358,29 @@ return function(test, expect)
 		expect(listed == spires, "every spire is listed for its core column")
 	end)
 
-	test("a starter island is always a plain jump from the hub", function()
+	test("a starter island sits StarterDrop below the hub, one jump (or bounce pad) away", function()
+		local cfg = Config.TileGen
 		forEachPlot(6, function(plot)
-			local nearest, gifts = math.huge, false
+			local nearest, gifts, pad = math.huge, false, false
 			for _, p in plot.Pieces do
 				if p.Island == 2 then
 					nearest = math.min(nearest, rectGap(plot.Hub, p))
 					gifts = gifts or p.Gifts
-					if p.Kind ~= "Launcher" and p.TopA == p.TopB then
-						expect(math.abs(p.TopA - plot.Hub.TopA) <= Config.TileGen.JumpRise + 1e-6, "starter needs more than a plain jump")
+					if p.Kind == "Launcher" then
+						pad = pad or aimsAt(p, plot.Hub)
 					end
 				end
 			end
+			for _, link in plot.Links do
+				if link[1] == plot.Hub.Key then
+					for _, p in plot.Pieces do
+						if p.Key == link[2] and p.Island == 2 then
+							expect(math.abs(plot.Hub.TopA - p.TopA - cfg.StarterDrop) < 1e-6, "starter is not StarterDrop below the hub")
+						end
+					end
+				end
+			end
+			expect(cfg.StarterDrop <= cfg.JumpRise or pad, "starter has no bounce pad facing the hub")
 			expect(nearest <= Config.TileGen.GapMax + 1e-6, "starter island is not next to the hub: " .. nearest)
 			for _, p in plot.Pieces do
 				if p.Island == 2 and p.Kind == "Pad" then
