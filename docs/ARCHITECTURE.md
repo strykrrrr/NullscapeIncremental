@@ -1,6 +1,6 @@
 # Architecture
 
-**Updated:** 2026-10-06, on `vfx-pass` rebased onto `main` `a584274` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
+**Updated:** 2026-10-06, on `main` after merging `vfx-pass` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
 
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
@@ -86,7 +86,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `DailyService`, `BadgeService`, `LeaderboardService`, `EventService`, `PassService` | Daily reward and quests, badges, leaderstats/OrderedDataStore, server-wide events, gamepass multipliers | Data, Economy | PlotService |
 | `EnvironmentService` | Template cleanup, lighting, sky, void floor and debris (`ApplyLighting`, `BuildVoidFloor`, `ScatterDebris` are public for the rig) | Config, VisualStyle | Main, ScreenshotRig |
 | `PlotBuilder` | Turns a TileGen plot into Parts (bevelled slabs, slopes, stairs, launchers with a chevron, pillars, hub emblem, spire core columns) and writes the surface attributes; `GiftSpot` answers where a gift sits on a built tile (slopes included) | Config, VisualStyle, PartUtil | RoundService, GiftService, ScreenshotRig |
-| `PropBuilder` | The 3D props that are not tiles: gifts, beacon, altars, mines, Echo, Warden | Config, VisualStyle, PartUtil | RoundService, GiftService, AltarService, WardenService, EnemyService |
+| `PropBuilder` | The 3D props that are not tiles: gifts, beacon and its gold light beam (`BeaconBeam`), altars, mines, Echo, Warden | Config, VisualStyle, PartUtil | RoundService, GiftService, AltarService, WardenService, EnemyService |
 | `PartUtil` | Part helpers: anchored `Fixture` for script-moved props, welded `Attach` for falling tiles, `MoveTo`, `PartsOf` | - | PlotBuilder, PropBuilder, EnemyService, RoundService |
 | `UnlockAnnouncer` | The one-line message the first time a feature unlocks | Config, TrialMath, DataService | RoundService, PlotService |
 | `TileCrumble` | The only way a tile breaks: warn, then drop | Config | RoundService, PlayerHazardService, EnemyService |
@@ -171,7 +171,7 @@ module may only shrink. Modules over 400 lines:
 
 ## Known structure issues (for the next structure audit)
 
-- `RoundService` (405) is the one place that knows the whole round; it is over 400 since the collapse and bank effects; next to watch.
+- `RoundService` (389) is the one place that knows the whole round; it is under the limit but is the next to watch.
 - `EnemyService` repeats the "solid, GiftSpot tile" filter that gift spawning and altars also use: a shared `PlotQueries` helper would remove it.
 - Gifts are three parts (cube, ribbon, bow) up to `Config.Props` detail limits, then a plain cube beyond 60 waiting gifts;
   golden gifts add a light up to 12. Plot part count was 142 at Depth 1 (budget 600): re-measure at high Depth.

@@ -1,7 +1,7 @@
 # Handoff
 
 **Updated:** 2026-10-06. Branch `main`, with `claude/cool-cray-uj7j9j` (tile layout rounds 1-5, touch responsiveness, the pose
-fix) merged in. See "Branches". Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
+fix) and `vfx-pass` (pooled VFX system, five effects, the gold beacon beam) merged in. See "Branches". Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` and `docs/PLACE_MAP.md`, before opening code.
 
 ## Current state
 
@@ -9,7 +9,7 @@ A playable Roblox incremental game (fan game inspired by Nullscape). One solo pl
 the plot collapses, touch the beacon to bank, Depth goes up, repeat. Layers on top: Ignite / Ascend / Rupture prestige,
 classes, items, curses and enemy offers, trials, party plots, offline earnings. Server-authoritative; all numbers are `BigNum`.
 
-Checks are green: `tools/check.sh --all` (StyLua, Selene, size ratchet, 190 unit tests, 300 s integration run, 0 script errors).
+Checks are green: `tools/check.sh --all` (StyLua, Selene, size ratchet, 200 unit tests, 300 s integration run, 0 script errors).
 The last Studio play-test (Rojo connected) showed the round flow, the new HUD, offers, the Hopper sprite and the collapse
 working, with a clean console (the only message is the expected "DataStore unavailable" in Studio). After the module split
 a play-test confirmed the plot builds, gifts spawn and every menu tab renders, with the same clean console.
@@ -20,16 +20,18 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
 
 | Branch | Where | Status |
 | --- | --- | --- |
-| `main` | main folder | Module split, plus `claude/cool-cray-uj7j9j` merged: tile layout rounds 1-5 (`ScreenshotRig`, `TilePieces`, `TilePlacement`), `ConfigFeel`, touch responsiveness, the pose fix. |
+| `main` | main folder | Module split, plus `claude/cool-cray-uj7j9j` merged: tile layout rounds 1-5 (`ScreenshotRig`, `TilePieces`, `TilePlacement`), `ConfigFeel`, touch responsiveness, the pose fix; plus `vfx-pass` merged (`e55d79d`). |
 | `claude/cool-cray-uj7j9j` | GitHub only | The cloud session's branch (rounds 1-4 from `tile-layout-polish` plus round 5, `ConfigFeel`, responsiveness, pose fix). Merged into `main`. |
 | `tile-layout-polish` | - | Rounds 1-4; contained in `main` through the cloud branch. Its last commit (`f4d52e5`) only touched this file and is superseded. |
-| `vfx-pass` | worktree `../NullscapeIncremental-vfx` | Rebased onto `main` (`a584274`), gate green; not merged, not play-tested, not on GitHub. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets) and five effects: gift and golden pickup, collapse start, tile crack and drop, bank. Textures are engine stand-ins (see `docs/VFX.md`). |
+| `vfx-pass` | local only | Merged into `main` (`e55d79d`); worktree removed. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets), five effects (gift and golden pickup, collapse start, tile crack and drop, bank) and the gold beacon beam. Textures are engine stand-ins (see `docs/VFX.md`). |
 | `claude/kind-feynman-aegbqs`, `phase3-tiles`, `phase4-models`, `tooling` | - | Old phase branches, all merged into `main`; kept for history. |
 
-**Merging `vfx-pass`.** Rebased onto `main` `a584274`. It adds `ConfigVFX`, `VFXController`, `VFXLibrary`, `VFXService`,
-`VFXMath` and the `PlayVFX` remote, and edits `ConfigWorld`, `GiftService`, `RoundService`, `FeedbackController`, `ClientMain`,
-the test runner, harness and docs. Pickup effects follow touch responsiveness: they play on `GiftTouched` (the frame you touch the
-gift) and the server's `Pickup` plays them only when not `Predicted`. Play-test with Rojo serving from the worktree, then merge.
+**`vfx-pass` (merged 2026-10-06).** Adds `ConfigVFX`, `VFXController`, `VFXLibrary`, `VFXService`, `VFXMath`, the `PlayVFX`
+remote and `PropBuilder.BeaconBeam`. Pickup effects follow touch responsiveness: they play on `GiftTouched` (the frame you touch
+the gift) and the server's `Pickup` plays them only when not `Predicted`. Your play-test found the beacon column thin, overlapping
+the pillar, yellow and see-through, and the effects plain and generic. The column is now a gold Beam from the lantern's top and the
+bank burst was rebuilt; a frozen-frame review with a fresh reviewer is in `docs/reviews/vfx-2026-10-06/`. Agreed next: an art pass
+on a new branch with our own texture set (drawn in code, uploaded to your Roblox account through Studio), see "What is next".
 
 **Studio play-test of the merge (2026-10-06, local, Rojo from the main folder).** Measured frame by frame through the MCP:
 - The character is R15, but on Roblox's newer avatar joints: every joint is an `AnimationConstraint` (no `Motor6D` at all), so the
@@ -77,14 +79,16 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
    too stiff (`Config.Pose.LegSwayDeg`).
 4. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
    layout (fonts only).
-5. **Art and effects polish (needs Studio):** the pooled VFX system and the first five effects are on `vfx-pass` (gift and golden
-   pickup, collapse start, tile crack and drop, bank; see `docs/VFX.md`), rebased onto `main`, not yet play-tested or merged.
-   Still to do: phase-freeze review of those effects in Studio, our own texture library in place of the engine stand-ins, the
-   remaining style-guide effects (Ignite, enemy telegraph, hit / shield break, class abilities, curse accepted, slide dust onto
+5. **VFX art pass (new branch, needs Studio).** The player's verdict on the effects: plain, generic, "AI-looking"; the bar is a
+   professional game with its own look. Draw an original texture set in code (soft dot, hard spark, clean ring, 4-point star,
+   puff, gradient strip, shard, ribbon curl), upload it through Studio (agreed), put the ids in `Config.VFX.Textures`, then
+   redesign every effect around it and fix the deferred review items in `docs/VFX.md` (soft beam edges, non-tiling sparkle,
+   clean halo, warm lantern focal point). Frozen-frame review with a fresh reviewer after each effect. Then the remaining
+   style-guide effects (Ignite, enemy telegraph, hit / shield break, class abilities, curse accepted, slide dust onto
    VFX), beacon orbiting shards, final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder
    tones. Hub top colour and gold surfaces. Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
 6. **Watch list (400-600 lines):** `FeedbackController` 525, `Config` 498, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
-   `ClientState` 412, `RoundService` 405. Split plans are in `docs/ARCHITECTURE.md`.
+   `ClientState` 412. Split plans are in `docs/ARCHITECTURE.md`.
 
 ## Known issues
 

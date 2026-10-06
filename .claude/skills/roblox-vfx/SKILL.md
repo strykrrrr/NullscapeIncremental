@@ -30,3 +30,6 @@ A burst lasts under a second, so a random screenshot proves nothing. In a Studio
 ## Lessons (append here when something goes wrong, with the reason)
 - Effect definitions live in `ConfigVFX`, which the standalone Luau tests load: no Roblox types there (`Vector3`, `Color3`). Use number tables (`Area = { x, y, z }`) and palette key names; the client converts them.
 - The integration harness runs the real client scripts, so new Roblox types or methods used by VFX code (sequences, `Clone`, `Emit`) must be added to `tools/harness/Mock.luau`, or the controller silently fails to start (it only warns).
+- Stock engine particle textures are not what their names say: `explosion01_core` is orange fire and `fire_sparks` is nearly invisible (checked in Studio with a texture grid). Preview any texture on a neutral white particle before using it; the neutral soft dot is `explosion01_implosion`.
+- `Squash` on a VelocityParallel particle: negative values stretch it along its flight (streaks), positive values flatten it into a bar across it.
+- A Beam without a texture is a flat, hard-edged strip; stacking a narrow bright core and a wider glow reads as light, but a third very transparent layer turns muddy brown on the dark void. Soft edges need a gradient texture.
