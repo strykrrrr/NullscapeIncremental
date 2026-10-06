@@ -241,6 +241,7 @@ local function collect(player: Player, giftId)
 			AtRisk = not gift.Instant,
 			Combo = 0,
 		})
+		VFXService.Play("GoldenPickup", giftPosition, nil, player) -- the collector plays it on touch or from the Pickup event
 	else
 		-- Skill multipliers: combo (pickups in a row) and Momentum (smooth fast routes), both server-computed.
 		local meters = rt(player).Meters

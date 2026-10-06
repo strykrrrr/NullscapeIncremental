@@ -83,4 +83,67 @@ VFX.Effects.GiftPickup = {
 	},
 }
 
+-- Golden gift pickup (Action): white flash and a gold light pulse, gold ring, ten spinning stars, soft gold glow.
+VFX.Effects.GoldenPickup = {
+	Life = 0.5,
+	Max = 14,
+	AllAround = true,
+	Light = { Color = "Gold", Brightness = 4, Range = 14, Seconds = 0.35 },
+	Layers = {
+		{
+			Name = "Flash",
+			Texture = "SoftDot",
+			Color = "Text",
+			Count = 1,
+			Lifetime = { 0.15, 0.15 },
+			Speed = { 0, 0 },
+			Size = { 1, 4, 0 },
+			Spread = 0,
+			LightEmission = 1,
+		},
+		{
+			Name = "Ring",
+			Texture = "Ring",
+			Color = "Gold",
+			Count = 1,
+			Lifetime = { 0.3, 0.3 },
+			Speed = { 0, 0 },
+			Size = { 1, 6, 7 },
+			Alpha = 0.1,
+			Hold = 0.1,
+			Spread = 0,
+			LightEmission = 1,
+			Secondary = true,
+		},
+		{
+			Name = "Stars",
+			Texture = "Star",
+			Color = "Gold",
+			Count = 10,
+			Lifetime = { 0.3, 0.42 },
+			Speed = { 12, 20 },
+			Size = { 0.4, 1, 0 },
+			Spread = 180,
+			Drag = 6,
+			Rise = -8,
+			LightEmission = 1,
+			Rotation = { 0, 360 },
+			RotSpeed = { -240, 240 },
+		},
+		{
+			Name = "Glow",
+			Texture = "SoftDot",
+			Color = "Gold",
+			Count = 2,
+			Lifetime = { 0.35, 0.35 },
+			Speed = { 0, 1 },
+			Size = { 2, 3.5, 0 },
+			Alpha = 0.5,
+			Spread = 180,
+			LightEmission = 0.6,
+			Secondary = true,
+		},
+	},
+}
+
 return VFX

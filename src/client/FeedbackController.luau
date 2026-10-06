@@ -45,11 +45,6 @@ local function reduced(): boolean
 	return ClientState.Settings.ReduceEffects == true
 end
 
-local function rootPart(): BasePart?
-	local character = player.Character
-	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-end
-
 -- ===== Pickup pops =====
 
 local function floatingText(position: Vector3, text: string, color: Color3, size: number)
@@ -81,21 +76,6 @@ local function floatingText(position: Vector3, text: string, color: Color3, size
 	table.insert(anims, { Kind = "text", Part = part, Age = 0, Life = 0.85, Label = label })
 end
 
-local function spark(from: Vector3)
-	local part = Instance.new("Part")
-	part.Name = "PickupSpark"
-	part.Shape = Enum.PartType.Ball
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.Size = Vector3.new(0.7, 0.7, 0.7)
-	part.Color = Palette.Gold
-	part.Material = VisualStyle.Materials.Emissive
-	part.Position = from
-	part.Parent = Workspace
-	table.insert(anims, { Kind = "spark", Part = part, Age = 0, Life = 0.22, From = from })
-end
-
 local function onPickup(info)
 	local variantColor = if info.Variant then VisualStyle.VariantColors[info.Variant] else nil
 	local color = if info.Golden then Palette.Gold elseif variantColor then variantColor else Palette.Text
@@ -106,13 +86,7 @@ local function onPickup(info)
 	local size = if info.Golden or info.Variant then 26 else math.clamp(18 + (info.Combo or 0) * 0.15, 18, 26)
 	floatingText(info.Pos, text, color, size)
 	if not info.Predicted then -- a touched gift already played its effect on the frame of the touch
-		if info.Golden then
-			if not reduced() then
-				spark(info.Pos)
-			end
-		else
-			VFXController.Play("GiftPickup", CFrame.new(info.Pos), { Own = true })
-		end
+		VFXController.Play(if info.Golden then "GoldenPickup" else "GiftPickup", CFrame.new(info.Pos), { Own = true })
 	end
 end
 
@@ -287,7 +261,6 @@ local function animateGifts(dt: number)
 end
 
 local function stepAnims(dt: number)
-	local root = rootPart()
 	for i = #anims, 1, -1 do
 		local a = anims[i]
 		a.Age += dt
@@ -300,9 +273,6 @@ local function stepAnims(dt: number)
 			end
 		elseif a.Kind == "dust" and a.From then
 			a.Part.Position = a.From + Vector3.new(0, f * 1.4, 0)
-			a.Part.Transparency = f
-		elseif a.Kind == "spark" and root and a.From then
-			a.Part.Position = a.From:Lerp(root.Position, f)
 			a.Part.Transparency = f
 		end
 		if f >= 1 or not a.Part.Parent then
@@ -462,11 +432,7 @@ function FeedbackController.Start()
 
 	ClientState.Pickup:Connect(onPickup)
 	ClientState.GiftTouched:Connect(function(_id, position, golden)
-		if not golden then
-			VFXController.Play("GiftPickup", CFrame.new(position), { Own = true })
-		elseif not reduced() then
-			spark(position)
-		end
+		VFXController.Play(if golden then "GoldenPickup" else "GiftPickup", CFrame.new(position), { Own = true })
 	end)
 	ClientState.SlideFx:Connect(slideDust)
 	ClientState.Died:Connect(function(info)
