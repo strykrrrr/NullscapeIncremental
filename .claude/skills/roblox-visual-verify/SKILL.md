@@ -38,4 +38,8 @@ Add presets when a new area or asset type appears. Edit-mode screenshots are rel
 - UI under the Roblox top bar or panels overlapping.
 
 ## Lessons (append here when something goes wrong, with the reason)
-- (empty)
+- Edit-mode `require` in Studio MCP calls keeps the old module after Rojo syncs new source, so the rig ran stale PlotBuilder/TileGen. Rule: run `ScreenshotRig` from fresh clones: clone `ReplicatedStorage.Shared` in place of the original (move the original to ServerStorage) and clone `Server.Services`, require the clone's `ScreenshotRig`, then destroy the clones and put `Shared` back in the same call.
+- A cloned rig module alone cannot require its siblings. Rule: always clone the whole `Services` folder, also for `Teardown`.
+- `screen_capture` calls time out when sent in parallel. Rule: capture one preset at a time.
+- Studio draws a skeleton gizmo over an R15 dummy even without joints. Rule: the rig uses a plain-part 5-stud figure with the game's player light and teal rim.
+- The game's void lighting makes plot_topdown / plot_34 very dark from 300+ studs (dense atmosphere). Judge layout on them, colour on player_height and close presets.

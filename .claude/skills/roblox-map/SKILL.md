@@ -38,3 +38,6 @@ Tiles glow → crack → drop, edges inward, with a short warning before each dr
 ## Lessons (append here when something goes wrong, with the reason)
 - makeLauncher crashed 3% of plots with `math.clamp max < min`: a NaN from an unreachable arc solve. Rule: reject the placement instead of clamping.
 - Some plots had no gift tiles: no island fit beside the hub. Rule: always place the guaranteed starter island first.
+- Plots read as one flat grid: every gap was 5-7.5 studs, islands only 4 apart, arms of neighbours ran parallel. Rule: one planned link per island (gap sized to its rise via JumpReach, facing overlap capped), and every other piece pair keeps Clearance, or ParallelClearance when side by side (tests enforce both).
+- Depth 1 plots were nearly flat because JumpRise was well under the real jump apex (~7.4). Rule: derive height steps from the jump arc, and give every non-level link a minimum rise so heights read.
+- A spire built island-by-island stepped sideways into a diagonal line. Rule: build structures (spires) as one group with their own geometry, exempt from inter-island spacing among themselves.

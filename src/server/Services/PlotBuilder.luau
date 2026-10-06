@@ -5,7 +5,7 @@
 --   * Pads, the hub and arms: a dark body, a lighter 45 degree chamfer trim, and a coloured top inset that carries the
 --     tile type. Pads and the hub get four chamfers (6 parts with the body and inset); arms get the two long edges.
 --   * Ramps and beams are tilted slabs; steps are solid treads; rails add two side rails.
---   * Launchers (bounce / lift) are flat discs sitting on a tile.
+--   * Launchers (bounce / lift) are flat discs sitting on a tile, with a chevron pointing at the tile they launch you to.
 --   * Pads and the hub stand on a rough, stepped taper going down into the void.
 -- It also owns where a gift sits on a built tile (GiftSpot), since it writes the surface attributes that answer it.
 -- Everything that can fall is welded to its piece, so it falls together and is destroyed with it (TileCrumble.Drop).
@@ -22,9 +22,12 @@ local PlotBuilder = {}
 local Palette = VisualStyle.Palette
 local THICK = Config.TileGen.Thickness
 local CHAMFER = Config.TileGen.Chamfer
-local PILLAR_WIDTHS = { 0.6, 0.4, 0.22 } -- shares of the pad width, top to bottom: tapers to a rough point
+local PILLAR_WIDTHS = { 0.6, 0.45, 0.3, 0.16 } -- shares of the pad width, top to bottom: tapers to a rough point
 local PILLAR_TWIST = math.rad(17) -- each segment is turned a little, so the pillar looks hand-cut
 local DISC_HEIGHT = 0.6
+local CHEVRON_ARM = 1.8 -- each bar of a launcher's chevron
+local CHEVRON_WIDTH = 0.45
+local CHEVRON_HEIGHT = 0.15
 local RAIL_HEIGHT = 1
 local RAIL_WIDTH = 0.4
 local EMBLEM_RING_WIDTH = 0.5
@@ -185,6 +188,22 @@ local function buildLauncher(piece, origin: CFrame, parent: Instance): Part
 	local ring = disc("Tile_" .. piece.Key, piece.SizeX, top - DISC_HEIGHT / 2, look.Trim, material(look.TrimMaterial))
 	ring:SetAttribute("TileType", piece.Type)
 	floor(ring, disc("Pad", piece.SizeX * 0.66, top - DISC_HEIGHT / 2 + 0.05, look.Inset, material(look.InsetMaterial)), piece.Type)
+	-- A chevron on the pad pointing along (Axis, Sign): the way to the tile this launcher reaches.
+	local aim = if piece.Axis == "X" then Vector3.new(piece.Sign, 0, 0) else Vector3.new(0, 0, piece.Sign)
+	local tip = Vector3.new(piece.X, top + 0.05 + CHEVRON_HEIGHT / 2, piece.Z) + aim * (piece.SizeX * 0.2)
+	local facing = CFrame.new(tip) * CFrame.Angles(0, math.atan2(-aim.X, -aim.Z), 0) -- -Z points along aim
+	for _, side in { -1, 1 } do
+		local bar = newPart(
+			"Chevron",
+			Vector3.new(CHEVRON_WIDTH, CHEVRON_HEIGHT, CHEVRON_ARM),
+			origin * facing * CFrame.Angles(0, side * math.rad(45), 0) * CFrame.new(0, 0, CHEVRON_ARM / 2),
+			look.Trim,
+			material(look.TrimMaterial),
+			parent
+		)
+		bar.CastShadow = false
+		attach(ring, bar, false)
+	end
 	return ring
 end
 

@@ -11,6 +11,7 @@ local TileGeometry = {}
 export type Piece = {
 	Key: string,
 	Island: number,
+	Group: number, -- islands built as one structure share it (a spire's tiers); otherwise the island number
 	Kind: string, -- Hub | Pad | Arm | Launcher | Bridge
 	Style: string, -- Flat | Ramp | Steps | Beam | Rail
 	X: number,
@@ -19,8 +20,8 @@ export type Piece = {
 	SizeZ: number,
 	TopA: number, -- surface height at the start of the piece (its near end for slopes)
 	TopB: number, -- surface height at the far end (same as TopA when flat)
-	Axis: string, -- "X" or "Z": the way a slope runs
-	Sign: number, -- +1 or -1: which way along Axis the surface goes from TopA to TopB
+	Axis: string, -- "X" or "Z": the way a slope runs (for a launcher: the way it points)
+	Sign: number, -- +1 or -1: which way along Axis the surface goes from TopA to TopB (launcher: points)
 	Type: string, -- tile type (Plain, Rich, Brittle, Ice, Gilded, Bounce, Lift)
 	Gifts: boolean, -- gifts, enemies and altars may stand here
 	Tier: number,
@@ -31,6 +32,7 @@ export type Plot = {
 	Tiers: number,
 	Pieces: { Piece },
 	Hub: Piece,
+	Links: { { string } }, -- { parentKey, childKey }: the planned jump that joins each island to the plot
 	Radius: number, -- furthest any piece corner is from the hub
 	Removed: number, -- islands the reachability check had to drop (always 0 in practice; tests assert it)
 }
@@ -62,6 +64,20 @@ function TileGeometry.GapBetween(a: Piece, b: Piece): number
 	return math.sqrt(dx * dx + dz * dz)
 end
 
+-- How long two pieces lie side by side: when they are apart along one axis only, the length their facing edges overlap
+-- along the other; 0 when they are apart diagonally or overlap.
+function TileGeometry.SideOverlap(a: Piece, b: Piece): number
+	local ax0, ax1, az0, az1 = TileGeometry.Bounds(a)
+	local bx0, bx1, bz0, bz1 = TileGeometry.Bounds(b)
+	local overlapX, overlapZ = math.min(ax1, bx1) - math.max(ax0, bx0), math.min(az1, bz1) - math.max(az0, bz0)
+	if overlapX > 0 and overlapZ <= 0 then
+		return overlapX
+	elseif overlapZ > 0 and overlapX <= 0 then
+		return overlapZ
+	end
+	return 0
+end
+
 -- Surface height of a piece at a point (flat pieces are constant; slopes run from TopA to TopB along their axis).
 function TileGeometry.SurfaceY(p: Piece, x: number, z: number): number
 	if p.TopA == p.TopB then
@@ -89,10 +105,11 @@ end
 
 -- ===== Reachability (movement numbers come from Config) =====
 
-local function launchSpeedOf(p: Piece): number?
-	if p.Type == "Bounce" then
+-- Launch speed of a launcher tile type (Bounce, Lift), or nil for anything you jump from.
+function TileGeometry.LaunchSpeed(tileType: string?): number?
+	if tileType == "Bounce" then
 		return Config.Gifts.BounceVelocity
-	elseif p.Type == "Lift" then
+	elseif tileType == "Lift" then
 		return Config.Vertical.PadVelocity
 	end
 	return nil
@@ -117,7 +134,7 @@ local function canHop(p: Piece, q: Piece): boolean
 	local az, bz = TileGeometry.Nearest1d(pz0, pz1, qz0, qz1)
 	local d = math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
 	local rise = TileGeometry.SurfaceY(q, bx, bz) - TileGeometry.SurfaceY(p, ax, az)
-	return TileGeometry.JumpReach(rise, launchSpeedOf(p)) >= d
+	return TileGeometry.JumpReach(rise, TileGeometry.LaunchSpeed(p.Type)) >= d
 end
 
 -- Returns (ok, keys of pieces that cannot be reached from the hub or cannot get back to it).

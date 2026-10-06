@@ -85,35 +85,50 @@ World.TileGen = {
 
 	-- The spawn hub: a raised square in the middle of the plot (the beacon rises here). Warden fights use a big flat one.
 	HubSize = 26, -- larger than a pad, and raised (see HubTop)
-	HubTop = 3,
+	HubTop = 4,
+	StarterDrop = 3, -- the starter island sits this far below the hub (a plain jump back up), so the hub reads as raised
 	ArenaSize = 90,
 
-	-- Islands: a plus-shaped tile is a centre pad with 2-4 arms. Plot Size (grid width 3-9) sets how many islands there are.
+	-- Islands: a centre pad with arms, in one of several shapes (TilePieces). Plot Size (grid width 3-9) sets how many.
 	IslandsPerWidth = 1.5,
-	PadWide = 20, -- style guide: pads are 14-20 square
-	PadNarrow = 14,
-	ArmsMin = 2,
-	ArmsMax = 4,
+	Shapes = { Plus = 0.3, T = 0.25, L = 0.15, Bend = 0.15, Long = 0.15 }, -- shape odds (sum to 1)
+	PadMin = 14, -- style guide: pads are 14-20 square
+	PadMax = 20,
 	ArmMin = 20, -- arms are 20-48 long
 	ArmMax = 48,
 	ArmWide = 12, -- 10-14 wide; the narrow variant is 6
 	ArmNarrow = 6,
+	ArmWideShare = 0.75, -- most arms are wide; narrow ones are the exception
+	BendArmMin = 18, -- each leg of a Bend (an arm that turns 90 degrees at its tip)
+	BendArmMax = 30,
+	LongMin = 36, -- a Long island is one platform this long...
+	LongMax = 52,
+	LongWidthMax = 18, -- ...and PadMin to this wide
 
-	-- Placement: islands sit a jumpable gap apart, facing each other, and never closer than Clearance to anything else.
-	GapMin = 5,
-	GapMax = 7.5, -- a plain jump (JumpRise) must clear this plus half a stud (see TileGeometry.JumpReach)
-	Clearance = 4,
-	MinOverlap = 4, -- facing edges overlap by at least this much, so the jump is a straight run
+	-- Placement: each island is linked to one placed piece by a jumpable gap, facing it; everything else keeps its distance.
+	GapMin = 6,
+	GapMax = 8.5, -- capped further by the jump reach for the link's rise (TileGeometry.JumpReach) minus GapSafety
+	GapSafety = 0.5,
+	Clearance = 10, -- pieces of different islands that are not a link stay at least this far apart...
+	ParallelClearance = 18, -- ...and this far when they run side by side
+	ParallelOverlap = 6, -- "side by side": their facing edges overlap by at least this much
+	MinOverlap = 4, -- a link's facing edges overlap by at least this much, so the jump is a straight run...
+	LinkMaxOverlap = 16, -- ...and at most this much, so a link reads as a jump, not as two tiles lying side by side
 	MaxExtent = 170, -- nothing reaches further than this from the hub
 	PlotRingRadius = 480, -- plots sit this far from the lobby centre: neighbours (2 x MaxExtent apart at worst) never touch
 	PlaceTries = 200,
-	Candidates = 4, -- valid spots compared per island; the one furthest out (plus jitter) wins, which spreads the plot
+	Candidates = 8, -- valid spots compared per island; the best (far out, in an empty direction, plus jitter) wins
 	SpreadJitter = 30,
-	MinTop = -14, -- island heights relative to the hub's top
-	MaxTop = 8,
+	Sectors = 6, -- directions around the hub, for spreading islands evenly
+	SectorPenalty = 45, -- score lost per island already in a spot's direction
+	ChainChance = 0.35, -- share of islands linked to the newest island (winding paths) rather than any island
+	MinTop = -18, -- island heights relative to the hub's top: mostly below it, so the hub stays the high point
+	MaxTop = 2,
 
 	-- Height changes between neighbours. Up to JumpRise you simply jump; bigger rises get a launcher pad on the lower tile.
-	JumpRise = 3,
+	JumpRise = 5, -- a plain jump peaks ~7.4 studs up (CharacterController JumpSpeed, Gravity); 5 leaves room to land
+	JumpRiseMin = 3, -- links that change height change it by at least this much, so heights read
+	LevelChance = 0.1, -- share of plain links that stay level
 	BounceRise = 9, -- a bounce pad (Config.Gifts.BounceVelocity) clears this much
 	LiftRise = 24, -- a lift pad (Config.Vertical.PadVelocity) clears this much
 	LauncherChance = 0.35, -- share of links (from the bounce-pad unlock on) that need a launcher
@@ -128,6 +143,7 @@ World.TileGen = {
 	SlopeMinLength = 18,
 	SlopeRiseMin = 3,
 	SlopeRiseMax = 5,
+	GiftSlopeMax = 0.2, -- ramps no steeper than this (rise / length) still carry gifts
 	StepRiser = 0.9, -- steps rise at most this much each (the controller can step up 1 stud)
 	Chamfer = 1, -- bevel size on a tile top edge, and the thickness of the coloured top inset
 
@@ -139,16 +155,16 @@ World.TileGen = {
 	BridgeMaxSlope = 0.35, -- rise / length
 	BridgesPerIslands = 3, -- one bridge attempt per this many islands
 
-	-- Spires (tall stacked towers): pads climbing in Lift-pad steps, with gifts on the upper tiers.
+	-- Spires (towers): pads spiralling up around an empty core in Lift-pad steps, with gifts on the upper tiers.
 	SpireTierRise = 12,
 	SpireTiers = { 16, 14, 11, 9 }, -- pad sizes from the base up
-	SpireGap = 5,
+	SpireCore = 10.5, -- each tier's inner edge is this far from the spire's centre line (keeps tiers clear of each other)
 	SpiresPerDepth = 20, -- one more spire every this many Depth past the unlock, up to MaxSpires
 	MaxSpires = 3,
 
 	-- Geometry
 	Thickness = 3, -- every tile is a 3 stud slab (all server maths uses this)
-	PillarDepth = 120, -- how far the tapered pillar under each pad reaches
+	PillarDepth = 240, -- how far the tapered pillar under each pad reaches (well past the fog, so height reads)
 	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
 	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 3, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
 }

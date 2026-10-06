@@ -1,6 +1,8 @@
 local Config = require("../shared/Config")
 local TileGen = require("../shared/TileGen")
 local TileGeometry = require("../shared/TileGeometry")
+local TilePieces = require("../shared/TilePieces")
+local Random = require("./RandomShim")
 local EconomyMath = require("../shared/EconomyMath")
 
 local WIDTHS = { 3, 5, 9, 12 }
@@ -17,6 +19,16 @@ local function forEachPlot(seeds: number, check)
 			end
 		end
 	end
+end
+
+-- True when a and b are the two ends of one of the plot's planned links.
+local function isLink(plot, a, b): boolean
+	for _, link in plot.Links do
+		if (link[1] == a.Key and link[2] == b.Key) or (link[1] == b.Key and link[2] == a.Key) then
+			return true
+		end
+	end
+	return false
 end
 
 local function rectGap(a, b): number
@@ -73,25 +85,131 @@ return function(test, expect)
 		end)
 	end)
 
-	test("islands are never closer than the clearance, except joined pieces", function()
+	test("pieces of different islands keep their distance, except links and joined pieces", function()
+		local cfg = Config.TileGen
 		forEachPlot(4, function(plot)
 			for i, a in plot.Pieces do
 				for j = i + 1, #plot.Pieces do
 					local b = plot.Pieces[j]
-					local joined = a.Island == b.Island
+					local joined = a.Group == b.Group
 						or a.Kind == "Bridge"
 						or b.Kind == "Bridge"
 						or a.Kind == "Launcher"
 						or b.Kind == "Launcher"
+						or isLink(plot, a, b)
 					if not joined then
+						local gap = rectGap(a, b)
+						expect(gap >= cfg.Clearance - 1e-6, string.format("%s and %s are %.2f apart", a.Key, b.Key, gap))
 						expect(
-							rectGap(a, b) >= Config.TileGen.Clearance - 1e-6,
-							string.format("%s and %s are %.2f apart", a.Key, b.Key, rectGap(a, b))
+							gap >= cfg.ParallelClearance - 1e-6 or TileGeometry.SideOverlap(a, b) < cfg.ParallelOverlap,
+							string.format("%s and %s run side by side %.2f apart", a.Key, b.Key, gap)
 						)
 					end
 				end
 			end
 		end)
+	end)
+
+	test("every island has one planned link: a jumpable gap, facing, never side by side", function()
+		local cfg = Config.TileGen
+		forEachPlot(4, function(plot)
+			local byKey, linked = {}, {}
+			for _, p in plot.Pieces do
+				byKey[p.Key] = p
+			end
+			for _, link in plot.Links do
+				local a, b = byKey[link[1]], byKey[link[2]]
+				expect(a and b, "link to a missing piece")
+				-- Spire tiers (one group) climb diagonally round their core by lift pad; the reachability test covers those.
+				local gap = rectGap(a, b)
+				expect(a.Group == b.Group or (gap >= cfg.GapMin - 1e-6 and gap <= cfg.GapMax + 1e-6), string.format("link gap %.2f", gap))
+				expect(TileGeometry.SideOverlap(a, b) <= cfg.LinkMaxOverlap + 1e-6, "link tiles lie side by side")
+				linked[b.Island] = true
+			end
+			for _, p in plot.Pieces do
+				expect(p.Island == 1 or linked[p.Island], "island " .. p.Island .. " has no link")
+			end
+		end)
+	end)
+
+	test("islands spread around the hub", function()
+		local used, plots = 0, 0
+		for seed = 1, 60 do
+			local seen = {}
+			for _, p in TileGen.Generate(seed * 13, 5, 3, 0, 1, false).Pieces do
+				if p.Kind == "Pad" then
+					seen[math.floor((math.atan2(p.Z, p.X) + math.pi) / (2 * math.pi) * 4) + 1] = true
+				end
+			end
+			for _ in seen do
+				used += 1
+			end
+			plots += 1
+		end
+		expect(used / plots >= 2.8, string.format("islands use only %.2f of 4 directions on average", used / plots))
+	end)
+
+	test("every island shape appears, and gentle ramps carry gifts while steps never do", function()
+		local cfg = Config.TileGen
+		local seen = { Long = false, Bend = false, Ramp = false }
+		for seed = 1, 60 do
+			for _, p in TileGen.Generate(seed * 29, 9, 30, 0, 1, false).Pieces do
+				if p.Kind == "Pad" and p.SizeX ~= p.SizeZ then
+					seen.Long = true
+				end
+				if p.Style == "Steps" then
+					expect(not p.Gifts, "gifts on steps")
+				elseif p.Style == "Ramp" and p.Kind == "Arm" then
+					local length = if p.Axis == "X" then p.SizeX else p.SizeZ
+					expect(p.Gifts == (math.abs(p.TopB - p.TopA) / length <= cfg.GiftSlopeMax), "ramp gift rule")
+					seen.Ramp = seen.Ramp or p.Gifts
+				end
+			end
+		end
+		for seed = 1, 200 do
+			local shape = TilePieces.Island(Random.new(seed), 1, function()
+				return "Plain"
+			end)
+			local arms = 0
+			for _, p in shape do
+				arms += if p.Kind == "Arm" then 1 else 0
+			end
+			-- A Bend is the only shape with exactly two arms that do not both touch the pad.
+			if arms == 2 and TileGeometry.GapBetween(shape[1], shape[3]) > 0 then
+				seen.Bend = true
+			end
+		end
+		for name, ok in seen do
+			expect(ok, name .. " never appeared")
+		end
+	end)
+
+	test("spire tiers spiral around a core next to their base", function()
+		local cfg = Config.TileGen
+		local spires = 0
+		for seed = 1, 40 do
+			local plot = TileGen.Generate(seed * 7, 9, 40, 0, 1, false)
+			local groups = {}
+			for _, p in plot.Pieces do
+				if p.Kind == "Pad" then
+					groups[p.Group] = groups[p.Group] or {}
+					table.insert(groups[p.Group], p)
+				end
+			end
+			for _, pads in groups do
+				if #pads == #cfg.SpireTiers then
+					spires += 1
+					local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+					for _, p in pads do
+						local a0, a1, b0, b1 = TileGeometry.Bounds(p)
+						x0, x1, z0, z1 = math.min(x0, a0), math.max(x1, a1), math.min(z0, b0), math.max(z1, b1)
+					end
+					local footprint = 2 * (cfg.SpireCore + cfg.SpireTiers[1]) + 1e-6
+					expect(x1 - x0 <= footprint and z1 - z0 <= footprint, "spire spreads out instead of climbing")
+				end
+			end
+		end
+		expect(spires > 0, "no spire was ever built")
 	end)
 
 	test("a starter island is always a plain jump from the hub", function()
@@ -107,6 +225,11 @@ return function(test, expect)
 				end
 			end
 			expect(nearest <= Config.TileGen.GapMax + 1e-6, "starter island is not next to the hub: " .. nearest)
+			for _, p in plot.Pieces do
+				if p.Island == 2 and p.Kind == "Pad" then
+					expect(p.TopA < plot.Hub.TopA, "the hub must stand above the starter island")
+				end
+			end
 			expect(gifts, "starter island has no gift tile")
 		end)
 	end)
@@ -193,6 +316,13 @@ return function(test, expect)
 		expect(islands(3) < islands(6) and islands(6) < islands(9), "more Plot Size must mean more islands")
 	end)
 
+	test("side overlap measures pieces lying side by side", function()
+		local a = { X = 0, Z = 0, SizeX = 40, SizeZ = 6 }
+		expect(TileGeometry.SideOverlap(a, { X = 10, Z = 12, SizeX = 40, SizeZ = 6 }) == 30, "parallel along X")
+		expect(TileGeometry.SideOverlap(a, { X = 40, Z = 0, SizeX = 20, SizeZ = 20 }) == 6, "end to end")
+		expect(TileGeometry.SideOverlap(a, { X = 40, Z = 40, SizeX = 10, SizeZ = 10 }) == 0, "diagonal")
+	end)
+
 	test("surface height follows slopes and PieceAt picks the highest piece below the limit", function()
 		local ramp = { X = 0, Z = 0, SizeX = 20, SizeZ = 8, TopA = 0, TopB = 4, Axis = "X", Sign = 1 }
 		expect(
@@ -215,9 +345,10 @@ return function(test, expect)
 		local flat, up, down = TileGeometry.JumpReach(0), TileGeometry.JumpReach(4), TileGeometry.JumpReach(-8)
 		expect(flat > up and down > flat, "reach: down > flat > up")
 		expect(
-			TileGeometry.JumpReach(Config.TileGen.JumpRise) >= Config.TileGen.GapMax + 0.5,
-			"a normal jump covers the biggest placed gap"
+			TileGeometry.JumpReach(Config.TileGen.JumpRise) - Config.TileGen.GapSafety >= Config.TileGen.GapMin,
+			"a normal jump up JumpRise still covers the smallest link gap"
 		)
+		expect(TileGeometry.JumpReach(0) - Config.TileGen.GapSafety >= Config.TileGen.GapMax, "a level jump covers GapMax")
 		expect(TileGeometry.JumpReach(30) < 0, "above the apex is out of reach")
 		expect(
 			TileGeometry.JumpReach(Config.TileGen.BounceRise, Config.Gifts.BounceVelocity) >= Config.TileGen.GapMax + 0.5,
