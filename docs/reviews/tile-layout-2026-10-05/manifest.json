@@ -1,0 +1,113 @@
+{
+  "seeds": [
+    {
+      "Seed": 1,
+      "Width": 3,
+      "Depth": 1
+    },
+    {
+      "Seed": 7,
+      "Width": 6,
+      "Depth": 25
+    }
+  ],
+  "presets": [
+    "plot_topdown",
+    "plot_34",
+    "player_height"
+  ],
+  "lighting": "game void lighting (EnvironmentService.ApplyLighting), edit mode",
+  "rounds": {
+    "before": {
+      "commit": "f86b639 (main layout + ScreenshotRig)",
+      "viewport": "not recorded (rig had no viewport report yet); captures 940x1080"
+    },
+    "after": {
+      "commit": "f05feaa (round 1)",
+      "viewport": "not recorded; captures 1786x1080"
+    },
+    "round2": {
+      "commit": "3fe87c7 (round 2)",
+      "viewport": [
+        1905,
+        1152
+      ],
+      "captures": "1786x1080"
+    }
+  },
+  "fairness": "Studio's camera FieldOfView is vertical, and every capture is 1080 px tall, so a wider window only adds picture at the sides. Comparison images centre-crop the wider captures to the before frame (940x1080).",
+  "capture_sizes": {
+    "after_s1_34.jpg": [
+      1786,
+      1080
+    ],
+    "after_s1_player.jpg": [
+      1786,
+      1080
+    ],
+    "after_s1_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "after_s7_34.jpg": [
+      1786,
+      1080
+    ],
+    "after_s7_player.jpg": [
+      1786,
+      1080
+    ],
+    "after_s7_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "before_s1_34.jpg": [
+      940,
+      1080
+    ],
+    "before_s1_player.jpg": [
+      940,
+      1080
+    ],
+    "before_s1_topdown.jpg": [
+      940,
+      1080
+    ],
+    "before_s7_34.jpg": [
+      940,
+      1080
+    ],
+    "before_s7_player.jpg": [
+      940,
+      1080
+    ],
+    "before_s7_topdown.jpg": [
+      940,
+      1080
+    ],
+    "round2_s1_34.jpg": [
+      1786,
+      1080
+    ],
+    "round2_s1_player.jpg": [
+      1786,
+      1080
+    ],
+    "round2_s1_topdown.jpg": [
+      1786,
+      1080
+    ],
+    "round2_s7_34.jpg": [
+      1786,
+      1080
+    ],
+    "round2_s7_player.jpg": [
+      1786,
+      1080
+    ],
+    "round2_s7_topdown.jpg": [
+      1786,
+      1080
+    ]
+  }
+}
