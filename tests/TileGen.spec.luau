@@ -53,15 +53,17 @@ local function launcherToward(plot, from, to)
 	return nil
 end
 
--- True when two long pieces (Config.TileGen.EndToEndRatio) lie end to end on one line.
+-- True when a long piece (Config.TileGen.EndToEndRatio) lies end to end on one line with another long piece on the
+-- same axis, or with an island pad.
 local function endToEnd(a, b): boolean
 	local ratio = Config.TileGen.EndToEndRatio
 	local function longAxis(p)
 		local long, short = math.max(p.SizeX, p.SizeZ), math.min(p.SizeX, p.SizeZ)
 		return if long >= ratio * short then (if p.SizeX > p.SizeZ then "X" else "Z") else nil
 	end
-	local axis = longAxis(a)
-	if not axis or axis ~= longAxis(b) then
+	local axis = longAxis(a) or longAxis(b)
+	local other = if longAxis(a) then b else a
+	if not axis or (longAxis(other) ~= axis and not (longAxis(other) == nil and other.Kind == "Pad")) then
 		return false
 	end
 	local ax0, ax1, az0, az1 = TileGeometry.Bounds(a)
@@ -292,6 +294,39 @@ return function(test, expect)
 			end
 			expect(quarters / n >= 3.4, string.format("Depth %d: islands use only %.2f quarters", case[1], quarters / n))
 			expect(offset / n <= 0.3, string.format("Depth %d: islands sit off to one side (%.2f of the radius)", case[1], offset / n))
+		end
+	end)
+
+	test("on small plots the second hub link sits opposite the starter", function()
+		local cfg = Config.TileGen
+		local opposite, plots = 0, 0
+		for seed = 1, 200 do
+			local plot = TileGen.Generate(seed * 31, cfg.OppositeFirstWidth, 1, 0, 1, false)
+			local byKey, sides = {}, {}
+			for _, p in plot.Pieces do
+				byKey[p.Key] = p
+			end
+			for _, link in plot.Links do
+				local a, b = byKey[link[1]], byKey[link[2]]
+				if a.Kind == "Hub" then
+					table.insert(sides, if math.abs(b.X) > math.abs(b.Z) then "X" else "Z")
+				end
+			end
+			if #sides >= 2 then
+				plots += 1
+				opposite += if sides[1] == sides[2] then 1 else 0
+			end
+		end
+		expect(plots > 150 and opposite / plots >= 0.75, string.format("only %d of %d plots link both ways", opposite, plots))
+	end)
+
+	test("about half the plots past the unlock get a spire", function()
+		for _, case in { { 3, 20 }, { 6, 25 }, { 9, 40 } } do
+			local with = 0
+			for seed = 1, 200 do
+				with += if #TileGen.Generate(seed * 17, case[1], case[2], 0, 1, false).Spires > 0 then 1 else 0
+			end
+			expect(with >= 70 and with <= 130, string.format("w%d d%d: %d of 200 plots have a spire", case[1], case[2], with))
 		end
 	end)
 

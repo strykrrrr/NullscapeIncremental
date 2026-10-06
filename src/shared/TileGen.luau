@@ -341,6 +341,14 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			local j = rng:NextInteger(1, i)
 			ring[i], ring[j] = ring[j], ring[i]
 		end
+		-- A small plot has few islands: the side opposite the starter goes first, so the plot spreads both ways.
+		if width <= cfg.OppositeFirstWidth then
+			for side in spread.HubSides do
+				local opposite = TilePlacement.Opposite(side)
+				table.remove(ring, table.find(ring, opposite) :: number)
+				table.insert(ring, 1, opposite)
+			end
+		end
 		for _, side in ring do
 			if hubLinks < cfg.HubLinks and #islands - 1 < count and not spread.HubSides[side] then
 				for _ = 1, cfg.ShapeRetries do
@@ -389,7 +397,10 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		-- Spires: a base pad linked like any island, then the tiers spiralling up beside it.
 		if depth >= cfg.Unlocks.Spires then
 			for _ = 1, math.min(cfg.MaxSpires, 1 + (depth - cfg.Unlocks.Spires) // cfg.SpiresPerDepth) do
-				if addIsland({ TilePieces.Pad(cfg.SpireTiers[1], roll()) }, islandsOfTier(0), 0, nil, false) then
+				if
+					rng:NextNumber() < cfg.SpireChance
+					and addIsland({ TilePieces.Pad(cfg.SpireTiers[1], roll()) }, islandsOfTier(0), 0, nil, false)
+				then
 					addSpire(islands[#islands][1])
 				end
 			end

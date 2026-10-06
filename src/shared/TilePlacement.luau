@@ -16,6 +16,11 @@ local bounds, gapBetween = TileGeometry.Bounds, TileGeometry.GapBetween
 local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 TilePlacement.Dirs = DIRS
 
+-- The index in Dirs of the direction opposite `side` (+X and -X, +Z and -Z are neighbours).
+function TilePlacement.Opposite(side: number): number
+	return if side % 2 == 1 then side + 1 else side - 1
+end
+
 function TilePlacement.Shifted(pieces: { Piece }, dx: number, dz: number, dTop: number, island: number, tier: number): { Piece }
 	local out = {}
 	for _, p in pieces do
@@ -43,10 +48,13 @@ local function longAxis(p: Piece): string?
 	return if p.SizeX > p.SizeZ then "X" else "Z"
 end
 
--- True when two long pieces lie end to end on one line (same long axis, apart along it, overlapping across it).
+-- True when a long piece lies end to end on one line (apart along its long axis, overlapping across it) with another
+-- long piece on the same axis or with an island pad (a pad straight off an arm's tip reads as the arm going on).
 local function endToEnd(a: Piece, b: Piece): boolean
-	local axis = longAxis(a)
-	if not axis or axis ~= longAxis(b) then
+	local axis = longAxis(a) or longAxis(b)
+	local other = if longAxis(a) then b else a
+	local otherAxis = longAxis(other)
+	if not axis or (otherAxis ~= axis and not (otherAxis == nil and other.Kind == "Pad")) then
 		return false
 	end
 	local ax0, ax1, az0, az1 = bounds(a)
@@ -57,7 +65,8 @@ end
 
 -- True when `probe` sits too close to `other` (a piece of another island that it is not linked to): closer than
 -- Clearance (HubClearance to the hub, so it stands alone), running side by side closer than ParallelClearance (two
--- parallel arms would read as one floor), or lying end to end with it closer than EndToEndClearance (one strip).
+-- parallel arms would read as one floor), or lying end to end with it closer than EndToEndClearance (one strip; a pad
+-- lined up with an arm counts too).
 function TilePlacement.Crowds(probe: Piece, other: Piece): boolean
 	local cfg = Config.TileGen
 	local gap = gapBetween(probe, other)

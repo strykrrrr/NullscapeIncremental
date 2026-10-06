@@ -7,7 +7,8 @@
 --   * Ramps and beams are tilted slabs; steps are solid treads; rails add two side rails.
 --   * Launchers (bounce / lift) are flat discs sitting on a tile, with a chevron pointing at the tile they launch you to.
 --   * Pads and the hub stand on a rough, stepped taper going down into the void.
---   * A spire gets a stone core column up the middle of its tiers, welded to its base tier.
+--   * A spire gets a stone core column up the middle of its tiers, welded to its base tier; its upper tiers have no
+--     pillar, a bracket from the core holds each one.
 -- It also owns where a gift sits on a built tile (GiftSpot), since it writes the surface attributes that answer it.
 -- Everything that can fall is welded to its piece, so it falls together and is destroyed with it (TileCrumble.Drop).
 
@@ -361,6 +362,29 @@ local function buildSpireCore(spire, base: Part, origin: CFrame, parent: Instanc
 	attach(base, cap, false)
 end
 
+-- An upper spire tier has no pillar of its own: a stone bracket runs from the core's face to under the tier's centre,
+-- so the tier reads as held by the tower. Decoration only, welded to its tier so it falls with it.
+local function buildSpireBracket(spire, tier, host: Part, origin: CFrame)
+	local cfg = Config.TileGen
+	local dx, dz = tier.X - spire.X, tier.Z - spire.Z
+	local alongX = math.abs(dx) >= math.abs(dz)
+	local reach = math.abs(if alongX then dx else dz)
+	local length = reach - cfg.SpireCoreWidth / 2
+	local width = math.min(tier.SizeX, tier.SizeZ) * cfg.SpireBracketWidth
+	local centre = cfg.SpireCoreWidth / 2 + length / 2
+	local x = spire.X + (if alongX then math.sign(dx) * centre else 0)
+	local z = spire.Z + (if alongX then 0 else math.sign(dz) * centre)
+	local bracket = newPart(
+		"SpireBracket",
+		if alongX then Vector3.new(length, cfg.SpireBracketHeight, width) else Vector3.new(width, cfg.SpireBracketHeight, length),
+		origin * CFrame.new(x, tier.TopA - THICK - cfg.SpireBracketHeight / 2, z),
+		Palette.StoneShadow,
+		VisualStyle.Materials.Stone,
+		host
+	)
+	attach(host, bracket, false)
+end
+
 -- ===== Entry point =====
 
 local function buildPiece(piece, origin: CFrame, parent: Instance): Part
@@ -386,7 +410,7 @@ local function buildPiece(piece, origin: CFrame, parent: Instance): Part
 	part:SetAttribute("PieceKind", piece.Kind)
 	part:SetAttribute("GiftSpot", piece.Gifts)
 	part:SetAttribute("Protected", piece.Kind == "Hub") -- the hub never falls, and no enemy or altar goes on it
-	if piece.Kind == "Hub" or piece.Kind == "Pad" then
+	if piece.Kind == "Hub" or (piece.Kind == "Pad" and piece.Group == piece.Island) then -- upper spire tiers hang off the core
 		buildPillar(piece, part, origin)
 	end
 	if piece.Kind == "Hub" then
@@ -413,8 +437,17 @@ function PlotBuilder.Build(plot, model: Model, origin: CFrame): { [string]: Part
 	for _, piece in plot.Pieces do
 		parts[piece.Key] = buildPiece(piece, origin, model)
 	end
+	local groupOf = {}
+	for _, piece in plot.Pieces do
+		groupOf[piece.Key] = piece.Group
+	end
 	for _, spire in plot.Spires or {} do
 		buildSpireCore(spire, parts[spire.Base], origin, model)
+		for _, piece in plot.Pieces do
+			if piece.Kind == "Pad" and piece.Group == groupOf[spire.Base] and piece.Group ~= piece.Island then
+				buildSpireBracket(spire, piece, parts[piece.Key], origin)
+			end
+		end
 	end
 	return parts
 end
