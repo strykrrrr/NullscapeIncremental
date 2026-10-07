@@ -18,6 +18,7 @@
 -- live in TileGeometry.
 
 local Config = require(script.Parent.Config)
+local GiftPattern = require(script.Parent.GiftPattern)
 local TileGeometry = require(script.Parent.TileGeometry)
 local TilePieces = require(script.Parent.TilePieces)
 local TilePlacement = require(script.Parent.TilePlacement)
@@ -139,8 +140,17 @@ local function finalize(plot: Plot, links: { { Piece } }, spires: { { Base: Piec
 end
 
 -- width: Plot Size grid width (3-9, plus party members); it sets the number of islands. tiers: Rupture tiers (>= 1).
--- arena: a single big flat hub (Warden fights).
-function TileGen.Generate(seed: number, width: number, depth: number, rareBonus: number?, tiersWanted: number?, arena: boolean?): Plot
+-- arena: a single big flat hub (Warden fights). minSpots: gift spots the round needs (GiftPattern); islands are added
+-- until the plot holds them, up to Config.TileGen.MaxIslands, and the plot's reach grows to fit them.
+function TileGen.Generate(
+	seed: number,
+	width: number,
+	depth: number,
+	rareBonus: number?,
+	tiersWanted: number?,
+	arena: boolean?,
+	minSpots: number?
+): Plot
 	assert(width >= 1, "TileGen: width must be >= 1")
 	local cfg = Config.TileGen
 	local rng = Random.new(seed)
@@ -158,6 +168,8 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	local islandTier: { number } = { 0 }
 	local links: { { Piece } } = {} -- { parent anchor, child anchor } per planned jump
 	local spread: Spread = { Crowd = table.create(cfg.Sectors, 0), HubSides = {}, Lines = { X = 0, Z = 0 }, Quarters = table.create(4, 0) }
+	local baseCount = math.max(1, math.floor(width * cfg.IslandsPerWidth))
+	spread.Extent = TilePlacement.Extent(baseCount, minSpots or 0)
 	local hubLinks = 0
 	local spires = {} -- { Base, X, Z, Top } per spire, for its core column
 	local plot: Plot = {
@@ -285,7 +297,7 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 					pad.X, pad.Z = cx + d[1] * (cfg.SpireCore + size / 2), cz + d[2] * (cfg.SpireCore + size / 2)
 					pad.TopA = base.TopA + (step - 1) * cfg.SpireTierRise
 					pad.TopB, pad.Group = pad.TopA, base.Group
-					local clear = not outOfExtent(pad)
+					local clear = not outOfExtent(pad, spread.Extent)
 					for _, other in pieces do
 						if clear and other.Group ~= base.Group and crowds(pad, other) then
 							clear = false
@@ -315,7 +327,7 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 	end
 
 	if not arena then
-		local count = math.max(1, math.floor(width * cfg.IslandsPerWidth))
+		local count = baseCount
 		-- A starter island always sits next to the hub, a plain jump below it, so every plot has gifts to collect.
 		local starter = false
 		for _ = 1, cfg.ShapeRetries do
@@ -368,17 +380,32 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 				end
 			end
 		end
-		for _ = #islands, count do
-			-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
+		-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
+		local function addLinkedIsland(): boolean
 			for _ = 1, cfg.ShapeRetries do
 				local parents = islandsOfTier(0)
 				if rng:NextNumber() < cfg.ChainChance then
 					parents = { parents[#parents] }
 				end
 				if addIsland(TilePieces.Island(rng, depth, roll), parents, 0, nil, false) then
-					break
+					return true
 				end
 			end
+			return false
+		end
+		for _ = #islands, count do
+			addLinkedIsland()
+		end
+		-- A big round: more islands until the plot holds the gift spots it needs (minSpots), within the island and piece
+		-- budgets (room is left for tiers, spires and bridges).
+		local misses = 0
+		while
+			GiftPattern.SpotsOn(pieces) < (minSpots or 0)
+			and #islands - 1 < cfg.MaxIslands
+			and #pieces < cfg.MaxPieces - cfg.PieceReserve
+			and misses < cfg.ExtraIslandMisses
+		do
+			misses = if addLinkedIsland() then 0 else misses + 1
 		end
 
 		-- Rupture tiers: extra islands high above, each reached by a lift pad on the tier below.

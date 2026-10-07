@@ -346,7 +346,9 @@ function buildPlot(state: PlotState)
 	local seed = os.time() + state.Slot * 7919 + state.GenerationId
 	-- Each Rupture adds a vertical tier (never in a Warden fight, which happens on one flat arena).
 	local tiers = if warden then 1 else EconomyMath.PlotTiers(profile.Data.Stats.Ruptures or 0, width)
-	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels), tiers, warden)
+	-- A big round gets extra islands so its tiles hold the round's gifts (TileGen minSpots).
+	local spots = if warden then 0 else state.Round.Quota
+	state.Plot = TileGen.Generate(seed, width, state.Round.Depth, EconomyMath.RareTileBonus(levels), tiers, warden, spots)
 
 	local model = Instance.new("Model")
 	model.Name = state.Player.Name .. "_Plot"

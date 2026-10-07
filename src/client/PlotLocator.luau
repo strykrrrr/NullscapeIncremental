@@ -3,12 +3,16 @@
 -- The server tags each plot model with a `Center` attribute; we pick the nearest one to the character.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local PlotLocator = {}
 
 local player = Players.LocalPlayer
-local MAX_DISTANCE = 220 -- plots are far apart (Config.TileGen.PlotRingRadius); the nearest within this is where we are
+-- Plots are far apart (Config.TileGen.PlotRingRadius); the nearest within the biggest plot's reach is where we are.
+local MAX_DISTANCE = Config.TileGen.MaxExtentCap + 50
 
 local cached: Instance? = nil
 local cachedAt = -math.huge

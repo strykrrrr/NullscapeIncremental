@@ -1,7 +1,7 @@
 -- GiftPattern: the fixed gift layout of a tile. Every tile with gifts gets one straight line along its long side, a gift
 -- every Config.GiftPattern.Spacing studs. Some tiles nudge their end gifts sideways: the first ones one way and the last
 -- ones the other way by the same amount, so the tile reads the same from either end (turned 180 degrees). Pure: rolls
--- come in as numbers. Called by GiftSlots (server), ScreenshotRig and the tests.
+-- come in as numbers. Called by GiftSlots (server), TileGen (how many spots a plot holds), ScreenshotRig and the tests.
 
 local Config = require(script.Parent.Config)
 
@@ -37,13 +37,28 @@ function GiftPattern.EndOffsets(count: number, ends: number, offset: number): { 
 	return offsets
 end
 
+-- How many gifts a tile `sizeX` by `sizeZ` studs holds (its line's length; the rolls never change it).
+function GiftPattern.Count(sizeX: number, sizeZ: number): number
+	return math.floor(math.max(0, math.max(sizeX, sizeZ) - MARGIN) / P.Spacing) + 1
+end
+
+-- Gift spots on every gift-capable piece in `pieces` (TileGeometry pieces: SizeX, SizeZ, Gifts).
+function GiftPattern.SpotsOn(pieces: { { SizeX: number, SizeZ: number, Gifts: boolean } }): number
+	local total = 0
+	for _, p in pieces do
+		if p.Gifts then
+			total += GiftPattern.Count(p.SizeX, p.SizeZ)
+		end
+	end
+	return total
+end
+
 -- The layout for a tile `sizeX` by `sizeZ` studs. `axisRoll` picks the line's direction on a square tile, `endsRoll`
 -- decides whether the ends are nudged (Config.GiftPattern.EndsChance) and `countRoll` how many gifts at each end.
 function GiftPattern.Layout(sizeX: number, sizeZ: number, axisRoll: number, endsRoll: number, countRoll: number): { Spot }
 	local alongX = if math.abs(sizeX - sizeZ) < 1e-6 then axisRoll < 0.5 else sizeX > sizeZ
-	local along = math.max(0, (if alongX then sizeX else sizeZ) - MARGIN)
 	local across = math.max(0, (if alongX then sizeZ else sizeX) - MARGIN)
-	local count = math.floor(along / P.Spacing) + 1
+	local count = GiftPattern.Count(sizeX, sizeZ)
 	local ends = if endsRoll < P.EndsChance then 1 + math.floor(countRoll * P.EndGiftsMax) else 0
 	-- The nudge in tile units (GiftSpot scales by the usable width), never past the edge margin.
 	local offset = if across > 0 then math.min(0.5, P.EndOffset / across) else 0

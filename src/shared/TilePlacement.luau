@@ -79,9 +79,19 @@ function TilePlacement.Crowds(probe: Piece, other: Piece): boolean
 	return gap < cfg.ParallelClearance and TileGeometry.SideOverlap(probe, other) >= cfg.ParallelOverlap
 end
 
-function TilePlacement.OutOfExtent(p: Piece): boolean
+-- How far a plot may reach: Config.TileGen.MaxExtent for `baseCount` islands; when `minSpots` gift spots need more islands
+-- than that (about SpotsPerIsland each), the reach grows with the square root of the island count (the same area per
+-- island), up to MaxExtentCap.
+function TilePlacement.Extent(baseCount: number, minSpots: number): number
+	local cfg = Config.TileGen
+	local wanted = math.min(cfg.MaxIslands, math.ceil(minSpots / cfg.SpotsPerIsland))
+	return math.min(cfg.MaxExtentCap, cfg.MaxExtent * math.sqrt(math.max(1, wanted / math.max(1, baseCount))))
+end
+
+-- Whether `p` reaches further than `extent` from the hub (Config.TileGen.MaxExtent by default).
+function TilePlacement.OutOfExtent(p: Piece, extent: number?): boolean
 	local x0, x1, z0, z1 = bounds(p)
-	return math.max(math.abs(x0), math.abs(x1), math.abs(z0), math.abs(z1)) > Config.TileGen.MaxExtent
+	return math.max(math.abs(x0), math.abs(x1), math.abs(z0), math.abs(z1)) > (extent or Config.TileGen.MaxExtent)
 end
 
 -- How islands are spread so far: per direction around the hub (Crowd), the hub sides used by links (HubSides) and how
@@ -91,6 +101,7 @@ export type Spread = {
 	HubSides: { [number]: boolean },
 	Lines: { X: number, Z: number },
 	Quarters: { number }, -- island pads per quarter round the hub (TilePlacement.QuarterOf)
+	Extent: number?, -- how far this plot may reach (grows for extra islands; Config.TileGen.MaxExtent by default)
 }
 
 -- True when a pad centred at (x, z) would join a line through the hub that already holds AxisLineMax pads.
@@ -265,7 +276,7 @@ function TilePlacement.FindSpot(rng: Random, shape: { Piece }, parents: { Piece 
 			local probe = table.clone(mine)
 			probe.X += dx
 			probe.Z += dz
-			if TilePlacement.OutOfExtent(probe) then
+			if TilePlacement.OutOfExtent(probe, spread.Extent) then
 				clear = false
 				break
 			end

@@ -4,17 +4,22 @@ local TileGeometry = require("../shared/TileGeometry")
 local TilePieces = require("../shared/TilePieces")
 local Random = require("./RandomShim")
 local EconomyMath = require("../shared/EconomyMath")
+local GiftMath = require("../shared/GiftMath")
+local GiftPattern = require("../shared/GiftPattern")
 
 local WIDTHS = { 3, 5, 9, 12 }
 local DEPTHS = { 1, 2, 3, 5, 12, 15, 20, 45, 60 }
 
--- Runs `check(plot, width, depth, tiers, seed)` over a spread of plots.
+-- Runs `check(plot, width, depth, tiers, seed, minSpots)` over a spread of plots. Every other seed asks for the round's
+-- gift spots (GiftMath.RoundCount), so big plots with extra islands pass every structural check too.
 local function forEachPlot(seeds: number, check)
 	for _, width in WIDTHS do
 		for _, depth in DEPTHS do
 			for tiers = 1, 3 do
 				for seed = 1, seeds do
-					check(TileGen.Generate(seed * 7919 + width, width, depth, 0, tiers, false), width, depth, tiers, seed)
+					local minSpots = if seed % 2 == 0 then GiftMath.RoundCount(depth) else 0
+					local plot = TileGen.Generate(seed * 7919 + width, width, depth, 0, tiers, false, minSpots)
+					check(plot, width, depth, tiers, seed, minSpots)
 				end
 			end
 		end
@@ -99,7 +104,7 @@ return function(test, expect)
 
 	test("every plot generates: hub first, gifts to collect, inside the part budget and the extent", function()
 		local plots = 0
-		forEachPlot(10, function(plot)
+		forEachPlot(10, function(plot, _width, _depth, _tiers, _seed, minSpots)
 			plots += 1
 			expect(plot.Pieces[1].Kind == "Hub" and plot.Hub == plot.Pieces[1], "hub must be piece 1")
 			local gifts = 0
@@ -110,7 +115,8 @@ return function(test, expect)
 			end
 			expect(gifts > 0, "plot without a single gift tile")
 			expect(#plot.Pieces <= Config.TileGen.MaxPieces, "over the piece budget: " .. #plot.Pieces)
-			expect(plot.Radius <= Config.TileGen.MaxExtent + 1e-6, "plot reaches too far: " .. plot.Radius)
+			local limit = if minSpots > 0 then Config.TileGen.MaxExtentCap else Config.TileGen.MaxExtent
+			expect(plot.Radius <= limit + 1e-6, "plot reaches too far: " .. plot.Radius)
 		end)
 		expect(plots == #WIDTHS * #DEPTHS * 3 * 10)
 	end)
@@ -640,5 +646,31 @@ return function(test, expect)
 		expect(#at1 == 1 and at1[1] == "Bounce", "only bounce pads from the start")
 		local at20 = TileGen.Unlocks(20)
 		expect(table.find(at20, "Spires") and table.find(at20, "Rails") and table.find(at20, "Ramps"))
+	end)
+	test("tile count scales with the round: the plot holds the round's gifts, up to the island budget", function()
+		local short, total = 0, 0
+		for _, depth in { 1, 5, 10, 20, 30 } do
+			local need = GiftMath.RoundCount(depth)
+			for seed = 1, 12 do
+				local plot = TileGen.Generate(seed * 104729, 9, depth, 0, 1, false, need)
+				local spots = GiftPattern.SpotsOn(plot.Pieces)
+				local islands = 0
+				for _, p in plot.Pieces do
+					islands = math.max(islands, p.Island)
+				end
+				total += 1
+				-- Enough spots, or the island / piece budget stopped it.
+				local budget = islands - 1 >= Config.TileGen.MaxIslands
+					or #plot.Pieces >= Config.TileGen.MaxPieces - Config.TileGen.PieceReserve
+				short += if spots < need and not budget then 1 else 0
+				expect(plot.Removed == 0, "a big plot dropped an unreachable island")
+				expect(#plot.Pieces <= Config.TileGen.MaxPieces, "over the piece budget: " .. #plot.Pieces)
+			end
+		end
+		-- Placement can run out of room before the budget (crowded rings): allow a few, never most.
+		expect(short <= total // 10, string.format("%d of %d big plots held fewer spots than the round needs", short, total))
+		local small = TileGen.Generate(7, 9, 1, 0, 1, false, GiftMath.RoundCount(1))
+		local plain = TileGen.Generate(7, 9, 1, 0, 1, false)
+		expect(#small.Pieces == #plain.Pieces, "a round its Plot Size already covers gets no extra islands")
 	end)
 end

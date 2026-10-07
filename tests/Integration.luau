@@ -1395,10 +1395,10 @@ do
 	local GIFTS = 3000
 	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
 	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
-	Mock.step(4)
 	local state = ServerPlotState.Plots[player]
 
-	-- The round's starting gifts fill whole tiles: at most one tile is part-filled.
+	-- The round's starting gifts fill whole tiles: at most one tile is part-filled (checked before the spawn tick adds
+	-- single gifts to free spots).
 	local perTile = {}
 	for _, gift in state.Gifts do
 		local tile = gift.Slot.Tile
@@ -1410,6 +1410,7 @@ do
 		partial += if n > 0 and n < #spots then 1 else 0
 	end
 	assert(partial <= 1, partial .. " tiles were part-filled at round start (whole tiles expected)")
+	Mock.step(4)
 
 	local instancesBefore = #state.Model:GetDescendants()
 	GiftService.ClearGifts(state)

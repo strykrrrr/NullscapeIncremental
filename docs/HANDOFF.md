@@ -91,6 +91,16 @@ their end gifts sideways in opposite directions (the same from either end, point
 1,503, Depth 60 1,917 / 2,511 / 3,000 (was 50 at Depth 1, 284 at Depth 10). The scale test now fills every spot and runs
 3,000 gifts through the plot (about 90 us each in the mock). The Studio refusal log no longer prints "gone".
 
+**Tiles scale with the round (gift-scale, 2026-10-07).** A plot only had about 80-220 gift spots, so bigger rounds kept
+refilling the same spots. `TileGen.Generate` now takes `minSpots` (RoundService passes the round's gift count): after the
+Plot Size islands it keeps adding linked islands until the tiles hold that many spots (`GiftPattern.SpotsOn`), up to
+`Config.TileGen.MaxIslands` (48) and `MaxPieces` (360, `PieceReserve` 60 kept for tiers, spires, bridges). The plot's
+reach grows with the island count (`TilePlacement.Extent`, up to `MaxExtentCap` 330), so `PlotRingRadius` is now 900 and
+the debris radii moved out with it. Measured (seeds 1-10): every plot up to Depth 30 holds its round (Depth 30 solo: 801
+needed, 805-814 spots, ~160 pieces); Depth 60 caps at ~925 of 1,917 spots and still refills. Generation takes ~110-150 ms
+at Depth 30 (worst ~230 ms at Depth 60) in the Luau CLI: a one-off server hitch at round start, worth measuring in Studio.
+All TileGen structural tests now also run on these big plots (every other seed), and a new test checks the spot target.
+
 **Gate on gift-scale (cloud, 2026-10-06).** StyLua check, size check, 206/206 unit tests and the 300 s integration run
 pass (0 script errors, 0 warnings; 3,000 gifts: ~15 us per spawn, ~2 us per refused request, 8.8 ms per mock frame
 with 250 drawn; client and server gift lists matched on all 150 checks). Not run here: **selene** (it cannot fetch

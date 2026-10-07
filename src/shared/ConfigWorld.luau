@@ -44,8 +44,8 @@ World.Props = {
 World.Environment = {
 	DebrisCount = 48,
 	DebrisSeed = 7,
-	DebrisSafeRadius = 760, -- plots sit on a ring of Config.TileGen.PlotRingRadius: inside this radius debris stays below them
-	DebrisOuterRadius = 1300,
+	DebrisSafeRadius = 1260, -- plots sit on a ring of Config.TileGen.PlotRingRadius (+ MaxExtentCap): debris stays below them here
+	DebrisOuterRadius = 1700,
 	DebrisBelowY = -40, -- top of the debris layer under the plots
 	DebrisMinY = -240,
 	DebrisMaxY = 260,
@@ -132,8 +132,14 @@ World.TileGen = {
 	ParallelOverlap = 6, -- "side by side": their facing edges overlap by at least this much
 	MinOverlap = 4, -- a link's facing edges overlap by at least this much, so the jump is a straight run...
 	LinkMaxOverlap = 16, -- ...and at most this much, so a link reads as a jump, not as two tiles lying side by side
-	MaxExtent = 170, -- nothing reaches further than this from the hub
-	PlotRingRadius = 480, -- plots sit this far from the lobby centre: neighbours (2 x MaxExtent apart at worst) never touch
+	MaxExtent = 170, -- nothing reaches further than this from the hub (a plot of the usual size)...
+	-- ...but a round that needs more gift spots than its Plot Size gives gets extra islands (TileGen `minSpots`), and its
+	-- reach grows with them (area per island stays the same), up to MaxExtentCap.
+	MaxExtentCap = 330,
+	MaxIslands = 48, -- islands per plot at most (part budget); past this, a big round refills spots instead
+	SpotsPerIsland = 16, -- typical gift spots per island (GiftPattern), used only to size the reach for extra islands
+	ExtraIslandMisses = 6, -- extra islands stop after this many failed placements in a row
+	PlotRingRadius = 900, -- plots sit this far from the lobby centre: 8 plots of MaxExtentCap reach never touch
 	PlaceTries = 200,
 	Candidates = 8, -- valid spots compared per island; the best (far out, in an empty direction, plus jitter) wins
 	SpreadJitter = 30,
@@ -195,7 +201,8 @@ World.TileGen = {
 	-- Geometry
 	Thickness = 3, -- every tile is a 3 stud slab (all server maths uses this)
 	PillarDepth = 240, -- how far the tapered pillar under each pad reaches (well past the fog, so height reads)
-	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
+	MaxPieces = 360, -- a plot never holds more tile pieces than this (part budget); extra islands stop short of it...
+	PieceReserve = 60, -- ...by this many, kept for Rupture tiers, spires and bridges
 	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
 }
 
