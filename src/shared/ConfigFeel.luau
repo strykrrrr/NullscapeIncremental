@@ -122,7 +122,9 @@ Feel.Contact = {
 	PendingWindow = 0.35, -- seconds a too-far claim is re-checked before it is refused
 	ReachMargin = 1.5, -- studs added to the server's collect reach (on top of Config.Balance.CollectSlack)
 	StateGrace = 0.3, -- sliding / airborne count if they were true this recently (client and server see them at different times)
-	MaxPendingClaims = 24, -- held claims per player at once (more are refused)
+	-- Held claims per player at once (more are refused). A slide through a dense field touches dozens of gifts before the
+	-- server's copy of you arrives, so this is high; each held claim is still checked against your real path.
+	MaxPendingClaims = 200,
 	EnemyCooldown = 1.5, -- seconds before the same enemy can hit you again
 	ShieldGrace = 1, -- seconds you cannot be hit after a shield absorbs a hit
 	EnemyHitboxScale = 0.85, -- enemy hitboxes are a little smaller than their art, so near misses stay misses

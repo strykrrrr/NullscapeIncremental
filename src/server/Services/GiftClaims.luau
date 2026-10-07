@@ -45,7 +45,7 @@ local function airborneNow(state: PlotState, root: BasePart): boolean
 	return root.Position.Y > floorTop + AIRBORNE_HEIGHT
 end
 
--- Records when the player was last airborne (called on the plot tick, and on every check).
+-- Records when the player was last airborne (called on the plot tick, and once per frame while claims are checked).
 function GiftClaims.Sample(state: PlotState, player: Player, root: BasePart)
 	if state.Plot and airborneNow(state, root) then
 		rt(player).AirborneSeenAt = os.clock()
@@ -70,26 +70,38 @@ local function reach(player: Player, now: number): number
 	return radius + Config.Contact.ReachMargin
 end
 
--- One check: "ok", or the reason it failed ("distance" is the only one worth waiting on), with the path distance and reach.
-local function check(player: Player, state: PlotState, giftId: number, now: number): (string, number, number)
-	local gift = state.Gifts[giftId]
+-- Where the player is and how far they reach this frame, worked out once for all their claims; `Blocked` is set when no
+-- claim can succeed right now (no character, knocked out).
+type Mover = { Blocked: string?, At: { number }, Trail: ContactMath.Trail, Reach: number }
+
+local function moverOf(player: Player, state: PlotState, now: number): Mover
 	local root = rootOf(player)
 	local r = rt(player)
+	if not root or not state.Plot then
+		return { Blocked = "no character", At = {}, Trail = r.Trail, Reach = 0 }
+	elseif r.Falling or now < r.DeadUntil then
+		return { Blocked = "knocked out", At = {}, Trail = r.Trail, Reach = 0 }
+	end
+	GiftClaims.Sample(state, player, root)
+	local at = root.Position
+	return { Blocked = nil, At = { now, at.X, at.Y, at.Z }, Trail = r.Trail, Reach = reach(player, now) }
+end
+
+-- One claim: "ok", or the reason it failed ("distance" is the only one worth waiting on), with the path distance and the
+-- effective reach (CollectSlack included).
+local function check(state: PlotState, giftId: number, mover: Mover): (string, number, number)
+	local gift = state.Gifts[giftId]
 	if not gift then
 		return "gone", 0, 0
-	elseif not root or not state.Plot then
-		return "no character", 0, 0
-	elseif r.Falling or now < r.DeadUntil then
-		return "knocked out", 0, 0
+	elseif mover.Blocked then
+		return mover.Blocked :: string, 0, 0
 	elseif not ContactMath.GiftCollectable(gift.Golden, gift.Instant == true, state.Round.Phase) then
 		return "not collectable now", 0, 0
 	end
-	GiftClaims.Sample(state, player, root)
-	local at, g = root.Position, gift.Position
-	local distance = ContactMath.PathDistance(r.Trail, { now, at.X, at.Y, at.Z }, g.X, g.Y, g.Z)
-	local radius = reach(player, now)
-	local reason = if RoundLogic.CanCollect(true, distance, radius) then "ok" else "distance"
-	return reason, distance, radius + Config.Balance.CollectSlack
+	local g = gift.Position
+	local distance = ContactMath.PathDistance(mover.Trail, mover.At, g.X, g.Y, g.Z)
+	local reason = if RoundLogic.CanCollect(true, distance, mover.Reach) then "ok" else "distance"
+	return reason, distance, mover.Reach + Config.Balance.CollectSlack
 end
 
 local function refuse(player: Player, giftId: number, reason: string, distance: number, radius: number)
@@ -111,10 +123,11 @@ local function stepPending()
 	local now = os.clock()
 	for player, claims in pending do
 		local state = plots[player]
+		local mover = if state then moverOf(player, state, now) else nil
 		for giftId, firstAt in claims do
 			local reason, distance, radius = "left the plot", 0, 0
-			if state then
-				reason, distance, radius = check(player, state, giftId, now)
+			if state and mover then
+				reason, distance, radius = check(state, giftId, mover)
 			end
 			local verdict = if reason == "ok" or reason == "distance"
 				then ContactMath.ClaimVerdict(reason == "ok", firstAt, now)
@@ -168,7 +181,7 @@ function GiftClaims.Request(player: Player, giftId: number)
 		return
 	end
 	local now = os.clock()
-	local reason, distance, radius = check(player, state, giftId, now)
+	local reason, distance, radius = check(state, giftId, moverOf(player, state, now))
 	if reason == "ok" then
 		onAccept(player, state, giftId)
 	elseif reason ~= "distance" then

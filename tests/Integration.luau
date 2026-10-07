@@ -1345,7 +1345,32 @@ do
 	r.SlideSeenAt = Mock.Sched.time - 0.2
 	claim:Fire(player, slideGift)
 	assert(state.Gifts[slideGift] == nil, "a slide seen 0.2 s before the claim did not widen the reach")
-	print("  claims: a lagging claim was held and taken, a never-near gift refused, a just-ended slide kept its reach")
+	for _ = 1, 10 do -- settle again (the slide claim above left no trail to worry about, but keep the checks independent)
+		Mock.step(0.1)
+	end
+
+	-- (d) A fast sweep through a dense field: 60 gifts touched before the server's copy of the player gets there are all
+	-- held, then all taken as the position catches up (a cap on held claims used to refuse most of them).
+	local sweep = {}
+	for i = 1, 60 do
+		sweep[i] = testGift(baseReach + 2 + i * 0.5)
+	end
+	for _, id in sweep do
+		claim:Fire(player, id)
+	end
+	for _ = 1, 6 do
+		Mock.step(0.05)
+		root().Position += Vector3.new(0, 6, 0)
+	end
+	Mock.step(0.05)
+	local swept = 0
+	for _, id in sweep do
+		swept += if state.Gifts[id] == nil then 1 else 0
+	end
+	assert(swept == #sweep, string.format("a fast sweep lost claims: %d / %d taken", swept, #sweep))
+	print(
+		"  claims: a lagging claim was held and taken, a never-near gift refused, a just-ended slide kept its reach, a 60-gift sweep all taken"
+	)
 	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
 	Mock.step(2)
 end

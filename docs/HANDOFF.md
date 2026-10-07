@@ -74,6 +74,13 @@ earlier keeps its reach, and no touched gift came back in the 300 s run. **Not p
 check walking, sprinting, sliding and bouncing into gifts with Studio's Incoming Replication Lag at ~0.15 and watch the
 Output for `[GiftClaims]` lines other than "gone".
 
+**Gift claim fix, part 2 (2026-10-07): still lost while sliding.** Held claims were capped at 24 per player; a slide
+through a dense field touches dozens of gifts before the server's copy of you arrives, so the rest were refused ("too
+many held claims") and came back. `Config.Contact.MaxPendingClaims` is now 200 and a frame's re-checks share one
+position / reach / floor lookup per player. Integration: 60 claims along a line ahead of the player are all taken once the
+position catches up (36 of 60 were refused with the old cap). Known flake (pre-existing, not from this change): the
+vertical-plot phase asserts three tiers on one clock-seeded plot; about 3% of 9-wide seeds top out at tier 2.
+
 **Gate on gift-scale (cloud, 2026-10-06).** StyLua check, size check, 206/206 unit tests and the 300 s integration run
 pass (0 script errors, 0 warnings; 3,000 gifts: ~15 us per spawn, ~2 us per refused request, 8.8 ms per mock frame
 with 250 drawn; client and server gift lists matched on all 150 checks). Not run here: **selene** (it cannot fetch
