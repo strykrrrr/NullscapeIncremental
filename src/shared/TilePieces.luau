@@ -149,16 +149,30 @@ function TilePieces.Pad(size: number, tileType: string): Piece
 	return pad
 end
 
+-- The side of the launcher pad `tile` can hold, or nil when it is too small to hold one with room to spare.
+local function launcherSize(tile: Piece): number?
+	local cfg = Config.TileGen
+	-- LauncherSlack smaller than the tile: a 0.5 inset each side plus slack, so the pad's range is never empty.
+	local size = math.min(cfg.LauncherSize, tile.SizeX - cfg.LauncherSlack, tile.SizeZ - cfg.LauncherSlack)
+	-- Not a real number (NaN fails size == size): treat it as "no valid launcher", never clamp around it.
+	if size ~= size or size < cfg.LauncherMin then
+		return nil
+	end
+	return size
+end
+
+-- True when `tile` is big enough to hold a launcher pad.
+function TilePieces.HoldsLauncher(tile: Piece): boolean
+	return launcherSize(tile) ~= nil
+end
+
 -- A launcher pad on the edge of `lower` facing `higher`, aimed at it (Axis / Sign point the way). Returns nil when the
 -- lower tile is too small to hold one with room to spare: that link cannot be made (the caller rejects the placement).
 function TilePieces.Launcher(lower: Piece, higher: Piece, kind: string): Piece?
-	local cfg = Config.TileGen
 	local lx0, lx1, lz0, lz1 = TileGeometry.Bounds(lower)
 	local hx0, hx1, hz0, hz1 = TileGeometry.Bounds(higher)
-	-- LauncherSlack smaller than the tile: a 0.5 inset each side plus slack, so the pad's range is never empty.
-	local size = math.min(cfg.LauncherSize, lower.SizeX - cfg.LauncherSlack, lower.SizeZ - cfg.LauncherSlack)
-	-- Not a real number (NaN fails size == size): treat it as "no valid launcher", never clamp around it.
-	if size ~= size or size < cfg.LauncherMin then
+	local size = launcherSize(lower)
+	if not size then
 		return nil
 	end
 	local half = size / 2 + 0.5

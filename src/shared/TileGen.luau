@@ -213,15 +213,18 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 		allowLift: boolean,
 		aim: { Side: number?, Quarter: number? }?
 	): boolean
+		local plan = TilePlacement.PlanLink(rng, depth, forced, allowLift)
+		-- A forced climb puts its launcher on the parent, so only tiles that can hold one may be the parent.
+		local parentHoldsLauncher = plan ~= nil and plan.Launcher ~= nil and forced ~= nil and forced > 0
 		local parents = {}
 		for _, index in parentIslands do
 			for _, p in islands[index] do
-				if isAnchor(p) and (p.Kind ~= "Hub" or hubLinks < cfg.HubLinks) then
+				local free = p.Kind ~= "Hub" or hubLinks < cfg.HubLinks
+				if isAnchor(p) and free and (not parentHoldsLauncher or TilePieces.HoldsLauncher(p)) then
 					table.insert(parents, p)
 				end
 			end
 		end
-		local plan = TilePlacement.PlanLink(rng, depth, forced, allowLift)
 		if #parents == 0 or not plan then
 			return false -- nothing on the tier below to link to, or a rise no jump can make
 		end
@@ -368,20 +371,8 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 				end
 			end
 		end
-		for _ = #islands, count do
-			-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
-			for _ = 1, cfg.ShapeRetries do
-				local parents = islandsOfTier(0)
-				if rng:NextNumber() < cfg.ChainChance then
-					parents = { parents[#parents] }
-				end
-				if addIsland(TilePieces.Island(rng, depth, roll), parents, 0, nil, false) then
-					break
-				end
-			end
-		end
-
-		-- Rupture tiers: extra islands high above, each reached by a lift pad on the tier below.
+		-- Rupture tiers: extra islands high above, each reached by a lift pad on the tier below. They go in before the
+		-- ground tier fills up, so every tier still finds room inside the plot's extent.
 		for tier = 1, tiers - 1 do
 			for _ = 1, math.max(1, math.ceil(count / 3)) do
 				-- A tier island needs a lift pad on a big enough tile below it, so a few tries (new shape, new parent) are normal.
@@ -390,6 +381,18 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 					if addIsland(shape, islandsOfTier(tier - 1), tier, Config.Vertical.TierHeight, true) then
 						break
 					end
+				end
+			end
+		end
+		for _ = #islandsOfTier(0), count do -- tier islands do not count against the ground tier
+			-- Link to a tier-0 island: sometimes the newest (so the plot winds outward), otherwise any.
+			for _ = 1, cfg.ShapeRetries do
+				local parents = islandsOfTier(0)
+				if rng:NextNumber() < cfg.ChainChance then
+					parents = { parents[#parents] }
+				end
+				if addIsland(TilePieces.Island(rng, depth, roll), parents, 0, nil, false) then
+					break
 				end
 			end
 		end
@@ -412,7 +415,9 @@ function TileGen.Generate(seed: number, width: number, depth: number, rareBonus:
 			for _ = 1, math.max(1, #islands // cfg.BridgesPerIslands) do
 				for _ = 1, 40 do
 					local a, b = pieces[rng:NextInteger(1, #pieces)], pieces[rng:NextInteger(1, #pieces)]
-					local bridge = if a.Group ~= b.Group and isAnchor(a) and isAnchor(b) then TilePieces.Bridge(a, b, rail) else nil
+					-- Never into the hub: it would be one more hub link than HubLinks allows.
+					local ends = a.Group ~= b.Group and a.Kind ~= "Hub" and b.Kind ~= "Hub" and isAnchor(a) and isAnchor(b)
+					local bridge = if ends then TilePieces.Bridge(a, b, rail) else nil
 					if bridge then
 						local clear = true
 						for _, other in pieces do

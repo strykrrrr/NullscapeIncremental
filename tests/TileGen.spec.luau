@@ -515,21 +515,28 @@ return function(test, expect)
 	end)
 
 	test("Rupture tiers add higher islands reached by lift pads", function()
-		local highest = 0
-		for seed = 1, 40 do
-			local plot = TileGen.Generate(seed * 13, 9, 10, 0, 3, false)
-			expect(plot.Tiers == 3)
-			for _, p in plot.Pieces do
-				highest = math.max(highest, p.Tier)
-				if p.Tier > 0 then
-					expect(
-						p.TopA >= Config.TileGen.HubTop + Config.TileGen.MinTop + Config.Vertical.TierHeight - 1e-6,
-						"upper tier island sits too low"
-					)
+		-- Every plot gets every tier it asks for (each Rupture adds one), at every plot width that has tiers.
+		for _, width in { Config.Vertical.MinWidth, 9, 12 } do
+			for seed = 1, 40 do
+				local plot = TileGen.Generate(seed * 13, width, 10, 0, 3, false)
+				expect(plot.Tiers == 3)
+				local islandsOn = { [0] = 0, 0, 0 }
+				for _, p in plot.Pieces do
+					if p.Kind == "Pad" and p.Group == p.Island then
+						islandsOn[p.Tier] += 1
+					end
+					if p.Tier > 0 then
+						expect(
+							p.TopA >= Config.TileGen.HubTop + Config.TileGen.MinTop + Config.Vertical.TierHeight - 1e-6,
+							"upper tier island sits too low"
+						)
+					end
+				end
+				for tier = 1, 2 do
+					expect(islandsOn[tier] > 0, string.format("w%d s%d: no island on tier %d", width, seed, tier))
 				end
 			end
 		end
-		expect(highest == 2, "tier 3 islands never appeared")
 	end)
 
 	test("a Warden arena is just one big flat hub", function()
