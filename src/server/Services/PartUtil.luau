@@ -4,7 +4,17 @@
 -- like tiles. Fixture ANCHORS it as a child: right for anything a script moves, because Roblox does not reliably drag welded
 -- parts along when an anchored part is moved by script. Move such props with MoveTo (and tween them with PartsOf).
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local VisualStyle = require(ReplicatedStorage:WaitForChild("Shared").VisualStyle)
+
 local PartUtil = {}
+
+-- Sets a part's material and the style's MaterialVariant for it (Stone draws as VoidStone). Use this, not .Material.
+function PartUtil.SetMaterial(part: BasePart, material: Enum.Material)
+	part.Material = material
+	part.MaterialVariant = VisualStyle.MaterialVariants[material] or ""
+end
 
 -- An anchored Part with the usual look settings.
 function PartUtil.New(name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material, parent: Instance?): Part
@@ -14,7 +24,7 @@ function PartUtil.New(name: string, size: Vector3, cframe: CFrame, color: Color3
 	part.CFrame = cframe
 	part.Anchored = true
 	part.Color = color
-	part.Material = material
+	PartUtil.SetMaterial(part, material)
 	part.Parent = parent
 	return part
 end

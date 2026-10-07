@@ -27,4 +27,8 @@ Read `docs/style-guide.md` first (palette, shapes, materials, scale chart, budge
 Claude Code can run Blender headless to build or clean meshes: model low-poly with bevels, keep ≤ 6k triangles for props, bake detail to a texture if decimating, export FBX/OBJ, upload with Roblox Open Cloud (API key from an environment variable, never printed or committed), record asset ids in config. If using an image-to-3D model, check its licence permits commercial use in your country first.
 
 ## Lessons (append here when something goes wrong, with the reason)
-- (empty)
+
+- Studio's `generate_material` failed twice (an internal assert, then a timeout) and created nothing. Rule: fall back to drawing the texture set in code (`tools/art/texlib.py`), uploading it with `upload_image` from a local `python -m http.server` (stop the server afterwards), and declaring the MaterialVariant in `default.project.json`.
+- `MaterialService` base-material overrides (`SetBaseMaterialOverride`) are not a serializable property, so Rojo cannot declare them. Rule: name the variant in `VisualStyle.MaterialVariants` and set materials through `PartUtil.SetMaterial`.
+- A MaterialVariant's colour map is multiplied by the part's Color. Rule: keep colour maps near-white and low-contrast so the palette colour still decides the look.
+- Band-tinted ambient light recoloured the gifts (cream turned pink in the plum band). Rule: keep Ambient nearly neutral (saturation <= 0.12) and carry a band's hue in fog, void and sky.

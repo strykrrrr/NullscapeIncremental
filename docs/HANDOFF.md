@@ -24,7 +24,17 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
 | `claude/cool-cray-uj7j9j` | GitHub only | The cloud session's branch (rounds 1-4 from `tile-layout-polish` plus round 5, `ConfigFeel`, responsiveness, pose fix). Merged into `main`. |
 | `tile-layout-polish` | - | Rounds 1-4; contained in `main` through the cloud branch. Its last commit (`f4d52e5`) only touched this file and is superseded. |
 | `vfx-pass` | local only | Merged into `main` (`e55d79d`); worktree removed. Pooled VFX system (`VFXController`, templates, `PlayVFX`, budgets), five effects (gift and golden pickup, collapse start, tile crack and drop, bank) and the gold beacon beam. Textures are engine stand-ins (see `docs/VFX.md`). |
+| `models-pass` | main folder, pushed | Models pass, not merged (merge only on the user's approval). Step 1 done (materials and world grade); next step 2 (skybox and cloud sea), then 3 tiles, pillars and buttresses, 4 hub, 5 gifts (on hold, see below), 6 beacon. Reviews in `docs/reviews/models-2026-10-06/`. |
+| `gift-scale` | GitHub | Gift visuals moved into `shared/GiftVisual.Build` (gifts are client-drawn). To be merged before the models pass reaches gifts. |
 | `claude/kind-feynman-aegbqs`, `phase3-tiles`, `phase4-models`, `tooling` | - | Old phase branches, all merged into `main`; kept for history. |
+
+**After gift-scale merge** (whoever merges `gift-scale` and `models-pass`, check both):
+- `GiftVisual.Build` must read `VisualStyle.MaterialVariants` and set each part's `MaterialVariant` (VoidPaint on SmoothPlastic,
+  VoidGilt on Metal). On `models-pass` gifts got these through `PartUtil.SetMaterial`, which is server-only and cannot be required
+  from `shared`; without this, client-drawn gifts lose their painted texture.
+- `ScreenshotRig` places gifts with `PropBuilder.Gift` (`placeGifts`, which also feeds the `gift_close` preset). Switch it to
+  `GiftVisual.Build` so the rig shows the gifts players see.
+- Models pass step 5 (gifts) is then redone inside `GiftVisual.Build`, not `PropBuilder.Gift`.
 
 **`vfx-pass` (merged 2026-10-06).** Adds `ConfigVFX`, `VFXController`, `VFXLibrary`, `VFXService`, `VFXMath`, the `PlayVFX`
 remote and `PropBuilder.BeaconBeam`. Pickup effects follow touch responsiveness: they play on `GiftTouched` (the frame you touch
@@ -86,7 +96,7 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
    clean halo, warm lantern focal point). Frozen-frame review with a fresh reviewer after each effect. Then the remaining
    style-guide effects (Ignite, enemy telegraph, hit / shield break, class abilities, curse accepted, slide dust onto
    VFX), beacon orbiting shards, final three-distance review of tiles, gifts and enemies, real sounds in place of the placeholder
-   tones. Hub top colour and gold surfaces. Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
+   tones. (Hub top colour and gold surfaces: done on `models-pass` step 1.) Whole-island rotation stays deferred (approach agreed: rotation in TileGeometry only).
 6. **Watch list (400-600 lines):** `FeedbackController` 525, `Config` 498, `PlotBuilder` 455, `EnemyService` 452, `TileGen` 439,
    `ClientState` 412. Split plans are in `docs/ARCHITECTURE.md`.
 

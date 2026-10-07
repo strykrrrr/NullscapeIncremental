@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
+local PartUtil = require(script.Parent.PartUtil)
 
 local EnvironmentService = {}
 
@@ -44,28 +45,29 @@ local function ensure(className: string, name: string): Instance
 	return created
 end
 
--- Also used by ScreenshotRig to light edit-mode captures the way the game does.
-function EnvironmentService.ApplyLighting()
+-- Also used by ScreenshotRig to light edit-mode captures the way the game does. `depth` picks the colour-grade band
+-- (default 1; in game each client tweens to its own band, EnvironmentController).
+function EnvironmentService.ApplyLighting(depth: number?)
 	local style = VisualStyle.Lighting
+	local look = VisualStyle.BandLook(depth or 1)
 	pcall(function()
 		Lighting.Technology = style.Technology -- only settable from the place file in some builds; harmless if refused
 	end)
-	Lighting.Ambient = style.Ambient
-	Lighting.OutdoorAmbient = style.OutdoorAmbient
+	Lighting.Ambient = look.Lighting.Ambient
+	Lighting.OutdoorAmbient = look.Lighting.OutdoorAmbient
 	Lighting.Brightness = style.Brightness
 	Lighting.EnvironmentDiffuseScale = style.EnvironmentDiffuseScale
 	Lighting.EnvironmentSpecularScale = style.EnvironmentSpecularScale
 	Lighting.ClockTime = style.ClockTime
 	Lighting.GlobalShadows = true
 
-	local band = VisualStyle.GetDepthBand(1)
 	local atmosphere = ensure("Atmosphere", "VoidAtmosphere") :: Atmosphere
 	atmosphere.Density = style.Atmosphere.Density
 	atmosphere.Offset = style.Atmosphere.Offset
 	atmosphere.Haze = style.Atmosphere.Haze
 	atmosphere.Glare = style.Atmosphere.Glare
-	atmosphere.Color = band.Fog
-	atmosphere.Decay = band.Void
+	atmosphere.Color = look.Atmosphere.Color
+	atmosphere.Decay = look.Atmosphere.Decay
 
 	local bloom = ensure("BloomEffect", "VoidBloom") :: BloomEffect
 	bloom.Intensity = style.Bloom.Intensity
@@ -75,6 +77,7 @@ function EnvironmentService.ApplyLighting()
 	local correction = ensure("ColorCorrectionEffect", "VoidColor") :: ColorCorrectionEffect
 	correction.Contrast = style.ColorCorrection.Contrast
 	correction.Saturation = style.ColorCorrection.Saturation
+	correction.TintColor = look.ColorCorrection.TintColor
 
 	-- A sky with no textures, stars or sun: the dark gradient comes from the atmosphere's colour and decay.
 	if Lighting:FindFirstChild("VoidSky") then
@@ -107,7 +110,7 @@ function EnvironmentService.ScatterDebris(parent: Instance)
 		part.CastShadow = false
 		part.Size = Vector3.new(size, size * (0.4 + rng:NextNumber() * 0.8), size * (0.6 + rng:NextNumber() * 0.8))
 		part.Color = DEBRIS_COLORS[rng:NextInteger(1, #DEBRIS_COLORS)]
-		part.Material = VisualStyle.Materials.Stone
+		PartUtil.SetMaterial(part, VisualStyle.Materials.Stone)
 		part.CFrame = CFrame.new(
 			math.cos(angle) * radius,
 			cfg.DebrisMinY + rng:NextNumber() * (topY - cfg.DebrisMinY),
@@ -130,7 +133,7 @@ function EnvironmentService.BuildVoidFloor(parent: Instance)
 	floor.Size = Vector3.new(cfg.VoidFloorSize, 4, cfg.VoidFloorSize)
 	floor.Position = Vector3.new(0, cfg.VoidFloorY, 0)
 	floor.Color = VisualStyle.Palette.VoidMist:Lerp(VisualStyle.Palette.VoidDeep, cfg.VoidFloorTone)
-	floor.Material = VisualStyle.Materials.Stone
+	PartUtil.SetMaterial(floor, VisualStyle.Materials.Stone)
 	floor.Parent = parent
 end
 

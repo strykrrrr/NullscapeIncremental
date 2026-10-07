@@ -30,6 +30,41 @@
         "CharacterBreakJointsOnDeath": false,
         "CharacterUseJumpPower": false
       }
+    },
+    "MaterialService": {
+      "VoidStone": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "ColorMap": "rbxassetid://130834602393464",
+          "NormalMap": "rbxassetid://117555456583805",
+          "RoughnessMap": "rbxassetid://121901150007647",
+          "StudsPerTile": 16.0,
+          "MaterialPattern": "Organic"
+        }
+      },
+      "VoidPaint": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "SmoothPlastic",
+          "ColorMap": "rbxassetid://92796115442539",
+          "NormalMap": "rbxassetid://78003143380968",
+          "RoughnessMap": "rbxassetid://90956872514033",
+          "StudsPerTile": 16.0,
+          "MaterialPattern": "Organic"
+        }
+      },
+      "VoidGilt": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "ColorMap": "rbxassetid://127372077500886",
+          "NormalMap": "rbxassetid://132523751789940",
+          "RoughnessMap": "rbxassetid://114521836352248",
+          "StudsPerTile": 16.0,
+          "MaterialPattern": "Organic"
+        }
+      }
     }
   }
 }

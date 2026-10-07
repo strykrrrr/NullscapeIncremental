@@ -1,6 +1,6 @@
 # Architecture
 
-**Updated:** 2026-10-06, on `main` after merging `vfx-pass` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
+**Updated:** 2026-10-06, on `models-pass` step 1 (materials and world grade: `PartUtil.SetMaterial`, `VisualStyle.Grade` / `BandLook` / `MaterialVariants`, MaterialVariants in `default.project.json`, texture scripts in `tools/art/`).
 
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
@@ -53,7 +53,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | Module | Owns | Called by |
 | --- | --- | --- |
 | `Config`, `ConfigWorld`, `ConfigFeel` | Every tuning number and table (balance, items, curses, classes...). `ConfigWorld` holds the world side (TileGen dimensions, Vertical, Props, Environment, Beacon, EnemyArt/Sprites, UnlockMessages), `ConfigFeel` the character feel (Movement, Surge, Slide, Pose, Death, Stances); both are merged into `Config`, so callers still write `Config.X`. No logic. | almost everything |
-| `VisualStyle` | The only place colours, materials and lighting values are written (**never type a hex elsewhere**). | builders, controllers |
+| `VisualStyle` | The only place colours, materials and lighting values are written (**never type a hex elsewhere**): palette, tile looks, the MaterialVariant per base material, lighting, the colour grade and Depth bands (`BandLook(depth)`: what a band sets on Atmosphere, Lighting and ColorCorrection). | builders, controllers |
 | `ConfigVFX` | Effect data (`Config.VFX`, merged through `ConfigWorld`): texture library, budgets, one definition per effect (layers, counts, timing, light, camera; colours as palette names). | VFXLibrary, VFXController, VFXService |
 | `VFXMath` | How much of an effect plays: distance falloff, Reduce Effects, live-particle budget, definition queries. **pure** | VFXController, tests |
 | `BigNum`, `Formatter` | Numbers of any size (mantissa;exponent strings) and their short text. **pure** | economy, UI |
@@ -84,10 +84,10 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `TrialService` | Trials and the Weekly Trial: snapshot/restore real progress | Economy, Data | RoundService; Main wires PlotService handlers into it |
 | `PartyService` | Party invites and membership, private servers | Data, Economy | Main (wires PlotService handlers) |
 | `DailyService`, `BadgeService`, `LeaderboardService`, `EventService`, `PassService` | Daily reward and quests, badges, leaderstats/OrderedDataStore, server-wide events, gamepass multipliers | Data, Economy | PlotService |
-| `EnvironmentService` | Template cleanup, lighting, sky, void floor and debris (`ApplyLighting`, `BuildVoidFloor`, `ScatterDebris` are public for the rig) | Config, VisualStyle | Main, ScreenshotRig |
+| `EnvironmentService` | Template cleanup, lighting and the colour grade (`ApplyLighting(depth?)` applies a band's look), sky, void floor and debris (`ApplyLighting`, `BuildVoidFloor`, `ScatterDebris` are public for the rig) | Config, VisualStyle, PartUtil | Main, ScreenshotRig |
 | `PlotBuilder` | Turns a TileGen plot into Parts (bevelled slabs, slopes, stairs, launchers with a chevron, pillars, hub emblem, spire core columns) and writes the surface attributes; `GiftSpot` answers where a gift sits on a built tile (slopes included) | Config, VisualStyle, PartUtil | RoundService, GiftService, ScreenshotRig |
 | `PropBuilder` | The 3D props that are not tiles: gifts, beacon and its gold light beam (`BeaconBeam`), altars, mines, Echo, Warden | Config, VisualStyle, PartUtil | RoundService, GiftService, AltarService, WardenService, EnemyService |
-| `PartUtil` | Part helpers: anchored `Fixture` for script-moved props, welded `Attach` for falling tiles, `MoveTo`, `PartsOf` | - | PlotBuilder, PropBuilder, EnemyService, RoundService |
+| `PartUtil` | Part helpers: `SetMaterial` (material plus the style's MaterialVariant; use it instead of `.Material`), anchored `Fixture` for script-moved props, welded `Attach` for falling tiles, `MoveTo`, `PartsOf` | VisualStyle | PlotBuilder, PropBuilder, EnvironmentService, EnemyService, RoundService |
 | `UnlockAnnouncer` | The one-line message the first time a feature unlocks | Config, TrialMath, DataService | RoundService, PlotService |
 | `TileCrumble` | The only way a tile breaks: warn, then drop | Config | RoundService, PlayerHazardService, EnemyService |
 | `EnemyService` | Plot hazards as hitboxes (sprite enemies) and small 3D models (Mine, Echo), driven by `EnemyLogic` state machines; publishes a `State` attribute. Hits: client-reported touches (`Contact`, checked against the player's and the enemy's recent paths) plus its own 0.1 s check for anything unreported | Data, EnemyLogic, ContactMath, TileCrumble | PlotService |
@@ -101,7 +101,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `PlotService` | Plot lifecycle: ring slots, plot state per player, party guests moving between plots, the 0.1 s plot tick (spawning, sprites, markers, meters, triggers, falls), remote wiring | PlotState, Round, Gift, Hazard, Enemy, Sprite, Event | Main |
 | `VFXService` | The only server path to an effect: fires `PlayVFX` (id, position, own) to the plot's members and players within the cull radius; never creates instances | Config | GiftService, RoundService |
 | `DebugService` | Studio-only playtest commands (`RunService:IsStudio()` guard) | Data, Economy, Offer | Main |
-| `ScreenshotRig` | Studio-only, edit mode, driven from the MCP (no game code requires it): builds plots from fixed seeds, game lighting, a scale figure and gifts, and returns the camera presets for `roblox-visual-verify`; adds `spire_view` on plots with a spire; reports the viewport size (`Viewport`, `CheckViewport` warns when it differs from the baseline); `Teardown` restores Lighting | TileGen, PlotBuilder, PropBuilder, EnvironmentService | (MCP only) |
+| `ScreenshotRig` | Studio-only, edit mode, driven from the MCP (no game code requires it): builds plots from fixed seeds, game lighting, a scale figure, gifts and the raised beacon, and returns the camera presets for `roblox-visual-verify` (`plot_topdown`, `plot_34`, `player_height`, `hub_close`, `gift_close`); adds `spire_view` on plots with a spire; `SetDepth` re-grades the scene to a Depth band; reports the viewport size (`Viewport`, `CheckViewport` warns when it differs from the baseline); `Teardown` restores Lighting | TileGen, PlotBuilder, PropBuilder, EnvironmentService | (MCP only) |
 
 Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `GiftService` / `WardenService` <-
 `RoundService` <- `PlotService`. The lower ones call up only through handlers `RoundService.Start` registers
@@ -124,7 +124,7 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 | `VFXController` | The one client entry point for effects: `Play(name, cframe, { Own, Size })`, pooled copies in `Workspace/VFX`, `:Emit` bursts, light pulse, camera punch for your own big moments, budgets; plays what `PlayVFX` sends. |
 | `VFXLibrary` | Builds the effect templates into `ReplicatedStorage/VFX` (client-local) from `Config.VFX` and `VisualStyle`. Called only by VFXController. |
 | `EnemySprites`, `SpriteSheet` | Billboard sprite enemies: in-engine placeholder sheets from `SpriteShapes`, flipbook at 8-12 fps, telegraph glow and cue. |
-| `EnvironmentController` | Depth-band fog and void tint. |
+| `EnvironmentController` | Tweens the colour grade (fog, void, ambient, tint) to the player's Depth band (`VisualStyle.BandLook`); the player light and teal rim. |
 | `PlotLocator`, `ArrowGuide`, `UIScaler` | Which plot am I on, gift arrow, viewport scaling; HUD guis use CoreUISafeInsets (below the Roblox top bar), only full-screen overlays use DeviceSafeInsets. |
 | `UIKit` | The shared UI look (panels, Builder Sans fonts, buttons with press feedback and 44 px touch targets, currency colours) and `UIKit.Layout`, the named screen rows for top-centre messages. Owns no game state; every HUD controller builds on it. |
 
@@ -137,6 +137,12 @@ intent and is validated: `CollectGift`, `EnemyContact` (can only hurt the report
 `ClaimOffline`, `SetSetting`, `TutorialDone`, `ClientReady`, party remotes (`PartyInvite`, `PartyRespond`, `PartyLeave`,
 `StartPrivateParty`), trial remotes (`StartTrial`, `AbandonTrial`, `RequestWeekly`) and Studio-only `DebugCommand`.
 Banking, collapsing and any currency change have **no** remote: they happen from server-side state.
+
+## Art tools (`tools/art/`, Python, not shipped)
+
+`texlib.py` (seamless noise, normal maps, saving a set), `voidstone.py` (VoidStone), `painted.py` (VoidPaint, VoidGilt) draw the
+MaterialVariant textures into `assets/textures/`; they are uploaded through Studio and their ids live in `default.project.json`
+(MaterialService). `measure.py` measures a capture against the colour-grade targets (hue, saturation, accent share).
 
 ## Dependency rules
 

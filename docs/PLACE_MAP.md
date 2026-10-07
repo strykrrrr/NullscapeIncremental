@@ -1,6 +1,6 @@
 # Place map (Roblox Studio, `Place1.rbxl`)
 
-**Updated:** 2026-10-05. Walked from the Edit DataModel with Studio connected over Rojo (depth 3, repeated siblings collapsed).
+**Updated:** 2026-10-06 (MaterialService added on `models-pass`). Walked from the Edit DataModel with Studio connected over Rojo (depth 3, repeated siblings collapsed).
 
 Rojo syncs only `src/`. Everything marked **[Studio-only]** exists solely in `Place1.rbxl`.
 
@@ -48,6 +48,12 @@ losing the place file loses very little (see "Studio-only assets" at the end).
 | `Sky`, `SunRays`, `Atmosphere`, `Bloom`, `DepthOfField` | Template leftovers **[Studio-only]**. `EnvironmentService.Start` removes template scenery and reconfigures lighting from `VisualStyle` at runtime (it creates `VoidAtmosphere`, `VoidBloom`, `VoidColor`, `VoidSky`), so these values are not the ones players see. |
 | Saved values | `Brightness 3`, `Ambient` and `OutdoorAmbient` 70,70,70, `ClockTime 14.5`. The in-game values come from `VisualStyle.Lighting` (Ambient 110,124,168; OutdoorAmbient 150,166,214; Atmosphere density 0.38). |
 
+## MaterialService
+
+| Instance | Notes |
+| --- | --- |
+| `VoidStone` (Slate), `VoidPaint` (SmoothPlastic), `VoidGilt` (Metal) | MaterialVariant **[Rojo]** `default.project.json`; textures drawn by `tools/art/*.py` and uploaded (ids in the project file). Parts get them through `PartUtil.SetMaterial`. |
+
 ## SoundService, Teams
 
 Empty. Sounds are placeholders created in code (`EnemySprites` cue tones); there are no audio assets yet.
@@ -57,5 +63,5 @@ Empty. Sounds are placeholders created in code (`EnemySprites` cue tones); there
 1. The template `Lighting` children above (disposable; the code replaces them).
 2. `Terrain` (empty).
 
-Nothing else. If art assets are imported later (meshes, textures, sounds, a `VoidStone` MaterialVariant), list them here and
-prefer storing them as Rojo-managed files.
+Nothing else. The MaterialVariants are Rojo-managed (above); their textures are uploaded image assets, and their source PNGs
+are in `assets/textures/`. List any imported meshes or sounds here and prefer storing them as Rojo-managed files.
