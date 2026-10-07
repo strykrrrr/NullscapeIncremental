@@ -40,12 +40,14 @@ Config.Balance = {
 	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
 }
 
--- Gifts in a round (the quota): base(Depth) + perExtraPlayer(Depth) x (players - 1), both linear in Depth, capped.
--- Solo: 50 at Depth 1, ~800 at Depth 30; each extra player adds ~100 at Depth 30. Most of them are placed when the round
+-- Gifts in a round (the quota): base(Depth) + perExtraPlayer(Depth) x (players - 1), capped. base eases in
+-- (BaseStart + BaseScale x (Depth - 1)^BaseCurve) so the first rounds are short; perExtraPlayer is linear.
+-- Solo: 20 at Depth 1, ~200 at Depth 10, ~800 at Depth 30; each extra player adds ~100 at Depth 30. Most of them are placed when the round
 -- begins (StartShare); the rest spawn on the normal interval, sped up by count / SpawnRefCount so rounds keep their pace.
 Config.GiftCount = {
-	BaseStart = 50, -- base gifts at Depth 1
-	BasePerDepth = 26, -- base gifts added per Depth
+	BaseStart = 20, -- base gifts at Depth 1
+	BaseScale = 11.6, -- base growth: BaseScale x (Depth - 1)^BaseCurve
+	BaseCurve = 1.25, -- above 1: slow first rounds, faster later
 	PerPlayerStart = 6, -- gifts each extra player adds at Depth 1
 	PerPlayerPerDepth = 3.25, -- added to that per Depth
 	Cap = 3000,

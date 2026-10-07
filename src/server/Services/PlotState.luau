@@ -20,7 +20,8 @@ local STAND_HEIGHT = 3 -- root height above the feet (CharacterController Stand)
 local STEP_UP_REACH = 1.5 -- a surface this far above your feet still counts as underfoot (slopes, steps)
 
 -- A gift is data only (no Instance; clients draw it). Kind: "Normal", "Golden" or a variant. Instant: rare/rush gold paid on pickup.
-export type Gift = { Position: Vector3, Kind: string, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? }
+-- Slot: its spot in GiftSlots.
+export type Gift = { Position: Vector3, Slot: any, Kind: string, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? }
 export type State = {
 	Player: Player,
 	Slot: number,
@@ -29,6 +30,7 @@ export type State = {
 	Plot: any,
 	TileParts: { [string]: Part },
 	Gifts: { [number]: Gift },
+	Slots: any, -- GiftSlots.Set: the plot's gift spots (rebuilt with every plot)
 	Round: RoundLogic.Round,
 	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
 	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers

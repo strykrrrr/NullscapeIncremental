@@ -18,6 +18,7 @@ local RoundService = require(script.Parent.RoundService)
 local GiftService = require(script.Parent.GiftService)
 local GiftClaims = require(script.Parent.GiftClaims)
 local GiftReplicator = require(script.Parent.GiftReplicator)
+local GiftSlots = require(script.Parent.GiftSlots)
 local PlayerHazardService = require(script.Parent.PlayerHazardService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -80,6 +81,7 @@ local function onProfileLoaded(player: Player)
 		Plot = nil,
 		TileParts = {},
 		Gifts = {},
+		Slots = GiftSlots.Empty(),
 		Round = RoundLogic.NewRound(profile.Data.Stats.Depth, 1),
 		Members = { [player] = true },
 		Markers = {},

@@ -55,7 +55,7 @@ local memberCount = PlotState.MemberCount
 local teleportAll = PlotState.TeleportAll
 local plotsFolder = PlotState.Folder
 
-local clearGifts, spawnGift, spawnNormal = GiftService.ClearGifts, GiftService.SpawnGift, GiftService.SpawnNormal
+local clearGifts, spawnGift = GiftService.ClearGifts, GiftService.SpawnGift
 
 local buildPlot -- forward declaration
 
@@ -107,9 +107,7 @@ local function beginRound(state: PlotState)
 	-- Most of the round's gifts are already waiting (Config.GiftCount.StartShare, plus Bigger Piles); the rest spawn.
 	if state.Round.Phase == "Gathering" then
 		local extra = EconomyMath.StartingGifts(DataService.GetProfile(state.Player).Data.GiftUpgrades)
-		for _ = 1, GiftMath.StartCount(state.Round.Quota, extra) do
-			spawnNormal(state)
-		end
+		GiftService.SpawnStart(state, GiftMath.StartCount(state.Round.Quota, extra))
 	end
 	state.RoundStart = os.clock()
 	UnlockAnnouncer.Announce(state.Player, state.Members, state.Round.Depth)
@@ -356,6 +354,7 @@ function buildPlot(state: PlotState)
 	model.Parent = plotsFolder
 	state.Model = model
 	state.TileParts = PlotBuilder.Build(state.Plot, model, state.Origin)
+	GiftService.OnPlotBuilt(state)
 
 	-- Beacon: a pillar with its light beam at the spawn hub, hidden until raiseBeacon lifts it out of the hub.
 	local hubTop = state.Origin.Position + Vector3.new(state.Plot.Hub.X, state.Plot.Hub.TopA, state.Plot.Hub.Z)

@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local GiftPattern = require(Shared.GiftPattern)
 local GiftVisual = require(Shared.GiftVisual)
 local TileGen = require(Shared.TileGen)
 local VisualStyle = require(Shared.VisualStyle)
@@ -41,7 +42,6 @@ local EYE = 5 -- eye height above the surface (a default character is ~5 studs)
 local FOLLOW_BACK, FOLLOW_UP = 14, 4 -- player_height: the camera sits behind and above the character, like gameplay
 local HUB_CLOSE = 12
 local SPIRE_VIEW_BACK, SPIRE_VIEW_UP = 70, 18 -- spire_view: this far from the spire's core, toward the hub, and above its middle
-local GIFTS_PER_TILE = 2
 local GOLDEN_EVERY = 7 -- every Nth gift placed is golden
 
 export type Camera = { Position: { number }, LookAt: { number } }
@@ -138,8 +138,8 @@ local function placeCharacter(parent: Instance, feet: Vector3, facing: Vector3)
 	dressLikeThePlayer(model, torso)
 end
 
+-- Every tile's fixed gift pattern, as the game lays it out (GiftPattern, seeded like GiftSlots).
 local function placeGifts(model: Model, parts: { [string]: Part }, seed: number)
-	local rng = Random.new(seed)
 	local keys = {}
 	for key in parts do
 		table.insert(keys, key)
@@ -149,11 +149,12 @@ local function placeGifts(model: Model, parts: { [string]: Part }, seed: number)
 	for _, key in keys do
 		local tile = parts[key]
 		if tile:GetAttribute("GiftSpot") then
-			for _ = 1, GIFTS_PER_TILE do
+			local rng = Random.new(GiftPattern.Seed(seed, key))
+			for _, spot in GiftPattern.Layout(tile.Size.X, tile.Size.Z, rng:NextNumber(), rng:NextNumber(), rng:NextNumber()) do
 				n += 1
 				local golden = n % GOLDEN_EVERY == 0
-				local spot = PlotBuilder.GiftSpot(tile, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5)
-				local gift = GiftVisual.Build(if golden then "Golden" else "Normal", spot, true, golden)
+				local at = PlotBuilder.GiftSpot(tile, spot.U, spot.V)
+				local gift = GiftVisual.Build(if golden then "Golden" else "Normal", at, true, golden)
 				gift.Parent = model
 			end
 		end

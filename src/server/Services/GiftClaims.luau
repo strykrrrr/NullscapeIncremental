@@ -2,7 +2,7 @@
 -- the player take (ContactMath.PathDistance) and their reach (items, class, slide, airborne, Hookshot, Phantom; slide and
 -- airborne count if seen within Config.Contact.StateGrace). A claim that is only too far is held and re-checked every
 -- frame for Config.Contact.PendingWindow (the server's copy of the position may still be catching up), then refused; any
--- other failure is refused at once. In Studio every refusal is logged with its reason. It never pays: an accepted claim
+-- other failure is refused at once. In Studio every refusal (except "gone") is logged with its reason. It never pays: an accepted claim
 -- goes to the handler GiftService registers. Called by GiftService (Request, SetAcceptHandler) and PlotService (Sample).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -104,8 +104,10 @@ local function check(state: PlotState, giftId: number, mover: Mover): (string, n
 	return reason, distance, mover.Reach + Config.Balance.CollectSlack
 end
 
+-- Studio only: why a claim failed. "gone" is not logged: the gift was already taken (a Sprite, the Chain Idol) and its
+-- removal is on its way to the client.
 local function refuse(player: Player, giftId: number, reason: string, distance: number, radius: number)
-	if IS_STUDIO then
+	if IS_STUDIO and reason ~= "gone" then
 		print(
 			string.format(
 				"[GiftClaims] refused gift %d for %s: %s (path %.2f studs, reach %.2f)",

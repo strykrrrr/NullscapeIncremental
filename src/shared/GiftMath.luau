@@ -10,7 +10,7 @@ local Count = Config.GiftCount
 -- Gifts in a round: base(depth) + perExtraPlayer(depth) x (players - 1), rounded up and capped.
 function GiftMath.RoundCount(depth: number, players: number?): number
 	local steps = math.max(0, depth - 1)
-	local base = Count.BaseStart + Count.BasePerDepth * steps
+	local base = Count.BaseStart + Count.BaseScale * steps ^ Count.BaseCurve
 	local perExtra = Count.PerPlayerStart + Count.PerPlayerPerDepth * steps
 	local extra = math.max(0, (players or 1) - 1)
 	return math.min(Count.Cap, math.ceil(base + perExtra * extra))

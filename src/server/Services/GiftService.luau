@@ -25,7 +25,7 @@ local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
 local GiftClaims = require(script.Parent.GiftClaims)
 local GiftReplicator = require(script.Parent.GiftReplicator)
-local PlotBuilder = require(script.Parent.PlotBuilder)
+local GiftSlots = require(script.Parent.GiftSlots)
 local VFXService = require(script.Parent.VFXService)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
@@ -68,6 +68,7 @@ local function removeGift(state: PlotState, id: number): PlotState.Gift?
 	end
 	state.Gifts[id] = nil
 	adjustCounts(state, gift, -1)
+	GiftSlots.Release(gift.Slot, os.clock())
 	GiftReplicator.Removed(state, id)
 	return gift
 end
@@ -75,7 +76,13 @@ end
 local function clearGifts(state: PlotState)
 	table.clear(state.Gifts)
 	state.NormalGifts, state.LooseGolden = 0, 0
+	GiftSlots.Reset(state.Slots)
 	GiftReplicator.Reset(state)
+end
+
+-- A new plot was built: lay out its gift spots (every tile's fixed pattern).
+function GiftService.OnPlotBuilt(state: PlotState)
+	state.Slots = GiftSlots.Build(state.Plot.Seed, state.TileParts)
 end
 
 local function countLooseGolden(state: PlotState): number
@@ -83,21 +90,14 @@ local function countLooseGolden(state: PlotState): number
 end
 
 -- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
--- being held at risk until banking like collapse golden gifts.
-local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
-	local solid, weights = {}, {}
-	for _, part in state.TileParts do
-		if part.Parent and part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
-			table.insert(solid, part)
-			-- Bigger tiles hold proportionally more gifts.
-			local area = part.Size.X * part.Size.Z / (Config.TileGen.PadMin * Config.TileGen.PadMin)
-			table.insert(weights, GiftMath.TileWeight(part:GetAttribute("TileType"), golden and state.Round.Phase == "Collapsing") * area)
-		end
+-- being held at risk until banking like collapse golden gifts. `slot`: a given free spot (the round's starting fill);
+-- otherwise a free spot is picked, weighted by tile. Returns false when no spot is free.
+local function spawnGift(state: PlotState, golden: boolean, instant: boolean?, slot: GiftSlots.Slot?): boolean
+	local spot = slot or GiftSlots.Pick(state.Slots, golden and state.Round.Phase == "Collapsing", os.clock(), math.random())
+	if not spot then
+		return false
 	end
-	if #solid == 0 then
-		return
-	end
-	local tile = solid[GiftMath.Pick(weights, math.random())]
+	local tile = spot.Tile
 	-- Golden gifts do not appear among the normal gifts unless an Altar of Passage is open this round (otherwise they
 	-- only come once the beacon opens). With the passage open a share of spawns turn golden, up to a few waiting at once.
 	if not golden and state.Mods.Passage and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
@@ -133,13 +133,15 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 		mult *= Config.GiftVariants.Cracked.ValueMult
 	end
 	local gift = {
-		Position = PlotBuilder.GiftSpot(tile, math.random() - 0.5, math.random() - 0.5),
+		Position = spot.Position,
+		Slot = spot,
 		Kind = if golden then "Golden" else variant or "Normal",
 		Golden = golden,
 		Mult = if golden then 1 else mult,
 		Instant = instant,
 		Variant = variant,
 	}
+	GiftSlots.Take(spot, id)
 	addGift(state, id, gift)
 
 	-- Shattered Wrapping: normal gifts break if not collected within 4 s.
@@ -150,6 +152,7 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 			end
 		end)
 	end
+	return true
 end
 
 -- The plot never holds more normal gifts than the round still needs: quota minus what you have already collected. So
@@ -158,7 +161,8 @@ local function countNormal(state: PlotState): number
 	return state.NormalGifts
 end
 
-local function spawnNormal(state: PlotState): boolean
+-- Spawns one normal gift (on `slot` if given) unless the cap is reached or no spot is free; returns whether it did.
+local function spawnNormal(state: PlotState, slot: GiftSlots.Slot?): boolean
 	if countNormal(state) >= state.Round.Quota - state.Round.Collected then
 		-- Normal gifts are capped, but an open passage still lets gold turn up (it does not count against the cap).
 		if state.Mods.Passage and state.Round.Phase == "Gathering" and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
@@ -171,8 +175,20 @@ local function spawnNormal(state: PlotState): boolean
 		end
 		return false
 	end
-	spawnGift(state, false)
-	return true
+	return spawnGift(state, false, nil, slot)
+end
+
+-- A round's starting gifts: `count` of them, filling whole tiles in a shuffled order so each tile's pattern is complete.
+function GiftService.SpawnStart(state: PlotState, count: number)
+	local placed = 0
+	for _, slot in GiftSlots.StartOrder(state.Slots, Random.new(state.Plot.Seed)) do
+		if placed >= count then
+			break
+		end
+		if GiftSlots.Usable(slot, os.clock()) and spawnNormal(state, slot) then
+			placed += 1
+		end
+	end
 end
 
 -- Pays an accepted claim (GiftClaims has checked the path, reach, phase and knock-out).

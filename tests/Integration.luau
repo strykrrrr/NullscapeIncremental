@@ -1178,8 +1178,17 @@ do
 	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
 	Mock.step(4)
 	Remotes:FindFirstChild("DebugCommand"):FireServer("OpenPassage")
+	-- Gifts stand on fixed spots, so a full plot only spawns as gifts are taken: collect normal gifts like a player would
+	-- (leaving gold to be counted), with a quota big enough that the round does not end first.
+	local passageState = ServerPlotState.Plots[player]
+	passageState.Round.Quota = 100000
+	ServerPlotState.SyncRound(passageState)
 	local sawGolden, maxLoose = false, 0
 	for _ = 1, 160 do
+		local _, normalGift = nearestGift(root().Position, nil, true)
+		if normalGift then
+			root().Position = normalGift.Position
+		end
 		Mock.step(0.5)
 		local r = ClientState.Round
 		if r.Phase ~= "Gathering" then
@@ -1304,7 +1313,9 @@ do
 	local function testGift(height: number): number
 		local id = state.NextGiftId
 		state.NextGiftId += 1
-		state.Gifts[id] = { Position = root().Position + Vector3.new(0, height, 0), Kind = "Normal", Golden = false, Mult = 1 }
+		local at = root().Position + Vector3.new(0, height, 0)
+		local slot = { Tile = nil, Position = at, TileType = "Plain", Gift = id, FreeAt = 0 } -- a spot of its own
+		state.Gifts[id] = { Position = at, Slot = slot, Kind = "Normal", Golden = false, Mult = 1 }
 		state.NormalGifts += 1
 		return id
 	end
@@ -1375,8 +1386,9 @@ do
 	Mock.step(2)
 end
 
--- Scale: 3,000 gifts on one plot. The server keeps only ids and positions (no Instances), spawning and validating stay
--- cheap, the client receives every gift and draws only a capped number near its camera.
+-- Scale. A plot holds at most its gift spots (every tile's pattern): fill them all; the server keeps only ids and positions
+-- (no Instances), the client hears of every gift and draws a capped number. Then 3,000 gifts pass through the plot
+-- (spawn, collect, refill) to measure the server's cost per gift.
 do
 	local GiftService = serverModule("Services/GiftService")
 	local Config = sharedModule("Config")
@@ -1385,18 +1397,47 @@ do
 	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
 	Mock.step(4)
 	local state = ServerPlotState.Plots[player]
+
+	-- The round's starting gifts fill whole tiles: at most one tile is part-filled.
+	local perTile = {}
+	for _, gift in state.Gifts do
+		local tile = gift.Slot.Tile
+		perTile[tile] = (perTile[tile] or 0) + 1
+	end
+	local partial = 0
+	for _, spots in state.Slots.Tiles do
+		local n = perTile[spots[1].Tile] or 0
+		partial += if n > 0 and n < #spots then 1 else 0
+	end
+	assert(partial <= 1, partial .. " tiles were part-filled at round start (whole tiles expected)")
+
 	local instancesBefore = #state.Model:GetDescendants()
 	GiftService.ClearGifts(state)
 	state.Round.Quota = GIFTS * 10 -- the pickups below must not fill the quota and end the round
+	local capacity = #state.Slots.Slots
 	local t0 = os.clock()
-	for _ = 1, GIFTS do
-		GiftService.SpawnGift(state, false)
+	while GiftService.SpawnGift(state, false) do
+		assert(serverGiftCount() <= capacity, "more gifts than spots")
 	end
-	local spawnSeconds = os.clock() - t0
+	assert(os.clock() - t0 < 1, "filling every spot took over a second")
 	Mock.step(0.05) -- the batched "Gifts" message goes out
-	assert(serverGiftCount() == GIFTS, "the server did not hold every spawned gift: " .. serverGiftCount())
+	assert(serverGiftCount() == capacity, string.format("filled %d of %d spots", serverGiftCount(), capacity))
 	assert(#state.Model:GetDescendants() == instancesBefore, "gifts created server Instances")
-	assert(GiftField.Count() == GIFTS, "the client was not told about every gift: " .. GiftField.Count())
+	assert(GiftField.Count() == capacity, "the client was not told about every gift: " .. GiftField.Count())
+
+	-- 3,000 gifts through the plot: collect one (as a Sprite would, so no player path is needed), spawn one, repeat.
+	local refill = Config.GiftPattern.RefillDelay
+	Config.GiftPattern.RefillDelay = 0
+	t0 = os.clock()
+	for _ = 1, GIFTS do
+		local id = next(state.Gifts)
+		GiftService.SpriteCollect(state, id)
+		assert(GiftService.SpawnGift(state, false), "a freed spot did not take a new gift")
+	end
+	local churnSeconds = os.clock() - t0
+	Config.GiftPattern.RefillDelay = refill
+	Mock.step(0.05)
+	assert(GiftField.Count() == serverGiftCount(), "the client's gifts drifted during the churn")
 
 	-- Validation cost: refused requests (unknown ids, far away, wrong type) and real pickups at the bot's feet.
 	local collect = Remotes:FindFirstChild("CollectGift").OnServerEvent
@@ -1441,14 +1482,15 @@ do
 	local drawn = GiftRenderer.DrawnCount()
 	assert(drawn > 0 and drawn <= Config.Props.GiftRender.MaxDrawn, "drew " .. drawn .. " gifts, cap " .. Config.Props.GiftRender.MaxDrawn)
 	-- Budgets are loose for the interpreted mock (Roblox runs this several times faster); they catch O(n^2) regressions.
-	assert(spawnSeconds < 2, string.format("spawning %d gifts took %.2f s", GIFTS, spawnSeconds))
+	assert(churnSeconds < 3, string.format("%d gifts through the plot took %.2f s", GIFTS, churnSeconds))
 	assert(refuseSeconds < 0.5, string.format("1,000 refused requests took %.2f s", refuseSeconds))
 	assert(tickSeconds < 0.25, string.format("a full step with %d gifts took %.3f s", GIFTS, tickSeconds))
 	print(
 		string.format(
-			"  scale: %d gifts, spawn %.1f us/gift, refused request %.1f us, %d pickups in %.2f s, step %.1f ms, %d drawn",
+			"  scale: %d spots filled, %d gifts through the plot at %.1f us each, refused request %.1f us, %d pickups in %.2f s, step %.1f ms, %d drawn",
+			capacity,
 			GIFTS,
-			spawnSeconds / GIFTS * 1e6,
+			churnSeconds / GIFTS * 1e6,
 			refuseSeconds / 1000 * 1e6,
 			taken,
 			pickSeconds,

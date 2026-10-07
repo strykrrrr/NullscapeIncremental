@@ -231,6 +231,17 @@ World.EnemySprites = {
 	MaxDistance = 260, -- studs beyond which a sprite is not drawn
 }
 
+-- Gift layouts (GiftPattern, GiftSlots): every tile with gifts holds a fixed pattern, a straight line along its long side;
+-- some tiles nudge their end gifts sideways in opposite directions (the same from either end). Gifts fill whole tiles when
+-- a round begins; a collected spot refills after RefillDelay.
+World.GiftPattern = {
+	Spacing = 4, -- studs between gifts along a line
+	EndsChance = 0.35, -- share of tiles whose end gifts are nudged
+	EndGiftsMax = 2, -- nudged gifts at each end (1 or 2; the second leans half as far)
+	EndOffset = 1.5, -- studs the outermost end gift leans to the side
+	RefillDelay = 1.5, -- seconds before a collected spot can hold a gift again
+}
+
 -- The big collected / total counter at the bottom centre (GiftCounter): the shown number eases toward the real one so a
 -- fast sweep ticks up smoothly instead of popping per gift.
 World.GiftCounter = {
