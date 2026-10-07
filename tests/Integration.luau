@@ -6,6 +6,7 @@ local Mock = require("./harness/Mock")
 local bundle = require("./bundle")
 
 local Vector3 = Mock.Vector3
+local CFrame = Mock.CFrame
 local Instance = Mock.Instance
 local DURATION = tonumber(...) or 600
 
@@ -29,6 +30,7 @@ end
 
 local clientFolder = Mock.StarterPlayer:FindFirstChild("StarterPlayerScripts"):FindFirstChild("Client")
 local ClientState = Mock.loadModule(clientFolder:FindFirstChild("ClientState"))
+local MovementController = Mock.loadModule(clientFolder:FindFirstChild("MovementController"))
 local Remotes = Mock.ReplicatedStorage:FindFirstChild("Remotes")
 local Workspace = Mock.Workspace
 
@@ -735,6 +737,37 @@ do
 	humanoid.MoveDirection = Vector3.zero
 	step(0.6)
 
+	-- (h) reactions. A fall from high up lands heavy: a deep squash after the air pose.
+	freshRound()
+	root().Position += Vector3.new(0, 14, 0)
+	local sawAir, deepestKnee = false, 0
+	for _ = 1, 40 do
+		step(0.03)
+		sawAir = sawAir or joint("RightShoulder")[3] > 1.0 -- falling: arms out wide
+		deepestKnee = math.min(deepestKnee, joint("RightKnee")[1])
+	end
+	assert(sawAir, "the fall never showed the air pose")
+	assert(deepestKnee < -1.2, "a heavy landing should squash deep, deepest knee " .. deepestKnee)
+	step(0.6)
+	assert(joint("RightKnee")[1] > -0.4, "the landing should rise back to standing, knee " .. joint("RightKnee")[1])
+	-- A pad launch stretches the body out, arms up.
+	freshRound()
+	MovementController.Launch(sharedModule("Config").Gifts.BounceVelocity)
+	step(0.12)
+	assert(joint("RightShoulder")[1] > 2.5, "a pad launch should stretch the arms up, shoulder " .. joint("RightShoulder")[1])
+	step(2)
+	-- A hit flinches the torso back on the frame it lands, then a stagger wobbles until it ends.
+	freshRound()
+	step(2) -- past the respawn invulnerability
+	Remotes:FindFirstChild("DebugCommand"):FireServer("Stagger")
+	Mock.step(1 / 60)
+	assert(joint("Waist")[1] > 0.1, "a hit should start the flinch on its frame, waist " .. joint("Waist")[1])
+	Mock.step(sharedModule("Config").Pose.BlendSeconds)
+	assert(joint("Waist")[1] > 0.3, "a hit should whip the torso back, waist " .. joint("Waist")[1])
+	step(1)
+	assert(joint("Waist")[1] < 0.2, "the hit reaction should end with the stagger, waist " .. joint("Waist")[1])
+	print("  reactions: heavy landing squash, pad-launch stretch, hit flinch on the frame of the hit")
+
 	-- Surge: chained pickups raise top speed, then it fades.
 	freshRound()
 	humanoid.MoveDirection = safeDirection()
@@ -1274,6 +1307,58 @@ do
 	contactConnection:Disconnect()
 	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
 	print("  touch: gift taken and Wisp hit on the frame of the touch, server confirmation not replayed")
+end
+
+-- Other players: joint poses do not replicate, so this client poses them from their root's replicated motion only (the
+-- other player's own scripts do not run here; the test moves their root as replication would).
+do
+	local PoseController = Mock.loadModule(clientFolder:FindFirstChild("PoseController"))
+	local PlotState = serverModule("Services/PlotState")
+	local Config = sharedModule("Config")
+	local other = Mock.newPlayer("Runner")
+	Mock.addPlayer(other)
+	Mock.spawnCharacter(other, Vector3.new(0, 100, 0))
+	Mock.step(4)
+	local state = PlotState.Plots[player]
+	local hub = state.Plot.Hub
+	local above = state.Origin.Position + Vector3.new(hub.X + 4, hub.TopA + 10, hub.Z)
+	local floor = Workspace:Raycast(above, Vector3.new(0, -30, 0), {}) -- the built hub's top, as a character finds it
+	assert(floor, "no hub under the test spot")
+	local hubTop = Vector3.new(above.X - 4, floor.Position.Y, above.Z)
+	local oRoot = other.Character:FindFirstChild("HumanoidRootPart")
+	local function oJoint(name: string)
+		return other.Character:FindFirstChild("LowerTorso"):FindFirstChild(name).Transform.Angles
+	end
+	-- Holds the other root at `height` above the hub with velocity `v` for `seconds`, the camera looking on.
+	local function hold(height: number, v, seconds: number)
+		for _ = 1, math.ceil(seconds / 0.03) do
+			oRoot.Position = hubTop + Vector3.new(4, height, 0)
+			oRoot.AssemblyLinearVelocity = v
+			Workspace.CurrentCamera.CFrame = CFrame.new(hubTop + Vector3.new(0, 10, 30))
+			Mock.step(0.03)
+		end
+	end
+	hold(3, Vector3.new(0, 0, 0), 0.3)
+	assert(PoseController.RemoteCount() >= 1, "the other player near the camera is not being posed")
+	assert(other.Character:FindFirstChild("Animate").Disabled == true, "the other player's default animation still runs here")
+	hold(3, Vector3.new(20, 0, 0), 0.4)
+	assert(oJoint("Waist")[1] < -0.45, "another player running should lean forward, waist " .. oJoint("Waist")[1])
+	hold(Config.Slide.StandHeight, Vector3.new(26, 0, 0), 0.3)
+	assert(oJoint("Waist")[1] > 0.3, "another player sliding (crouched at speed) should lean back, waist " .. oJoint("Waist")[1])
+	hold(3, Vector3.new(0, 0, 0), 0.3)
+	hold(8, Vector3.new(0, 90, 0), 0.12)
+	assert(oJoint("RightShoulder")[1] > 2.5, "another player's pad launch should stretch, shoulder " .. oJoint("RightShoulder")[1])
+	hold(8, Vector3.new(0, -70, 0), 0.2)
+	hold(3, Vector3.new(0, 0, 0), 0.06)
+	assert(oJoint("RightKnee")[1] < -1.2, "another player's heavy landing should squash, knee " .. oJoint("RightKnee")[1])
+	-- Out of range: no longer posed (and nothing is left running for them).
+	Workspace.CurrentCamera.CFrame = CFrame.new(hubTop + Vector3.new(0, 10, Config.Pose.RemoteRadius + 200))
+	oRoot.Position = hubTop + Vector3.new(4, 3, 0)
+	Mock.step(0.05)
+	assert(PoseController.RemoteCount() == 0, "a far-away player is still being posed")
+	Mock.removePlayer(other)
+	Mock.step(1)
+	print("  other players: posed from replicated motion (run, slide, pad launch, heavy landing), dropped out of range")
 end
 
 -- Tile warnings: nothing may fall unannounced, and the player must actually be shown the warning.

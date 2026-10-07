@@ -84,6 +84,30 @@ Feel.Pose = {
 	SlideExitCrouchSeconds = 0.15, -- pop up through a crouch...
 	SlideExitSettleSeconds = 0.35, -- ...and settle into the run lean by here
 	SlideExitExtraLeanDeg = 10,
+	-- Reactions (style guide "Key timings"). Landing: squash, contact, rise into whatever comes next.
+	LandMinVY = 15, -- falling slower than this (studs/s) lands with no reaction
+	HeavyLandVY = 60, -- falling at least this fast lands heavy: deeper squash, 0.1 s longer rise
+	LandSquashSeconds = 0.06,
+	LandContactSeconds = 0.04, -- light; heavy holds HeavyContactSeconds
+	HeavyContactSeconds = 0.06,
+	LandRiseSeconds = 0.2, -- light; heavy rises over HeavyRiseSeconds
+	HeavyRiseSeconds = 0.3,
+	LightLandDepth = 0.6, -- share of the full squash a light landing goes down to
+	-- Pad launch: upward speed jumping past LaunchVY in one frame (a jump is 54, bounce pads 90, lift pads 105).
+	LaunchVY = 70,
+	LaunchTuckSeconds = 0.04, -- one tuck frame, then the stretch
+	LaunchSeconds = 0.45, -- the stretch holds this long while still rising
+	-- Hit: flinch away from the hit, then a wobble while stunned.
+	HitFlinchSeconds = 0.25,
+	HitSnapSeconds = 0.04, -- the whip back happens on the first step
+	StunWobbleDeg = 8, -- waist roll while stunned
+	StunWobbleHz = 3,
+	-- Other players: joint poses do not replicate, so each client poses everyone near it from what does replicate.
+	RemoteRadius = 160, -- studs from the camera: other characters within this are animated
+	RemoteRayLength = 8, -- how far below a root we look for the floor
+	RemoteGroundedHeight = 3.6, -- root this close above the floor counts as grounded (standing is 3)
+	RemoteSlideHeight = 2.6, -- grounded and this low (a slide crouches to 2.2) at speed counts as sliding
+	RemoteSlideMinSpeed = 8,
 }
 
 -- Death: enemy KOs and falls cost TIME. You are out for a lockout that grows with deaths in a row, lose a slice of the

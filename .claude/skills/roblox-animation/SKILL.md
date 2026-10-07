@@ -27,4 +27,9 @@ Starting pose → anticipation → main action → peak/contact → recovery →
 3. Look for: snapping between states, floating feet, odd joint rotations (elbows/knees bending backwards), loss of balance, unclear silhouette. Fix the biggest problem before adding detail.
 
 ## Lessons (append here when something goes wrong, with the reason)
-- (empty)
+- Joint Transforms never replicate: every client must pose every visible character itself. Read other players from what
+  does replicate (root velocity, facing, a floor ray) rather than adding remotes; the slide shows as a crouched root height.
+- A new state blends over Config.Pose.BlendSeconds, so on its very first frame a pose is only partly there. Tests check
+  "started moving on the frame" and "fully there after BlendSeconds", not the full pose on frame one.
+- Measure heights from the BUILT floor (a raycast), never from TileGen's layout numbers: the built hub top sat 1 stud below
+  Hub.TopA, which made a standing character read as airborne in a test.

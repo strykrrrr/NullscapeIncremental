@@ -66,7 +66,7 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `TileGeometry` | The `Piece` / `Plot` types and queries on a laid-out plot: rects, gaps and `SideOverlap`, `SurfaceY`, `PieceAt`, `JumpReach`, `LaunchSpeed`, the `Reachability` proof. **pure** | TileGen, TilePieces, PlotState |
 | `MovementMath`, `Momentum`, `SurgeMath`, `CharacterController` | Speed, skill meters, our own character physics. **pure** | MovementController, GiftService / PlayerHazardService (server mirrors Surge/Momentum for anti-cheat) |
 | `ContactMath` | What counts as touching: the recent-path trail and its distance check (lag tolerance), gift collectability, pad launch speeds, enemy hitboxes (scaled by `Config.Contact.EnemyHitboxScale`) and when an enemy's touch hurts. **pure** | CollectController, MovementController, EnemyContactController; GiftService, EnemyService, PlayerHazardService |
-| `PoseMath` | Procedural R15 joint targets, state and blending (12 fps stepped by the caller). **pure** | PoseController |
+| `PoseMath` | Procedural R15 joint targets, state and blending (12 fps stepped by the caller); reactions (land light / heavy, pad launch, hit and stun), `TrackEvents` (landings and launches from grounded + vertical speed) and `GuessRemote` (another player's grounded / sliding from root height). **pure** | PoseRig, PoseController |
 | `SpriteShapes` | Pixel shapes (signed-distance) for the five placeholder enemy sprites and their frames. **pure** | SpriteSheet |
 | `TutorialSteps` | The first-minutes script as data. **pure** | TutorialController, SettingsService |
 
@@ -114,7 +114,8 @@ Plot services layer as `PlotState` <- `AltarService` / `PlayerHazardService` / `
 | --- | --- |
 | `ClientState` | Read-only mirror of server state + BindableEvents (`RoundChanged`, `Pickup`, `Died`...). Handles `StateSync`. |
 | `MovementController` | Our character controller: input, floor raycasts, writes the root part; launches off bounce and lift pads on the frame you land; reports slide state. |
-| `PoseController` | Drives R15 joints from `PoseMath` in PreSimulation (re-finding joints when the avatar replaces body parts); a pose state change shows on its frame, 12 fps steps within a state; disables Roblox animations. |
+| `PoseController` | Poses every R15 character near the camera in PreSimulation: the local player from `MovementController` + `ClientState` (hits), other players from replicated root motion and a floor ray (joint poses do not replicate), dropped beyond `Config.Pose.RemoteRadius`. |
+| `PoseRig` | One character's pose: its joints (re-found when the avatar replaces body parts), silenced default animation, stride / breath / turn, landing and launch events, 12 fps steps within a state and a short blend between states. |
 | `CollectController`, `AbilityController` | Send `CollectGift` / `UseAbility` (server validates). `CollectController` checks every frame and hides a gift on touch, bringing it back if the server does not take it. |
 | `EnemyContactController` | Reports an enemy touch on the frame it happens (`EnemyContact`) and plays the stagger / knockback at once; `ClientState` swallows the server's confirmation of the same hit. Never decides damage. |
 | `UIController`, `MenuController`, `OfferController`, `OfflineController`, `EventController`, `TutorialController`, `RoundController`, `DebugPanel` | HUD and menus built in code; read `ClientState`, never write game state. |

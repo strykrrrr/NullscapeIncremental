@@ -42,6 +42,12 @@ return function(test, expect)
 				{ Grounded = false, VY = 10 },
 				{ Grounded = false, VY = -10 },
 				{ Dead = true },
+				{ LandTime = 0, Speed = 15 },
+				{ LandTime = 0.2, LandHeavy = true },
+				{ Grounded = false, VY = 80, LaunchTime = 0 },
+				{ Grounded = false, VY = 80, LaunchTime = 0.2 },
+				{ HitTime = 0, HitSide = 1 },
+				{ HitTime = 0.5, StunLeft = 0.3, Time = 0.1 },
 			}
 		do
 			local pose = PoseMath.Target(input(o))
@@ -234,5 +240,84 @@ return function(test, expect)
 		local p = PoseMath.Advance(0, 20, 0.1) -- 2 studs
 		expect(math.abs(p - 1.8) < 1e-9)
 		expect(PoseMath.Advance(6.2, 20, 0.1) < 2 * math.pi)
+	end)
+	test("reactions: TrackEvents spots landings (light / heavy) and pad launches, not jumps or small drops", function()
+		local ev = PoseMath.NewEvents()
+		local function fall(vy, t)
+			PoseMath.TrackEvents(ev, false, vy, t)
+			PoseMath.TrackEvents(ev, true, 0, t + 0.1)
+		end
+		fall(-5, 0)
+		expect(ev.LandAt == nil, "a step down is not a landing")
+		fall(-(cfg.LandMinVY + 5), 1)
+		expect(ev.LandAt == 1.1 and not ev.LandHeavy, "a light landing")
+		fall(-(cfg.HeavyLandVY + 5), 2)
+		expect(ev.LandAt == 2.1 and ev.LandHeavy, "a heavy landing")
+		PoseMath.TrackEvents(ev, true, 0, 3)
+		PoseMath.TrackEvents(ev, false, 54, 3.1) -- a normal jump
+		expect(ev.LaunchAt == nil, "a jump is not a pad launch")
+		PoseMath.TrackEvents(ev, true, 0, 4)
+		PoseMath.TrackEvents(ev, false, 90, 4.1) -- a bounce pad
+		expect(ev.LaunchAt == 4.1, "a pad launch")
+		PoseMath.TrackEvents(ev, false, 85, 4.2)
+		expect(ev.LaunchAt == 4.1, "still rising is the same launch")
+	end)
+
+	test("reactions: a heavy landing squashes deeper and lasts 0.1 s longer, then rises into the run", function()
+		expect(math.abs(cfg.HeavyRiseSeconds - cfg.LandRiseSeconds - 0.1) < 1e-6, "heavy rise is 0.1 s longer (style guide)")
+		expect(PoseMath.LandDuration(true) > PoseMath.LandDuration(false), "heavy lasts longer")
+		local light = PoseMath.Target(input({ LandTime = 0.03, Speed = 15 }))
+		local heavy = PoseMath.Target(input({ LandTime = 0.03, LandHeavy = true, Speed = 15 }))
+		local run = PoseMath.Target(input({ Speed = 15 }))
+		expect(heavy.RightKnee[1] < light.RightKnee[1] - 0.2, "heavy squash is deeper")
+		expect(light.RightKnee[1] < run.RightKnee[1] - 0.5, "a light landing still bends the knees")
+		expect(PoseMath.State(input({ LandTime = 0.25, Speed = 15 })) == "Land", "still rising at 0.25 s")
+		expect(PoseMath.State(input({ LandTime = 0.31, Speed = 15 })) == "Move", "light landing over by 0.3 s")
+		local late = PoseMath.Target(input({ LandTime = PoseMath.LandDuration(false) - 1e-3, Speed = 15 }))
+		expect(math.abs(late.Waist[1] - run.Waist[1]) < 0.02, "the rise ends in the run pose (no pop)")
+		expect(
+			PoseMath.State(input({ LandTime = 0.05, Sliding = true, SlideTime = 0.05 })) == "Slide",
+			"a slide-hop landing keeps the slide"
+		)
+	end)
+
+	test("reactions: a pad launch tucks for one frame, then stretches out while rising", function()
+		local tuck = PoseMath.Target(input({ Grounded = false, VY = 90, LaunchTime = 0 }))
+		local stretch = PoseMath.Target(input({ Grounded = false, VY = 90, LaunchTime = 0.1 }))
+		expect(tuck.RightKnee[1] < -1, "the first frame is a tuck")
+		expect(stretch.RightShoulder[1] > 2.5 and stretch.LeftShoulder[1] > 2.5, "arms straight up")
+		expect(math.abs(stretch.RightKnee[1]) < 0.3 and math.abs(stretch.RightHip[1]) < 0.3, "legs long")
+		expect(PoseMath.State(input({ Grounded = false, VY = -5, LaunchTime = 0.1 })) == "Air", "falling ends the stretch")
+		expect(PoseMath.State(input({ Grounded = false, VY = 40, LaunchTime = cfg.LaunchSeconds + 0.01 })) == "Air")
+	end)
+
+	test("reactions: a hit flinches away from its side and beats a slide; a stun wobbles", function()
+		local fromRight = PoseMath.Target(input({ HitTime = 0.1, HitSide = 1 }))
+		local fromLeft = PoseMath.Target(input({ HitTime = 0.1, HitSide = -1 }))
+		expect(fromRight.Waist[3] > 0.2 and fromLeft.Waist[3] < -0.2, "the body bends away from the hit")
+		expect(fromRight.Waist[1] > 0.3, "the torso whips back")
+		local snap = PoseMath.Target(input({ HitTime = 0, HitSide = 0 }))
+		expect(snap.Waist[1] > fromRight.Waist[1], "the first step overshoots")
+		expect(PoseMath.State(input({ HitTime = 0.1, Sliding = true, SlideTime = 1 })) == "Hit", "a hit interrupts the slide")
+		expect(PoseMath.State(input({ HitTime = 0.1, Dead = true })) == "Dead", "a knock-out beats the flinch")
+		local a = PoseMath.Target(input({ HitTime = 1, StunLeft = 0.5, Time = 0 }))
+		local b = PoseMath.Target(input({ HitTime = 1, StunLeft = 0.5, Time = 0.08 }))
+		expect(math.abs(a.Waist[3] - b.Waist[3]) > 0.05, "a stun wobbles")
+		expect(PoseMath.State(input({ HitTime = 1, StunLeft = 0 })) == "Idle", "the stun ends")
+	end)
+
+	test("other players: grounded and sliding are guessed from the root's height above the floor", function()
+		local g, s = PoseMath.GuessRemote(3, 0, 15)
+		expect(g and not s, "standing height, running")
+		g, s = PoseMath.GuessRemote(Config.Slide.StandHeight, 0, 25)
+		expect(g and s, "crouched at speed is a slide")
+		g, s = PoseMath.GuessRemote(Config.Slide.StandHeight, 0, 2)
+		expect(g and not s, "crouched but slow is not a slide")
+		g = PoseMath.GuessRemote(nil, -20, 10)
+		expect(not g, "no floor below: in the air")
+		g = PoseMath.GuessRemote(3, 90, 10)
+		expect(not g, "launching off a pad is not grounded")
+		g = PoseMath.GuessRemote(5, 0, 10)
+		expect(not g, "high above the floor: in the air")
 	end)
 end

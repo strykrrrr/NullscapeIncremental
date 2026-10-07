@@ -8,6 +8,9 @@
 --   * Slide is timed: a quick crouch, a snap into the slide pose (torso back 25 degrees, lead leg out, rear leg tucked, one arm
 --     forward, one trailing), a hold with tiny jitter, and on cancel a pop-up through a crouch that settles into the walk lean.
 --   * Turns lean the body up to 15 degrees. The controller samples this in 12 fps steps and blends only between states.
+--   * Reactions: landing (light / heavy squash, then a rise into what comes next), pad launch (one tuck frame, then a
+--     stretch) and hit (a flinch away from the hit, then a wobble while stunned). TrackEvents spots landings and launches
+--     from grounded / vertical speed, so remote players (posed from replicated motion, GuessRemote) get them too.
 --
 -- Conventions (the rig faces -Z): +X on a hip, shoulder or elbow swings that limb FORWARD; a knee flexes with -X; the waist
 -- leans forward with -X and the neck cancels it with +X; on shoulders +Z sends the right arm out (and -Z the left); +Z at the
@@ -33,6 +36,12 @@ export type Input = {
 	SlideExit: number?, -- seconds since a slide ended (set for the settle window after it)
 	Turn: number, -- -1..1: how hard you are turning (positive = left)
 	Dead: boolean,
+	LandTime: number?, -- seconds since the last landing worth a reaction (TrackEvents)
+	LandHeavy: boolean?,
+	LaunchTime: number?, -- seconds since a pad launch
+	HitTime: number?, -- seconds since a hit (local player only)
+	HitSide: number?, -- -1..1: which side the hit came from (+ = from the right); 0 = from the front
+	StunLeft: number?, -- seconds of stun left
 }
 
 PoseMath.Joints = {
@@ -228,14 +237,120 @@ local function deadPose(): Pose
 	return pose
 end
 
+-- ===== Reactions =====
+
+local function landTimes(heavy: boolean?): (number, number, number)
+	return cfg.LandSquashSeconds,
+		if heavy then cfg.HeavyContactSeconds else cfg.LandContactSeconds,
+		if heavy then cfg.HeavyRiseSeconds else cfg.LandRiseSeconds
+end
+
+-- How long a landing reaction lasts.
+function PoseMath.LandDuration(heavy: boolean?): number
+	local squash, contact, rise = landTimes(heavy)
+	return squash + contact + rise
+end
+
+-- Landing: down into a squash (deeper when heavy), hold the contact, then rise into `after` (run or idle).
+local function landPose(input: Input, after: Pose): Pose
+	local t = input.LandTime or math.huge
+	local squash, contact, rise = landTimes(input.LandHeavy)
+	local low = PoseMath.Blend(after, crouch(), if input.LandHeavy then 1 else cfg.LightLandDepth)
+	if t < squash + contact then
+		return low
+	end
+	return PoseMath.Blend(low, after, math.clamp((t - squash - contact) / rise, 0, 1))
+end
+
+-- Pad launch: one tuck frame, then stretched out: arms straight up, legs together and long, chest open, eyes up.
+local function launchPose(input: Input): Pose
+	if (input.LaunchTime or math.huge) < cfg.LaunchTuckSeconds then
+		return crouch()
+	end
+	local pose = neutral()
+	pose.Waist = a(0.18)
+	pose.Neck = a(-0.25)
+	pose.RightShoulder = a(2.9, 0, 0.12)
+	pose.LeftShoulder = a(2.9, 0, -0.12)
+	pose.RightElbow = a(0.1)
+	pose.LeftElbow = a(0.1)
+	pose.RightHip = a(-0.1)
+	pose.LeftHip = a(-0.1)
+	pose.RightKnee = a(-0.1)
+	pose.LeftKnee = a(-0.25)
+	return pose
+end
+
+-- Hit: whipped back and away from the hit with the arms up to guard; while stunned, a stepped wobble.
+local function hitPose(input: Input): Pose
+	local pose = neutral()
+	local side = math.clamp(input.HitSide or 0, -1, 1)
+	local flinching = (input.HitTime or math.huge) < cfg.HitFlinchSeconds
+	local snap = if (input.HitTime or math.huge) < cfg.HitSnapSeconds then 1.25 else 1 -- the first step overshoots
+	local back = (if flinching then 0.45 else 0.15) * snap
+	local wobble = 0
+	if not flinching then
+		wobble = rad(cfg.StunWobbleDeg) * math.sin((input.Time or 0) * cfg.StunWobbleHz * 2 * math.pi)
+	end
+	-- Hit from the right: the body bends away, to its left (+Z at the waist).
+	pose.Waist = a(back, 0, side * 0.3 * snap + wobble)
+	pose.Neck = a(-back * 0.6, 0, -wobble * 0.5)
+	pose.RightShoulder = a(1.5, 0, 0.3)
+	pose.LeftShoulder = a(1.5, 0, -0.3)
+	pose.RightElbow = a(1.4)
+	pose.LeftElbow = a(1.4)
+	pose.RightHip = a(-0.15)
+	pose.LeftHip = a(0.35)
+	pose.LeftKnee = a(-0.6)
+	return pose
+end
+
+export type Events = { WasGrounded: boolean, FallVY: number, LastVY: number, LandAt: number?, LandHeavy: boolean, LaunchAt: number? }
+
+function PoseMath.NewEvents(): Events
+	return { WasGrounded = true, FallVY = 0, LastVY = 0, LandAt = nil, LandHeavy = false, LaunchAt = nil }
+end
+
+-- Spots landings (grounded again after falling at least LandMinVY; heavy from HeavyLandVY) and pad launches (vertical
+-- speed jumping past LaunchVY in one frame) from what any client can see: grounded and vertical speed.
+function PoseMath.TrackEvents(ev: Events, grounded: boolean, vy: number, now: number)
+	if vy >= cfg.LaunchVY and ev.LastVY < cfg.LaunchVY then
+		ev.LaunchAt = now
+	end
+	if not grounded then
+		ev.FallVY = math.min(ev.FallVY, vy)
+	elseif not ev.WasGrounded then
+		local impact = -ev.FallVY
+		if impact >= cfg.LandMinVY then
+			ev.LandAt, ev.LandHeavy = now, impact >= cfg.HeavyLandVY
+		end
+		ev.FallVY = 0
+	end
+	ev.WasGrounded, ev.LastVY = grounded, vy
+end
+
+-- For another player: grounded and sliding guessed from how high their root is above the floor (nil = no floor found),
+-- their vertical speed and their horizontal speed. Standing puts the root 3 studs up; a slide crouches it to 2.2.
+function PoseMath.GuessRemote(height: number?, vy: number, speed: number): (boolean, boolean)
+	local grounded = height ~= nil and height <= cfg.RemoteGroundedHeight and vy < cfg.LaunchVY * 0.5
+	local sliding = grounded and (height :: number) <= cfg.RemoteSlideHeight and speed >= cfg.RemoteSlideMinSpeed
+	return grounded, sliding
+end
+
 -- Which pose family this input is in. A change of state is what the controller blends over BlendSeconds.
 function PoseMath.State(input: Input): string
 	if input.Dead then
 		return "Dead"
+	elseif (input.HitTime or math.huge) < cfg.HitFlinchSeconds or (input.StunLeft or 0) > 0 then
+		return "Hit"
 	elseif input.Sliding then
 		return "Slide"
+	elseif not input.Grounded and (input.LaunchTime or math.huge) < cfg.LaunchSeconds and input.VY > 0 then
+		return "Launch"
 	elseif not input.Grounded then
 		return "Air"
+	elseif (input.LandTime or math.huge) < PoseMath.LandDuration(input.LandHeavy) then
+		return "Land"
 	elseif input.SlideExit ~= nil and input.SlideExit < cfg.SlideExitSettleSeconds then
 		return "SlideExit"
 	elseif input.Speed < 1.5 then
@@ -248,6 +363,12 @@ function PoseMath.Target(input: Input): Pose
 	local state = PoseMath.State(input)
 	if state == "Dead" then
 		return deadPose()
+	elseif state == "Hit" then
+		return hitPose(input)
+	elseif state == "Launch" then
+		return launchPose(input)
+	elseif state == "Land" then
+		return landPose(input, if input.Speed < 1.5 then idle(input) else locomotion(input))
 	elseif state == "Slide" then
 		return slidePose(input)
 	elseif state == "Air" then

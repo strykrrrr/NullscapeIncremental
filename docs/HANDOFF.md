@@ -20,6 +20,7 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
 
 | Branch | Where | Status |
 | --- | --- | --- |
+| `party-anim` | GitHub | From `main` (`8a45e6c`), **not merged**. Items 1 and 2 of "What is next": other players animated (`PoseRig`, `PoseController` posing everyone near the camera) and landing / pad-launch / hit reactions (`PoseMath`, `Config.Pose`). Independent of `gift-scale` (no gift, tile or plot files touched; only `Mock.CFrame` overlaps, identically). |
 | `main` | main folder | Module split, plus `claude/cool-cray-uj7j9j` merged: tile layout rounds 1-5 (`ScreenshotRig`, `TilePieces`, `TilePlacement`), `ConfigFeel`, touch responsiveness, the pose fix; plus `vfx-pass` merged (`e55d79d`). |
 | `claude/cool-cray-uj7j9j` | GitHub only | The cloud session's branch (rounds 1-4 from `tile-layout-polish` plus round 5, `ConfigFeel`, responsiveness, pose fix). Merged into `main`. |
 | `tile-layout-polish` | - | Rounds 1-4; contained in `main` through the cloud branch. Its last commit (`f4d52e5`) only touched this file and is superseded. |
@@ -45,6 +46,20 @@ on a new branch with our own texture set (drawn in code, uploaded to your Roblox
 - A Hopper's knockback played on the same frame its landing (Act) began.
 - Slide: the MCP keyboard tool did not reach the game, so the slide pose is not verified in Studio yet.
 - Round 5 captures for seeds 1 and 7 are in `docs/reviews/tile-layout-2026-10-05/` (`*_before_round4_round5.jpg`).
+
+**`party-anim` (2026-10-07, cloud, no Studio).** Joint poses never replicate, so each client now poses every character within
+`Config.Pose.RemoteRadius` (160 studs) of its camera. `PoseRig` holds one character's pose state (split out of
+`PoseController`, which keeps the local rig and one rig per nearby player). Other players are read from what does
+replicate: root velocity (speed, vertical speed), root facing (turn lean) and one ray to the floor per frame:
+`PoseMath.GuessRemote` calls them grounded within 3.6 studs and sliding when crouched to 2.6 or lower at 8+ studs/s (a slide
+holds the root at 2.2). No server change (the SlideState handler lives in PlotService, which this branch leaves alone).
+Reactions (style guide timings, all in `Config.Pose`): light landing (fall 15-60 studs/s: squash 0.06, contact 0.04, rise
+0.2 into run or idle), heavy landing (60+: full squash, contact 0.06, rise 0.3), pad launch (upward speed jumping past 70:
+one tuck frame, then a stretch, arms up, until falling or 0.45 s), hit (a flinch back and away from the knockback side for
+0.25 s, the first step overshooting; then a stepped 3 Hz wobble while stunned). Landing and launch come from the motion, so
+other players get them too; hits are local only. Tests: five new pose specs, and the integration run checks the local
+heavy landing, pad launch and hit through the real controllers plus another player posed from moved root data only (run,
+slide, launch, landing) and dropped out of range. **Studio check:** see the session summary of 2026-10-07 (two players).
 
 ## What is done
 
@@ -72,11 +87,9 @@ a pre-commit hook (format, lint, size), `docs/reference/nullscape-notes.md` and 
    If it happens again, note which gift (golden ones only count during the collapse), whether you were jumping or sliding,
    and whether it was in Studio or a live server (live latency only delays the server's confirmation, not the hiding).
    Tune `Config.Contact` and `Config.Pose` from what you feel.
-2. **Animate other players.** Joint transforms (`Motor6D` or `AnimationConstraint`) are not replicated, so other players (party
-   plots) still look stiff. Plan: the server mirrors the slide flag as a character attribute (it already receives
-   `SlideState`), and `PoseController` drives every character, reading speed and air state from the replicated root velocity.
-3. **Animation polish (after the play-test):** landing, pad-launch and hit reactions; more stride life if the glide reads
-   too stiff (`Config.Pose.LegSwayDeg`).
+2. **Animate other players:** done on `party-anim` (no server attribute needed: the slide is read from the crouch).
+3. **Animation polish:** landing, pad-launch and hit reactions done on `party-anim`; still open: more stride life if the
+   glide reads too stiff (`Config.Pose.LegSwayDeg`), skid, ice balance, double-jump spin, collect grab.
 4. **Finish the UI restyle:** the menu (`MenuController` + `MenuTabs/*`), `OfflineController` and `DebugPanel` still use their old
    layout (fonts only).
 5. **VFX art pass (new branch, needs Studio).** The player's verdict on the effects: plain, generic, "AI-looking"; the bar is a

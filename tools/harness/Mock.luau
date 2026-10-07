@@ -1082,6 +1082,7 @@ Mock.RunService = RunService
 Mock.StarterPlayer = StarterPlayer
 Mock.ServerScriptService = ServerScriptService
 Mock.Vector3 = Vector3
+Mock.CFrame = CFrame
 Mock.Instance = Instance
 Mock.Enum = Enum
 Mock.loadModule = loadModule
