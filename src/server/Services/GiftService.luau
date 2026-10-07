@@ -1,5 +1,5 @@
--- GiftService: gifts on a plot: spawning (normal, golden, variants, the waiting cap), validating and paying
--- CollectGift requests, sprite collection, Golden Rush drops and the Chain Idol. A gift on the server is only an id, a
+-- GiftService: gifts on a plot: spawning (normal, golden, variants, the waiting cap), paying the CollectGift claims
+-- GiftClaims accepts, sprite collection, Golden Rush drops and the Chain Idol. A gift on the server is only an id, a
 -- position and its value data: no Instance. Every add and removal goes through addGift / removeGift, which keep the
 -- counts and tell GiftReplicator (each client draws its own gifts). It never starts a collapse or banks: when a pickup
 -- fills the quota it calls the handler the round owner registers.
@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
-local ContactMath = require(Shared.ContactMath)
 local CurseMath = require(Shared.CurseMath)
 local GiftMath = require(Shared.GiftMath)
 local ItemMath = require(Shared.ItemMath)
@@ -24,6 +23,7 @@ local ClassService = require(script.Parent.ClassService)
 local PrestigeService = require(script.Parent.PrestigeService)
 local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
+local GiftClaims = require(script.Parent.GiftClaims)
 local GiftReplicator = require(script.Parent.GiftReplicator)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 local VFXService = require(script.Parent.VFXService)
@@ -37,7 +37,6 @@ local GiftService = {}
 local rt = PlotState.Runtime
 local plots = PlotState.Plots
 local syncRound = PlotState.SyncRound
-local tileUnder = PlotState.TileUnder
 
 -- The round owner registers what happens when the quota fills (collapse, or bank with Auto-Bank).
 local onQuotaReached: (PlotState) -> () = function(_state: PlotState) end
@@ -176,49 +175,14 @@ local function spawnNormal(state: PlotState): boolean
 	return true
 end
 
-local function collect(player: Player, giftId)
-	local state = plots[player] -- party guests collect on the host's plot
-	if not state or type(giftId) ~= "number" then
+-- Pays an accepted claim (GiftClaims has checked the path, reach, phase and knock-out).
+local function pay(player: Player, state: PlotState, giftId: number)
+	local gift = state.Gifts[giftId]
+	if not gift then
 		return
 	end
-	local gift = state.Gifts[giftId] -- plot membership: only gifts on the player's own plot exist here
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not gift or not root then
-		return
-	end
-	-- Lag: the client asks the moment it touches the gift, but the position the server holds may be a few frames behind
-	-- or ahead, so the touch is checked against the path the player took over the last Config.Contact.LagWindow.
-	local giftAt, at = gift.Position, root.Position
-	local distance = ContactMath.PathDistance(rt(player).Trail, { 0, at.X, at.Y, at.Z }, giftAt.X, giftAt.Y, giftAt.Z)
 	local data = DataService.GetProfile(player).Data
-	-- Characters use our own controller, so "airborne" is read from height above the tiles, not Humanoid.FloorMaterial.
-	local _, _, surface = tileUnder(state, root.Position)
-	local floorTop = surface or state.Origin.Position.Y + state.Plot.Hub.TopA
-	local airborne = root.Position.Y > floorTop + 4
-	local radius = ItemMath.CollectRadius(data.Items, airborne, Config.Classes[data.Classes.Equipped].Passive)
 	local runtime = rt(player)
-	local nowClock = os.clock()
-	if runtime.Falling or nowClock < runtime.DeadUntil then
-		return -- knocked out: no collecting until you respawn
-	end
-	if runtime.Sliding then
-		radius += Config.Slide.CollectBonus -- sliding scoops gifts from a wider reach
-	end
-	if nowClock < runtime.RadiusUntil then
-		radius += runtime.RadiusBonus -- Hookshot: gifts near the hook point are easier to grab
-	end
-	if nowClock < runtime.GhostUntil then
-		radius = math.max(radius, Config.Classes.Phantom.Ability.Tether) -- Phantom: the ghost reaches out to the tether
-	end
-	if not RoundLogic.CanCollect(true, distance, radius) then
-		return
-	end
-
-	-- Golden gifts held at risk only count while collapsing; leave stray ones on the ground otherwise.
-	if not ContactMath.GiftCollectable(gift.Golden, gift.Instant == true, state.Round.Phase) then
-		return
-	end
-
 	local quotaReached = false
 	local giftPosition = gift.Position
 	removeGift(state, giftId)
@@ -329,6 +293,13 @@ end
 GiftService.ClearGifts = clearGifts
 GiftService.SpawnGift = spawnGift
 GiftService.SpawnNormal = spawnNormal
-GiftService.Collect = collect
+-- CollectGift: the client touched a gift. Only the type is checked here; GiftClaims decides, and pays through `pay`.
+function GiftService.Collect(player: Player, giftId: any)
+	if type(giftId) == "number" then
+		GiftClaims.Request(player, giftId)
+	end
+end
+
+GiftClaims.SetAcceptHandler(pay)
 
 return GiftService

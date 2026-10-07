@@ -66,6 +66,8 @@ export type Runtime = {
 	Surge: SurgeMath.State, -- gift pickups kick your top speed up (see SurgeMath)
 	SlideGraceUntil: number, -- speed above top speed is still legitimate for a couple of seconds after a slide
 	Sliding: boolean, -- client-reported; only grants Momentum gain and collect reach, both bounded
+	SlideSeenAt: number, -- os.clock() the server last knew you were sliding (gift reach grace)
+	AirborneSeenAt: number, -- os.clock() the server last saw you more than a jump above the tiles (gift reach grace)
 	DeathStreak: number, -- deaths in a row; lengthens the respawn lockout
 	LastDeathAt: number,
 	DeadUntil: number,
@@ -97,6 +99,8 @@ local function rt(player: Player): Runtime
 			GhostUntil = 0,
 			Surge = SurgeMath.new(),
 			Sliding = false,
+			SlideSeenAt = -math.huge,
+			AirborneSeenAt = -math.huge,
 			SlideGraceUntil = 0,
 			DeathStreak = 0,
 			LastDeathAt = -math.huge,

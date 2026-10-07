@@ -117,7 +117,13 @@ local function standOnBeacon(model)
 end
 
 local lastGiftCount = 0
-local giftSync = { Checks = 0, Mismatches = 0, MaxDrawn = 0 }
+local giftSync = { Checks = 0, Mismatches = 0, MaxDrawn = 0, CameBack = 0 }
+-- A gift hidden on touch that the server never took comes back (ClientState.ForgetGift): count every one.
+local forgetGift = ClientState.ForgetGift
+ClientState.ForgetGift = function(id)
+	giftSync.CameBack += 1
+	forgetGift(id)
+end
 local nextBuy = 0
 local wasCollapsing = false
 
@@ -1275,6 +1281,75 @@ do
 	print("  touch: gift taken and Wisp hit on the frame of the touch, server confirmation not replayed")
 end
 
+-- Claims under lag: a CollectGift that arrives before the server's copy of the position catches up is held and taken
+-- once it does; a gift the path never came near is refused after the window; a slide seen just before still widens reach.
+do
+	local Config = sharedModule("Config")
+	local ItemMath = sharedModule("ItemMath")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("ClearHazards")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+	Mock.step(4)
+	for _ = 1, 30 do
+		if ClientState.DeadUntil + 2 <= Mock.Sched.time then
+			break
+		end
+		Mock.step(0.5)
+	end
+	local state = ServerPlotState.Plots[player]
+	local r = ServerPlotState.Runtime(player)
+	local prof = DataService.GetProfile(player)
+	local passive = Config.Classes[prof.Data.Classes.Equipped].Passive
+	local baseReach = ItemMath.CollectRadius(prof.Data.Items, false, passive) + Config.Balance.CollectSlack + Config.Contact.ReachMargin
+	-- A gift straight above where the player stands (the client is not told about it, so only these claims ask for it).
+	local function testGift(height: number): number
+		local id = state.NextGiftId
+		state.NextGiftId += 1
+		state.Gifts[id] = { Position = root().Position + Vector3.new(0, height, 0), Kind = "Normal", Golden = false, Mult = 1 }
+		state.NormalGifts += 1
+		return id
+	end
+	local claim = Remotes:FindFirstChild("CollectGift").OnServerEvent
+	serverModule("Services/SpriteService").OnRoundEnd(state) -- Gift Sprites would fetch the test gifts themselves
+	Mock.step(0.5) -- the trail settles where the player stands
+	r.Sliding, r.SlideSeenAt, r.AirborneSeenAt = false, -math.huge, -math.huge
+
+	-- (a) The claim lands while the server still sees the player short of the gift; the position catches up 0.15 s later.
+	local lagged = testGift(baseReach + 6)
+	claim:Fire(player, lagged)
+	assert(state.Gifts[lagged], "a claim was taken while the path was still short of the gift")
+	Mock.step(0.15)
+	root().Position += Vector3.new(0, baseReach + 6, 0)
+	Mock.step(0.05)
+	assert(state.Gifts[lagged] == nil, "a claim was refused although the server's position caught up within the window")
+	for _ = 1, 10 do -- drop back down, then let the trail forget the way down (it passes the next test gift's spot)
+		Mock.step(0.1)
+	end
+	r.Sliding, r.SlideSeenAt, r.AirborneSeenAt = false, -math.huge, -math.huge
+
+	-- (b) Anti-cheat: a gift the path never came near is never taken, however long the claim is held.
+	local never = testGift(baseReach + 3)
+	claim:Fire(player, never)
+	for _ = 1, 10 do
+		Mock.step(0.1)
+		r.AirborneSeenAt = -math.huge -- standing still: keep the airborne reach out of this check
+	end
+	assert(state.Gifts[never], "a gift the player's path never came near was taken")
+
+	-- (c) A slide the server saw end 0.2 s ago still counts (the client's slide state and SlideState arrive at different
+	-- times); one that ended long ago does not.
+	local slideGift = testGift(baseReach + Config.Slide.CollectBonus - 1)
+	r.SlideSeenAt = Mock.Sched.time - 1 -- the server reads the virtual clock
+	claim:Fire(player, slideGift)
+	Mock.step(Config.Contact.PendingWindow + 0.1)
+	assert(state.Gifts[slideGift], "an old slide still widened the reach")
+	r.SlideSeenAt = Mock.Sched.time - 0.2
+	claim:Fire(player, slideGift)
+	assert(state.Gifts[slideGift] == nil, "a slide seen 0.2 s before the claim did not widen the reach")
+	print("  claims: a lagging claim was held and taken, a never-near gift refused, a just-ended slide kept its reach")
+	Remotes:FindFirstChild("DebugCommand"):FireServer("RestartRound")
+	Mock.step(2)
+end
+
 -- Scale: 3,000 gifts on one plot. The server keeps only ids and positions (no Instances), spawning and validating stay
 -- cheap, the client receives every gift and draws only a capped number near its camera.
 do
@@ -1363,12 +1438,14 @@ end
 -- The client's gift copy matched the server's through the whole run.
 print(
 	string.format(
-		"  gift sync: %d checks, %d mismatches between client and server, %d visuals drawn at most",
+		"  gift sync: %d checks, %d mismatches between client and server, %d visuals drawn at most, %d touched gifts came back",
 		giftSync.Checks,
 		giftSync.Mismatches,
-		giftSync.MaxDrawn
+		giftSync.MaxDrawn,
+		giftSync.CameBack
 	)
 )
+assert(giftSync.CameBack == 0, giftSync.CameBack .. " gifts vanished on touch and then came back")
 assert(giftSync.Checks > 0 and giftSync.Mismatches == 0, "the client's gifts drifted from the server's")
 assert(giftSync.MaxDrawn > 0, "the client never drew a gift near its camera")
 

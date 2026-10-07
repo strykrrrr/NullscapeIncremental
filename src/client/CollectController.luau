@@ -2,7 +2,8 @@
 -- GiftField (a few grid cells, not the whole plot); a touched gift vanishes at once (with its pop) and the server is
 -- asked for it. The server re-checks existence,
 -- ownership and the touch against the path it saw you take (ContactMath), then pays; a gift it does not take comes back
--- after Config.Contact.PredictTimeout. This only decides when to ask, never what you earn.
+-- after Config.Contact.PredictTimeout plus the server's PendingWindow (a claim the server holds while its copy of your
+-- position catches up must not flash back first). This only decides when to ask, never what you earn.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,8 @@ local CollectGift = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Coll
 local CollectController = {}
 
 local touched: { [number]: number } = {} -- giftId -> os.clock() of the touch, hidden while the server decides
+-- The server may hold a claim for PendingWindow before answering, on top of the usual round trip.
+local HIDE_SECONDS = Config.Contact.PredictTimeout + Config.Contact.PendingWindow
 
 local started = false
 
@@ -39,7 +42,7 @@ local function step(player: Player)
 	for id, at in touched do
 		if not GiftField.Get(id) then
 			touched[id] = nil -- taken
-		elseif now - at > Config.Contact.PredictTimeout then
+		elseif now - at > HIDE_SECONDS then
 			touched[id] = nil -- the server said no: put it back
 			ClientState.ForgetGift(id)
 			GiftField.SetHidden(id, false)

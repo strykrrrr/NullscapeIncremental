@@ -60,6 +60,21 @@ function ContactMath.GiftCollectable(golden: boolean, instant: boolean, phase: s
 	return not golden or instant or phase == "Collapsing"
 end
 
+-- A state seen on the server (`on` now, or last true at `lastAt`) still counts for Config.Contact.StateGrace seconds, so a
+-- slide or jump the client saw at the touch is not lost to the server seeing it a little earlier or later.
+function ContactMath.Recently(on: boolean, lastAt: number, now: number): boolean
+	return on or now - lastAt <= Config.Contact.StateGrace
+end
+
+-- What to do with a gift claim first seen at `firstAt`: "accept" once the path is within reach, "wait" while it is too far
+-- but younger than Config.Contact.PendingWindow (the server's position may still be catching up), then "refuse".
+function ContactMath.ClaimVerdict(inReach: boolean, firstAt: number, now: number): string
+	if inReach then
+		return "accept"
+	end
+	return if now - firstAt < Config.Contact.PendingWindow then "wait" else "refuse"
+end
+
 -- Upward speed a pad launches you with, or nil when the tile is not a pad.
 function ContactMath.PadLaunch(tileType: string?): number?
 	if tileType == "Bounce" then

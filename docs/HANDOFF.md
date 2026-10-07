@@ -60,6 +60,20 @@ Status on 2026-10-06. Remote `origin` is the private GitHub repo `strykrrrr/Null
   and the new setting; a party of two: both see the same gifts; the Gift Compass arrow; the micro-profiler with 1,500+
   gifts.
 
+**Gift claim fix (gift-scale, 2026-10-07): touched gifts came back.** Cause: `CollectGift` can arrive before the server's
+copy of the character catches up, so the path check saw you short of the gift and refused it. New `GiftClaims` (the
+claim check moved out of `GiftService`): a claim that fails only on distance is held and re-checked every Heartbeat for
+`Config.Contact.PendingWindow` (0.35 s), then refused; the server reach gets `ReachMargin` (1.5 studs); slide and airborne
+count if the server saw them within `StateGrace` (0.3 s: the client reads MovementController, the server the late
+`SlideState` and the "4 studs above the tile" check, now sampled on the plot tick too). The client keeps a touched gift
+hidden for `PredictTimeout + PendingWindow`. In Studio every refusal prints `[GiftClaims] refused gift <id> ...: <reason>
+(path X studs, reach Y)`; "gone" means a Sprite or the Chain Idol took it first. Anti-cheat: the path is still the
+server's own samples, and a gift the path never came near is refused (tested). Integration: a claim landing 0.15 s before
+the position catches up is taken (it fails with the window off), a never-near gift is refused, a slide that ended 0.2 s
+earlier keeps its reach, and no touched gift came back in the 300 s run. **Not play-tested** (no Studio in the cloud):
+check walking, sprinting, sliding and bouncing into gifts with Studio's Incoming Replication Lag at ~0.15 and watch the
+Output for `[GiftClaims]` lines other than "gone".
+
 **Gate on gift-scale (cloud, 2026-10-06).** StyLua check, size check, 206/206 unit tests and the 300 s integration run
 pass (0 script errors, 0 warnings; 3,000 gifts: ~15 us per spawn, ~2 us per refused request, 8.8 ms per mock frame
 with 250 drawn; client and server gift lists matched on all 150 checks). Not run here: **selene** (it cannot fetch

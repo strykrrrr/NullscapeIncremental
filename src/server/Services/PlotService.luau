@@ -16,6 +16,7 @@ local RoundLogic = require(Shared.RoundLogic)
 local PlotState = require(script.Parent.PlotState)
 local RoundService = require(script.Parent.RoundService)
 local GiftService = require(script.Parent.GiftService)
+local GiftClaims = require(script.Parent.GiftClaims)
 local GiftReplicator = require(script.Parent.GiftReplicator)
 local PlayerHazardService = require(script.Parent.PlayerHazardService)
 local DataService = require(script.Parent.DataService)
@@ -222,6 +223,9 @@ function PlotService.Start()
 		local r = rt(player)
 		local was = r.Sliding
 		r.Sliding = on == true and not r.Falling
+		if was or r.Sliding then
+			r.SlideSeenAt = os.clock() -- sliding until now (or from now): gift reach keeps the slide bonus a moment longer
+		end
 		if was and not r.Sliding then
 			r.SlideGraceUntil = os.clock() + 3 -- carried speed from a slide-hop
 		end
@@ -252,6 +256,7 @@ function PlotService.Start()
 						local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 						if root then
 							PlayerHazardService.TickTriggers(state, member, root)
+							GiftClaims.Sample(state, member, root)
 						end
 						if root and root.Position.Y < state.Origin.Position.Y + VOID_Y then
 							root.AssemblyLinearVelocity = Vector3.zero

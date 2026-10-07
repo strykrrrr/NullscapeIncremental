@@ -114,7 +114,15 @@ Feel.Stances = {
 Feel.Contact = {
 	LagWindow = 0.4, -- seconds of server-side positions a touch is checked against
 	TeleportGap = 25, -- studs between two samples (0.1 s apart) that can only be a teleport: the trail starts over
-	PredictTimeout = 0.75, -- a gift hidden on touch comes back if the server has not taken it by then
+	PredictTimeout = 0.75, -- a round trip's allowance: a predicted hit's echo is swallowed this long; a gift hidden on touch
+	-- comes back after this plus PendingWindow if the server has not taken it
+	-- Gift claims (GiftClaims). A request that is only too far is held and re-checked every frame for PendingWindow
+	-- seconds (the server's copy of your position may still be catching up), then refused. Keep these small: they are
+	-- the only slack between "your path came near the gift" and "you get it".
+	PendingWindow = 0.35, -- seconds a too-far claim is re-checked before it is refused
+	ReachMargin = 1.5, -- studs added to the server's collect reach (on top of Config.Balance.CollectSlack)
+	StateGrace = 0.3, -- sliding / airborne count if they were true this recently (client and server see them at different times)
+	MaxPendingClaims = 24, -- held claims per player at once (more are refused)
 	EnemyCooldown = 1.5, -- seconds before the same enemy can hit you again
 	ShieldGrace = 1, -- seconds you cannot be hit after a shield absorbs a hit
 	EnemyHitboxScale = 0.85, -- enemy hitboxes are a little smaller than their art, so near misses stay misses

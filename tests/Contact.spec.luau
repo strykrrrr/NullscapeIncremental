@@ -52,4 +52,18 @@ return function(test, expect)
 		expect(ContactMath.TouchHurts("Hopper", "Act") and not ContactMath.TouchHurts("Hopper", "Telegraph"))
 		expect(not ContactMath.TouchHurts("Sentry", "Act") and not ContactMath.TouchHurts("Hollow", "Idle"))
 	end)
+	test("contact: a claim that is only too far waits PendingWindow, then is refused", function()
+		local window = Config.Contact.PendingWindow
+		expect(ContactMath.ClaimVerdict(true, 0, 0) == "accept")
+		expect(ContactMath.ClaimVerdict(false, 0, window * 0.5) == "wait")
+		expect(ContactMath.ClaimVerdict(true, 0, window * 0.9) == "accept", "a held claim is taken once in reach")
+		expect(ContactMath.ClaimVerdict(false, 0, window) == "refuse")
+		expect(window <= 0.5 and Config.Contact.ReachMargin <= 2, "anti-cheat: the claim slack must stay small")
+	end)
+	test("contact: slide / airborne count for StateGrace after the server last saw them", function()
+		local grace = Config.Contact.StateGrace
+		expect(ContactMath.Recently(true, -math.huge, 10))
+		expect(ContactMath.Recently(false, 10 - grace * 0.5, 10))
+		expect(not ContactMath.Recently(false, 10 - grace * 2, 10))
+	end)
 end
