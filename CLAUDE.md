@@ -2,8 +2,13 @@
 
 Roblox incremental game inspired by Nullscape (fan game). Design: `docs/design-plan.md`. Art direction: `docs/style-guide.md`. Read both before large changes.
 
+**Session start:** read `Nullscape Incremental.md` in the Obsidian vault (`C:\Users\teres\OneDrive\Documents\Obsidian Vault`) first and follow its read order; if the vault isn't reachable, start from `docs/HANDOFF.md`. At the end of a session, add one line to the note's session log and tick off finished "Next up" items.
+
+**Short prompts:** the user writes short, casual requests and wants them raised to a full brief. Before acting, restate the request in 3-5 lines: the goal, the systems and skills involved, the style-guide constraints, and how it will be checked. Then carry on without waiting, unless it is ambiguous and expensive to redo. For VFX, `docs/reference/vfx-references.md` is the quality bar; for animation, the `roblox-animation` skill and `docs/reference/animations/`.
+
 ## Project facts
 - Rojo project: files in `src/` are the source of truth. Never edit scripts directly in Studio; edit files and let Rojo sync.
+- Never leave mockups or test builds in `Workspace` (they render in every play-test): put them in `ServerStorage/_StudioMockups` and list them in `docs/PLACE_MAP.md`.
 - Roblox Studio is connected over MCP: use it to inspect the place, play-test and read the console.
 - Character rig is **R15**, animated procedurally by `PoseController` + `PoseMath` (Roblox default animations are disabled). Movement is custom (`MovementController`, `CharacterController`); the Humanoid only handles health.
 - Numbers use the project's own `BigNum` (mantissa;exponent strings). Never store currencies as plain numbers.

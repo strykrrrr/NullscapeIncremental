@@ -57,5 +57,10 @@ Empty. Sounds are placeholders created in code (`EnemySprites` cue tones); there
 1. The template `Lighting` children above (disposable; the code replaces them).
 2. `Terrain` (empty).
 
-Nothing else. If art assets are imported later (meshes, textures, sounds, a `VoidStone` MaterialVariant), list them here and
-prefer storing them as Rojo-managed files.
+3. `ServerStorage/_StudioMockups` (found 2026-10-09 in `Workspace`, moved there so it no longer renders): `VoidProps` (altar
+   and gift mockups), `VoidFloor` (a 4096-stud pixel-camo floor at y=30), `VFX_Showcase` (5 effect mockups),
+   `VoidIslandTile` (a checker-top island), plus seven Studio-only MaterialVariants they use (`VoidWall`, `VoidChecker`,
+   `VoidGranite`, `VoidBrick`, `VoidCheckerFlat`, `VoidCheckerPx`, `VoidCamoPx`). Reference only, not used by code.
+
+If art assets are imported later (meshes, textures, sounds), list them here and prefer storing them as Rojo-managed files.
+Mockups built in Studio go to `ServerStorage/_StudioMockups`, never `Workspace` (they render in every play-test).

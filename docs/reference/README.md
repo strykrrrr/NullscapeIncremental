@@ -27,5 +27,8 @@ Use for **timing and pose language** only. Measured style:
 ### wiki/ — screenshots of the Nullscape wiki
 Use for **UI and icon conventions** only: category colour-coding (red enemies, magenta curses, orange greater curses), sticker-style icons with thick outlines, tall display title + short italic tagline. Our versions use our own palette, shapes and icons.
 
+### vfx/ — three Roblox VFX showcase clips (contact sheets), the user's quality bar for effects
+Use for **layering, timing and impact frames** only. Breakdown and how each maps to our moments: `vfx-references.md`.
+
 ## Audio (not included, analysed earlier)
 SFX are short with sharp attacks (footsteps ~6 ms, tiles/explosions < 50 ms) and many variations per sound; mastered very hot (often clipping) with long 2–4 s tails. Copy the punch and variation; fix the flaw: keep SFX ~6 dB under music, peaks below 0 dB, tails ~1 s.
