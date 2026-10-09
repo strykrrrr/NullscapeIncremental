@@ -1,6 +1,6 @@
 # Architecture
 
-**Updated:** 2026-10-06, on `main` after merging `vfx-pass` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
+**Updated:** 2026-10-09, on `loop-rework` (step A, fair enemies: `EnemyLogic.SpawnPool` / `KeepOut` / `PlotCap`, `EnemyService.OnRespawn`, the `Asleep` enemy state). Before that 2026-10-06, on `main` after merging `vfx-pass` (pooled VFX system: `ConfigVFX`, `VFXMath`, `VFXLibrary`, `VFXController`, `VFXService`, `PlayVFX`; see `docs/VFX.md`).
 
 A map of the code in `src/`: what each module owns, who calls it, the rules that keep the dependencies sane, and which
 modules are too big and how to split them. Written from the code (the `require` graph was extracted, not remembered), so
@@ -90,11 +90,11 @@ bank:     player touches the beacon (PlayerHazardService.TickTriggers reads posi
 | `PartUtil` | Part helpers: anchored `Fixture` for script-moved props, welded `Attach` for falling tiles, `MoveTo`, `PartsOf` | - | PlotBuilder, PropBuilder, EnemyService, RoundService |
 | `UnlockAnnouncer` | The one-line message the first time a feature unlocks | Config, TrialMath, DataService | RoundService, PlotService |
 | `TileCrumble` | The only way a tile breaks: warn, then drop | Config | RoundService, PlayerHazardService, EnemyService |
-| `EnemyService` | Plot hazards as hitboxes (sprite enemies) and small 3D models (Mine, Echo), driven by `EnemyLogic` state machines; publishes a `State` attribute. Hits: client-reported touches (`Contact`, checked against the player's and the enemy's recent paths) plus its own 0.1 s check for anything unreported | Data, EnemyLogic, ContactMath, TileCrumble | PlotService |
+| `EnemyService` | Plot hazards as hitboxes (sprite enemies) and small 3D models (Mine, Echo), driven by `EnemyLogic` state machines; publishes a `State` attribute (`Asleep` while sleeping). Fairness: spawns only on tiles away from the hub, keeps moving enemies out of it, sleeps at round start and after a respawn (`OnRespawn`: chasers return home), caps the count on small plots. Hits: client-reported touches (`Contact`, checked against the player's and the enemy's recent paths) plus its own 0.1 s check for anything unreported | Data, EnemyLogic, ContactMath, TileCrumble | PlotService, AltarService, PlayerHazardService |
 | `SpriteService` | Gift Sprites (idle collectors) | Config, EnemyLogic | RoundService, PlotService |
 | `PlotState` | Plot and per-player runtime types, the `Plots` / `OwnPlots` registries and the `Plots` folder, shared helpers (`SyncRound`, `MemberCount`, `TeleportToSpawn`, `TileUnder`, `RunningStates`). No rules, no loops; requires no plot service. | BigNum, Momentum, SurgeMath, TileGeometry | PlotService and the services split from it |
 | `AltarService` | Altar shrines (roll, place, use, pay) and the False Beacons decoys | Data, Economy, EnemyService, PropBuilder, PlotState, AltarLogic | PlotService (round start) |
-| `PlayerHazardService` | A player's body on a plot: knock-outs and falls, enemy hits and shields, revive markers, tile triggers underfoot (brittle, False Beacons, beacon touch via an injected handler; pads launch on the client), ability speed allowance, server-side position sampling for Momentum and the touch trail | Data, Badge, TileCrumble, PlotState, DeathLogic, Momentum | PlotService (tick, wiring), Main |
+| `PlayerHazardService` | A player's body on a plot: knock-outs and falls, enemy hits and shields, revive markers, tile triggers underfoot (brittle, False Beacons, beacon touch via an injected handler; pads launch on the client), ability speed allowance, server-side position sampling for Momentum and the touch trail | Data, Badge, TileCrumble, EnemyService (`OnRespawn`), PlotState, DeathLogic, Momentum | PlotService (tick, wiring), Main |
 | `WardenService` | The Warden boss round: boss prop, telegraphed slams, survival timer, win/lose with pity; bank, beacon and restart come from the round owner through `SetRoundHandlers` | Data, PropBuilder, PlayerHazardService, PlotState, WardenLogic | PlotService |
 | `GiftService` | Gifts on a plot: spawning (normal, golden, variants, waiting cap), validating and paying `CollectGift`, sprite collection, Golden Rush drops, Chain Idol; quota-reached goes to the round owner's handler | Data, Economy, Class, Prestige, Daily, Event, PropBuilder, PlotState, GiftMath, Momentum | PlotService |
 | `RoundService` | A round from start to bank: begin (build the plot, reset per-round state, start enemies, sprites, altars, curses, the Warden), quota reached, collapse, raising the beacon, banking and the next round. Registers bank / quota / round handlers with Gift, Hazard and Warden services. | Gift, Warden, Hazard, Altar, Enemy, Sprite, Offer, Trial, PlotBuilder, TileGen, PlotState | PlotService |
@@ -167,6 +167,7 @@ module may only shrink. Modules over 400 lines:
 | --- | --- | --- | --- |
 | `shared/TileGen` | 390 | Split done: geometry and reachability in `TileGeometry`, shapes, launchers and bridges in `TilePieces`, placement rules in `TilePlacement`; what is left is generation order, spires and finalising. | Watch only. |
 | `shared/Config` | 496 | Feel tables moved to `ConfigFeel` (fingerprint of the merged table unchanged). | Next split if it grows: `ConfigContent` (items, curses, enemies, classes), merged the same way. |
+| `server/EnemyService` | 526 | Spawning and fairness, the per-type movement in one `step`, bolts, Hollow rot and reported contacts. | Split the per-type behaviour out of `step` (`SpriteEnemies`, `Enemies3D`) before the next enemy is added. |
 | `client/FeedbackController` | 525 | Gift animation, pickup pops, tile warnings (with crack/drop effects and the fall fade), death screen and the surge meter in one controller. | `GiftFx`, `TileWarningFx`, `DeathScreen`, `SurgeMeter` behind a thin `FeedbackController`. |
 
 ## Known structure issues (for the next structure audit)
@@ -175,7 +176,7 @@ module may only shrink. Modules over 400 lines:
 - `EnemyService` repeats the "solid, GiftSpot tile" filter that gift spawning and altars also use: a shared `PlotQueries` helper would remove it.
 - Gifts are three parts (cube, ribbon, bow) up to `Config.Props` detail limits, then a plain cube beyond 60 waiting gifts;
   golden gifts add a light up to 12. Plot part count was 142 at Depth 1 (budget 600): re-measure at high Depth.
-- `EnemyService` (413) is on the watch list; the sprite hitbox and 3D enemy code could split into `SpriteEnemies` and `Enemies3D`.
+- `EnemyService` (526) is next to split: see the table above.
 - Tile layout polish: first pass on `tile-layout-polish`; whole-island rotation is deferred (see `docs/HANDOFF.md`).
 
 ## Working agreements

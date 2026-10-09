@@ -459,7 +459,7 @@ do
 	Mock.step(2.0) -- lockout (3 s) ends
 	assert(ClientState.DeadUntil <= Mock.Sched.time and ClientState.DazeUntil > Mock.Sched.time, "respawn did not leave the player dazed")
 	-- A second death soon after waits longer.
-	Mock.step(1.7) -- past the respawn invulnerability
+	Mock.step(sharedModule("Config").Death.RespawnInvuln + 0.2) -- past the respawn invulnerability
 	Remotes:FindFirstChild("DebugCommand"):FireServer("KnockOut")
 	Mock.step(0.3)
 	assert(ClientState.DeadUntil - Mock.Sched.time > firstLockout + 0.5, "second death in a row should wait longer than the first")

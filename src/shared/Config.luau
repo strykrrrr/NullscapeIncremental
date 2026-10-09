@@ -170,7 +170,20 @@ Config.GiftVariants = {
 	Void = { PowSeconds = 30, Pow = 1.01, Chance = 1 / 2000 }, -- unlocked by the Void Gifts Shard node
 	Cracked = { ValueMult = 5, BreakSeconds = 4, Chance = 0.15 }, -- under the Shattered Wrapping curse (chance is a placeholder)
 }
-Config.EnemyScaling = { SpeedPerDepth = 0.01, SpeedMax = 1, DepthPerExtra = 15, MaxCount = 6, SurvivorPerType = 1.1 }
+-- Fairness (loop rework step A): enemies spawn away from the hub, stay out of it, sleep at round start and after your
+-- respawn (seconds), and small plots hold fewer of them.
+Config.EnemyScaling = {
+	SpeedPerDepth = 0.01,
+	SpeedMax = 1,
+	DepthPerExtra = 15,
+	MaxCount = 6,
+	SurvivorPerType = 1.1,
+	SpawnSafeRadius = 40, -- studs from the hub centre
+	HubKeepOutMargin = 4, -- studs beyond the hub's half-width that moving enemies may not enter
+	WakeDelay = 3,
+	RespawnCalm = 3,
+	IslandsPerEnemy = 4,
+}
 Config.EnemyOfferEvery = 10 -- Depth between enemy offers (first at the Wisp's unlock depth)
 
 -- Curses: opt-in modifiers. Names are this game's own. Reward: { Gifts = x } / { Gold = x } / { All = x }.

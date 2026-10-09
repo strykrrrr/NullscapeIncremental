@@ -78,7 +78,9 @@ end
 -- Whether touching an enemy in this `State` attribute hurts. Wisps and Echoes always do, a Mine once armed, a Hopper or
 -- Blinker only as it acts (the landing or arrival). Sentries hurt by their bolts and Hollows rot tiles: never on touch.
 function ContactMath.TouchHurts(enemyId: string, state: string?): boolean
-	if enemyId == "Wisp" or enemyId == "Echo" then
+	if state == "Asleep" then
+		return false -- enemies sleep at round start and after your respawn (EnemyService)
+	elseif enemyId == "Wisp" or enemyId == "Echo" then
 		return true
 	elseif enemyId == "Mine" then
 		return state == "Armed"

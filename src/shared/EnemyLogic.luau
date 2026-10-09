@@ -28,6 +28,40 @@ function EnemyLogic.Count(depth: number, extra: number?, countMult: number?): nu
 	return math.floor(base * (countMult or 1) + 0.5) + (extra or 0)
 end
 
+-- Small plots hold fewer enemies: one per `IslandsPerEnemy` islands (at least one).
+function EnemyLogic.PlotCap(islands: number): number
+	return math.max(1, math.ceil(islands / S.IslandsPerEnemy))
+end
+
+-- Which tiles an enemy may spawn on, given each tile's horizontal distance from the spawn hub: only tiles at least
+-- `SpawnSafeRadius` away. If none is that far (a tiny plot), the farthest tiles are used so a round still has enemies.
+function EnemyLogic.SpawnPool(distances: { number }): { number }
+	local pool, farthest, best = {}, {}, -1
+	for i, d in distances do
+		if d >= S.SpawnSafeRadius then
+			table.insert(pool, i)
+		end
+		if d > best + 1e-6 then
+			farthest, best = { i }, d
+		elseif math.abs(d - best) <= 1e-6 then
+			table.insert(farthest, i)
+		end
+	end
+	return if #pool > 0 then pool else farthest
+end
+
+-- Keeps a moving enemy out of the spawn hub: a point inside `radius` of the hub centre is pushed out to its edge.
+function EnemyLogic.KeepOut(x: number, z: number, hubX: number, hubZ: number, radius: number): (number, number)
+	local dx, dz = x - hubX, z - hubZ
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist >= radius then
+		return x, z
+	elseif dist < 1e-6 then
+		return hubX + radius, hubZ
+	end
+	return hubX + dx / dist * radius, hubZ + dz / dist * radius
+end
+
 -- x1.1 per active enemy type while banking.
 function EnemyLogic.SurvivorMult(activeTypes: number): number
 	return S.SurvivorPerType ^ activeTypes

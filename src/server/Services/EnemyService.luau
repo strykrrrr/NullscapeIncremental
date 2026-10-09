@@ -2,6 +2,9 @@
 -- machines in EnemyLogic. Hits come two ways, both decided here with ContactMath (no Touched exploits): the client reports
 -- the touch the moment it sees it (Contact, checked against both the player's and the enemy's recent paths), and the
 -- server's own distance check every 0.1 s catches anything never reported.
+-- Fairness: enemies spawn away from the hub (EnemyLogic.SpawnPool), moving ones stay out of it (KeepOut), all of them sleep
+-- for a moment at round start and after the host respawns (OnRespawn, called by PlayerHazardService), and small plots hold
+-- fewer (PlotCap). Called by PlotService (round start/end, tick, contact), AltarService (AddEnemy), PlayerHazardService.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,9 +36,19 @@ type Enemy = {
 	Cooling: number, -- seconds before this enemy may hit again
 	Trail: ContactMath.Trail, -- where it was over the last Config.Contact.LagWindow (checking reported touches)
 	HurtsUntil: number, -- a reported touch counts until then (its touch hurt at some point in the last LagWindow)
+	Home: Vector3, -- where it spawned; chasers return here when the player respawns
 }
 
-local active: { [any]: { Enemies: { Enemy }, Generation: number } } = {} -- keyed by plot state
+type Runtime = {
+	Enemies: { Enemy },
+	Generation: number,
+	AwakeAt: number, -- enemies sleep (cannot move or hurt) until then
+	Hub: Vector3, -- hub centre, kept free of moving enemies
+	HubRadius: number,
+}
+
+local S = Config.EnemyScaling
+local active: { [any]: Runtime } = {} -- keyed by plot state
 local hitHandler: ((any, string, Vector3, Player) -> ())? = nil
 
 -- PlotService registers how a hit is applied (shield, combo, respawn, knockback).
@@ -109,7 +122,8 @@ local function solidTiles(state): { Part }
 end
 
 local function spawnEnemy(state, list: { Enemy }, id: string, tile: Part)
-	local enemy: Enemy = { Id = id, Part = newEnemyPart(state, id, tile), Born = os.clock(), Cooling = 0, Trail = {}, HurtsUntil = 0 }
+	local part = newEnemyPart(state, id, tile)
+	local enemy: Enemy = { Id = id, Part = part, Born = os.clock(), Cooling = 0, Trail = {}, HurtsUntil = 0, Home = part.Position }
 	local def = Config.Enemies[id]
 	if id == "Hopper" or id == "Blinker" or id == "Sentry" then
 		enemy.Machine = EnemyLogic.NewMachine(def)
@@ -122,6 +136,39 @@ local function spawnEnemy(state, list: { Enemy }, id: string, tile: Part)
 	table.insert(list, enemy)
 end
 
+local function horizontal(a: Vector3, b: Vector3): (number, number)
+	return b.X - a.X, b.Z - a.Z
+end
+
+-- Tiles enemies may spawn on (away from the hub; the farthest ones on a tiny plot), and every tile's hub distance.
+local function spawnTiles(state, runtime: Runtime): ({ Part }, { [Part]: number })
+	local tiles, distances, byTile = {}, {}, {}
+	for _, tile in solidTiles(state) do
+		if not tile:GetAttribute("Protected") then
+			local dx, dz = horizontal(runtime.Hub, tile.Position)
+			local d = math.sqrt(dx * dx + dz * dz)
+			table.insert(tiles, tile)
+			table.insert(distances, d)
+			byTile[tile] = d
+		end
+	end
+	local pool = {}
+	for _, i in EnemyLogic.SpawnPool(distances) do
+		table.insert(pool, tiles[i])
+	end
+	return pool, byTile
+end
+
+local function islandCount(plot): number
+	local seen, count = {}, 0
+	for _, piece in plot.Pieces do
+		if not seen[piece.Island] then
+			seen[piece.Island], count = true, count + 1
+		end
+	end
+	return count
+end
+
 -- Called by PlotService right after a plot is (re)built for a new round.
 function EnemyService.OnRoundStart(state)
 	local profile = DataService.GetProfile(state.Player)
@@ -129,39 +176,32 @@ function EnemyService.OnRoundStart(state)
 		return -- the Warden is the only hazard in a boss round
 	end
 	local data = profile.Data
-	local list: { Enemy } = {}
-	active[state] = { Enemies = list, Generation = state.GenerationId }
+	local hubTile = state.TileParts[state.Plot.Hub.Key]
+	local runtime: Runtime = {
+		Enemies = {},
+		Generation = state.GenerationId,
+		AwakeAt = os.clock() + S.WakeDelay,
+		Hub = if hubTile then hubTile.Position else state.Origin.Position,
+		HubRadius = state.Plot.Hub.SizeX / 2 + S.HubKeepOutMargin,
+	}
+	active[state] = runtime
 
-	local tiles = solidTiles(state)
-	local spawnTile = state.TileParts[state.Plot.Hub.Key]
-	local function randomTile(): Part?
-		for _ = 1, 20 do
-			local t = tiles[math.random(#tiles)]
-			-- Keep the spawn and beacon tiles free so a round never starts with a hit.
-			if t ~= spawnTile and not t:GetAttribute("Protected") then
-				return t
-			end
-		end
-		return nil
-	end
-
+	local pool, distance = spawnTiles(state, runtime)
 	local types = data.Enemies.Active
-	if #types > 0 then
+	if #types > 0 and #pool > 0 then
 		local count = EnemyLogic.Count(state.Round.Depth, 0, CurseMath.EnemyCountMult(data.Curses.Active))
+		count = math.min(count, EnemyLogic.PlotCap(islandCount(state.Plot)))
 		for i = 1, count do
-			local tile = randomTile()
-			if tile then
-				spawnEnemy(state, list, types[(i - 1) % #types + 1], tile)
-			end
+			spawnEnemy(state, runtime.Enemies, types[(i - 1) % #types + 1], pool[math.random(#pool)])
 		end
 	end
 
-	-- Minefield: mines on 20% of tiles, whether or not Mine is an active enemy type.
+	-- Minefield: mines on 20% of tiles outside the safe radius, whether or not Mine is an active enemy type.
 	local share = CurseMath.MineShare(data.Curses.Active)
 	if share > 0 then
-		for _, tile in tiles do
-			if not tile:GetAttribute("Protected") and math.random() < share then
-				spawnEnemy(state, list, "Mine", tile)
+		for tile, d in distance do
+			if d >= S.SpawnSafeRadius and math.random() < share then
+				spawnEnemy(state, runtime.Enemies, "Mine", tile)
 			end
 		end
 	end
@@ -175,20 +215,34 @@ function EnemyService.AddEnemy(state)
 		return
 	end
 	local types = profile.Data.Enemies.Active
-	local tiles = solidTiles(state)
-	if #tiles == 0 then
+	local pool = spawnTiles(state, runtime)
+	if #pool == 0 then
 		return
 	end
 	local id = if #types > 0 then types[math.random(#types)] else "Mine"
-	spawnEnemy(state, runtime.Enemies, id, tiles[math.random(#tiles)])
+	spawnEnemy(state, runtime.Enemies, id, pool[math.random(#pool)])
+end
+
+-- The host respawned: every enemy sleeps for a moment again, and chasers go back to where they spawned, so you never
+-- come back next to the thing that just hit you. Called by PlayerHazardService.
+function EnemyService.OnRespawn(state)
+	local runtime = active[state]
+	if not runtime then
+		return
+	end
+	runtime.AwakeAt = math.max(runtime.AwakeAt, os.clock() + S.RespawnCalm)
+	for _, enemy in runtime.Enemies do
+		if enemy.Part.Parent and (enemy.Id == "Wisp" or enemy.Id == "Echo" or enemy.Id == "Hollow") then
+			PartUtil.MoveTo(enemy.Part, enemy.Home)
+			if enemy.Recorder then
+				enemy.Recorder = EnemyLogic.NewRecorder(Config.Enemies.Echo.Delay)
+			end
+		end
+	end
 end
 
 function EnemyService.OnRoundEnd(state)
 	active[state] = nil
-end
-
-local function horizontal(a: Vector3, b: Vector3): (number, number)
-	return b.X - a.X, b.Z - a.Z
 end
 
 -- Whether a player at `at` touches an enemy of type `id` standing at `from`, with `slack` extra studs of reach.
@@ -200,7 +254,12 @@ local function rootOf(player: Player): BasePart?
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
-local function step(state, runtime, dt: number)
+-- A moving enemy's next spot, pushed out of the hub if it would enter it.
+local function outsideHub(runtime: Runtime, x: number, z: number): (number, number)
+	return EnemyLogic.KeepOut(x, z, runtime.Hub.X, runtime.Hub.Z, runtime.HubRadius)
+end
+
+local function step(state, runtime: Runtime, dt: number)
 	-- Everyone playing on this plot (the host plus any party guests) can be targeted and hit.
 	local roots: { [Player]: BasePart } = {}
 	local anyRoot: BasePart? = nil
@@ -234,6 +293,16 @@ local function step(state, runtime, dt: number)
 		if not part.Parent then
 			continue
 		end
+		if now < runtime.AwakeAt then
+			-- Asleep: no moving, no hurting (ContactMath.TouchHurts), machines wait in Idle.
+			setState(part, "Asleep")
+			if enemy.Machine then
+				enemy.Machine.State, enemy.Machine.Time = "Idle", 0
+			end
+			continue
+		elseif part:GetAttribute("State") == "Asleep" then
+			setState(part, "Idle")
+		end
 		enemy.Cooling = math.max(0, enemy.Cooling - dt)
 		local pos = part.Position
 		-- `strikes(root)` says whether this enemy currently hits a given player; set per type below.
@@ -244,6 +313,7 @@ local function step(state, runtime, dt: number)
 		if enemy.Id == "Wisp" then
 			local target = nearest(pos)
 			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed * speedMult, dt)
+			x, z = outsideHub(runtime, x, z)
 			PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
 			strikes = function(at)
 				return touches(enemy.Id, part.Position, at, 0)
@@ -264,6 +334,7 @@ local function step(state, runtime, dt: number)
 			EnemyLogic.Record(rec, now, followed.Position.X, followed.Position.Z)
 			local x, z = EnemyLogic.Replay(rec, now)
 			if x and z then
+				x, z = outsideHub(runtime, x, z)
 				PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
 				strikes = function(at)
 					return touches(enemy.Id, part.Position, at, 0)
@@ -279,7 +350,8 @@ local function step(state, runtime, dt: number)
 				local best, bestDist = nil, math.huge
 				for _, tile in solidTiles(state) do
 					local d = (tile.Position - target.Position).Magnitude
-					if d < bestDist then
+					local hx, hz = horizontal(runtime.Hub, tile.Position)
+					if d < bestDist and not EnemyLogic.InRange(hx, hz, runtime.HubRadius) then
 						best, bestDist = tile, d
 					end
 				end
@@ -299,7 +371,8 @@ local function step(state, runtime, dt: number)
 			if changed == "Telegraph" then
 				-- Warning cue: glow where it will arrive, a little in front of where the player is heading.
 				local ahead = target.CFrame.LookVector * def.Lead
-				enemy.Target = Vector3.new(target.Position.X + ahead.X, pos.Y, target.Position.Z + ahead.Z)
+				local x, z = outsideHub(runtime, target.Position.X + ahead.X, target.Position.Z + ahead.Z)
+				enemy.Target = Vector3.new(x, pos.Y, z)
 				PartUtil.MoveTo(part, enemy.Target)
 			elseif changed == "Act" then
 				strikes = function(at)
@@ -360,6 +433,7 @@ local function step(state, runtime, dt: number)
 			-- Drifts toward the nearest player; tiles under its reach rot and fall after a short delay.
 			local target = nearest(pos)
 			local x, z = EnemyLogic.WispStep(pos.X, pos.Z, target.Position.X, target.Position.Z, def.Speed, dt)
+			x, z = outsideHub(runtime, x, z)
 			PartUtil.MoveTo(part, Vector3.new(x, pos.Y, z))
 			local rot = enemy.Rot :: { [Part]: number }
 			for _, tile in solidTiles(state) do
@@ -405,10 +479,10 @@ end
 function EnemyService.Contact(state, player: Player, part: Instance, trail: ContactMath.Trail)
 	local runtime = active[state]
 	local root = rootOf(player)
-	if not runtime or runtime.Generation ~= state.GenerationId or not root or not hitHandler then
+	local now = os.clock()
+	if not runtime or runtime.Generation ~= state.GenerationId or not root or not hitHandler or now < runtime.AwakeAt then
 		return
 	end
-	local now = os.clock()
 	for _, enemy in runtime.Enemies do
 		if enemy.Part == part and part.Parent and enemy.Cooling <= 0 and now <= enemy.HurtsUntil then
 			local path = table.clone(trail)

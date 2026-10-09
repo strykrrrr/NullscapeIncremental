@@ -24,6 +24,7 @@ local DataService = require(script.Parent.DataService)
 local BadgeService = require(script.Parent.BadgeService)
 local AnalyticsLog = require(script.Parent.AnalyticsLog)
 local TileCrumble = require(script.Parent.TileCrumble)
+local EnemyService = require(script.Parent.EnemyService)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateSync = Remotes:WaitForChild("StateSync") :: RemoteEvent
 
@@ -38,7 +39,6 @@ local rt = PlotState.Runtime
 local plots = PlotState.Plots
 local syncRound = PlotState.SyncRound
 local memberCount = PlotState.MemberCount
-local teleportToSpawn = PlotState.TeleportToSpawn
 local tileUnder = PlotState.TileUnder
 
 -- The round owner registers what touching the risen beacon does (it banks the round).
@@ -46,6 +46,12 @@ local onBeaconTouched: (PlotState) -> () = function(_state: PlotState) end
 
 function PlayerHazardService.SetBeaconHandler(handler: (PlotState) -> ())
 	onBeaconTouched = handler
+end
+
+-- Back to the spawn tile; the plot's enemies sleep again and chasers return home (EnemyService.OnRespawn).
+local function respawn(state: PlotState, player: Player)
+	PlotState.TeleportToSpawn(state, player)
+	EnemyService.OnRespawn(state)
 end
 
 -- A fallen party member leaves a marker; a teammate touching it within 8 s restores their collapse Gold.
@@ -109,7 +115,7 @@ local function die(state: PlotState, player: Player, reason: string)
 	task.delay(lockout, function()
 		r.Falling = false
 		if plots[player] == state then
-			teleportToSpawn(state, player)
+			respawn(state, player)
 			r.InvulnUntil = os.clock() + Config.Death.RespawnInvuln
 			StateSync:FireClient(player, "Daze", Config.Death.DazeSeconds)
 		end
@@ -130,7 +136,7 @@ function PlayerHazardService.OnFall(state: PlotState, player: Player)
 		task.delay(Config.Balance.RespawnDelay, function()
 			r.Falling = false
 			if plots[player] == state then
-				teleportToSpawn(state, player)
+				respawn(state, player)
 			end
 		end)
 		return
@@ -139,7 +145,7 @@ function PlayerHazardService.OnFall(state: PlotState, player: Player)
 	local data = DataService.GetProfile(player).Data
 	if ItemMath.HasVoidAnchor(data.Items) and not r.AnchorUsed and not glass then
 		r.AnchorUsed = true
-		teleportToSpawn(state, player)
+		respawn(state, player)
 		return
 	end
 	AnalyticsLog.Event(player, "Fall", 1, { Phase = state.Round.Phase })

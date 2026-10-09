@@ -50,6 +50,7 @@ return function(test, expect)
 		expect(ContactMath.TouchHurts("Wisp", "Idle") and ContactMath.TouchHurts("Echo", nil))
 		expect(ContactMath.TouchHurts("Mine", "Armed") and not ContactMath.TouchHurts("Mine", "Idle"))
 		expect(ContactMath.TouchHurts("Hopper", "Act") and not ContactMath.TouchHurts("Hopper", "Telegraph"))
+		expect(not ContactMath.TouchHurts("Wisp", "Asleep") and not ContactMath.TouchHurts("Echo", "Asleep"), "asleep never hurts")
 		expect(not ContactMath.TouchHurts("Sentry", "Act") and not ContactMath.TouchHurts("Hollow", "Idle"))
 	end)
 end

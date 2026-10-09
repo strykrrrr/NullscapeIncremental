@@ -96,7 +96,7 @@ Feel.Death = {
 	QuotaLoss = 0.15, -- share of this round's collected gifts you drop (gathering only)
 	DazeSeconds = 4,
 	DazeSpeed = 0.6, -- speed multiplier while dazed
-	RespawnInvuln = 1.5,
+	RespawnInvuln = 3,
 	StaggerSeconds = 0.6, -- light hits (Wisp, Sentry) stagger you briefly
 	MomentumKeptOnHit = 0.5,
 }
