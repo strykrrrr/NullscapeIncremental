@@ -67,3 +67,8 @@ ids go in `VisualStyle` or `default.project.json`, never in scripts.
   `script_grep` for a symbol from the latest change; if it is missing, stop and get Rojo connected.
 - 2026-10-09: models-pass step 1 gave the far void floor the `VoidStone` texture through `PartUtil.SetMaterial`; at that
   size and distance it shimmers. Rule: no tiled texture on huge or far surfaces (rule 3).
+- 2026-10-09: the sea ended in a hard line with a dark band at the horizon. Causes: the sheet grid ends and the
+  skybox's dark lower half shows below it (fog never touches the sky), and Roblox stops drawing a far part's Texture, so
+  whole far sheets jumped to their brighter base colour in a straight line. Fixes: a mesh-scaled plate (SpecialMesh
+  Brick, scale 24) under the sea so fogged sea reaches the horizon; base sheet colour = the texture's average, not the
+  tint; fog colour greyed to the sky's horizon colour. An Atmosphere made it worse (it darkens this skybox).
