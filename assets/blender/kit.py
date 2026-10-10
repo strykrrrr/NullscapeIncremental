@@ -207,7 +207,70 @@ def debris():
     return {f"Rock{i}": rock(1.0, seed=i * 17 + 3) for i in (1, 2, 3)}
 
 
-PROPS = {"Gift": gift, "GoldenGift": golden_gift, "Beacon": beacon, "HubCrest": hub_crest, "Debris": debris}
+def extrude_profile(profile, length=1.0):
+    """A prism along X (length 1, centred) from a (y, z) profile in Blender's (Y = across, Z = up) plane."""
+    bm = bmesh.new()
+    left = [bm.verts.new((-length / 2, y, z)) for y, z in profile]
+    right = [bm.verts.new((length / 2, y, z)) for y, z in profile]
+    n = len(profile)
+    bm.faces.new(list(reversed(left)))
+    bm.faces.new(right)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((left[i], left[j], right[j], right[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def jagged_cone(seed, rings=((1.0, 0.0), (0.82, -0.28), (0.55, -0.6), (0.28, -0.85)), sides=8, tip=-1.0):
+    """A rocky inverted cone: a square-ish 1 x 1 top at z = 0 narrowing to a point at `tip`, each ring jittered."""
+    import random
+
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    loops = []
+    for k, (scale, z) in enumerate(rings):
+        loop = []
+        for i in range(sides):
+            a = i / sides * math.pi * 2 + math.pi / sides
+            # the top ring hugs the 1 x 1 square so it sits flush under a tile; lower rings get rougher
+            r = scale * (0.5 / max(abs(math.cos(a)), abs(math.sin(a))) if k == 0 else 0.5 * (0.8 + rng.random() * 0.35))
+            r = min(r, 0.5 * math.sqrt(2)) if k == 0 else r
+            x, y = r * math.cos(a), r * math.sin(a)
+            if k == 0:
+                x, y = max(-0.5, min(0.5, x)), max(-0.5, min(0.5, y))
+            loop.append(bm.verts.new((x, y, z + (0 if k == 0 else (rng.random() - 0.5) * 0.08))))
+        loops.append(loop)
+    bm.faces.new(loops[0])
+    for a_loop, b_loop in zip(loops, loops[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            bm.faces.new((a_loop[i], b_loop[i], b_loop[j], a_loop[j]))
+    point = bm.verts.new((rng.random() * 0.1 - 0.05, rng.random() * 0.1 - 0.05, tip))
+    for i in range(sides):
+        j = (i + 1) % sides
+        bm.faces.new((loops[-1][i], point, loops[-1][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def tile_kit():
+    """Stretchable tile parts. TrimRail keeps its bevelled profile when stretched along X; Underside and PillarRock are
+    rough rock, so non-uniform stretching just reads as a different rock."""
+    # Trim profile (across, up): 1 stud wide, from the tile bottom (-3) to a lip 0.35 above the walkway (0).
+    profile = [(0.0, -3.0), (1.0, -3.0), (1.0, 0.0), (0.7, 0.35), (0.15, 0.35), (0.0, 0.2)]
+    parts = {
+        "TrimRail": extrude_profile(profile),
+        "CornerCap": box("CornerCap", (1.4, 1.4, 3.8), center=(0, 0, -1.1), bevel=0.18, segments=1),
+        "CornerGem": octahedron(0.32, 0.7, center=(0, 0, 1.15)),
+        "Underside": jagged_cone(seed=5),
+    }
+    pillar = jagged_cone(seed=11, rings=((0.62, 0.0), (0.5, -0.3), (0.42, -0.62), (0.3, -0.9)), sides=6, tip=-1.0)
+    parts["PillarRock"] = pillar
+    return parts
+
+
+PROPS = {"Gift": gift, "GoldenGift": golden_gift, "Beacon": beacon, "HubCrest": hub_crest, "Debris": debris, "TileKit": tile_kit}
 
 
 def build(name, fn, manifest):
