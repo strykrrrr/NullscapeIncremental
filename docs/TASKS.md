@@ -14,14 +14,15 @@ commit, and leave everything else alone. Format per card: goal, files, out of sc
 - **Out of scope:** everything else.
 - **Done when:** the user approves by ear in a play-test.
 
-### T2 · Tile kit meshes (lead, in progress)
-Bevelled walkway, pad, hub and pillar meshes in `assets/blender/kit.py`, used by `PlotBuilder`.
-
 ### T3 · Camera feel (lead, in progress)
 Landing and pickup shake, turn tilt, speed FOV, blur pulses on the big moments (`CameraController`).
 
-### T4 · Environment pass (lead, next)
-Sky, distant silhouettes, fog layers, cloud floor, so the void has depth.
+### T4 · Environment pass (lead, in progress)
+Done: kit skybox (`assets/sky/skybox.py`: cloud sea far below, horizon glow, faint stars) replaces the flat void floor.
+Next: tune Atmosphere density/haze against the skybox in a play-test; distant island silhouettes; drifting motes
+near the player. To change the sky: edit `skybox.py`, run it, upload the PNGs with `tools/art/upload.py` (Decal),
+read each decal's image id in Studio (`InsertService:LoadAsset(id)` -> Decal.Texture), put them under `"sky"` in
+`assets/blender/out/mesh_ids.json`, run `python3 tools/art/assetids.py`.
 
 ### T5 · VFX Studio pass (assist, needs the user's PC and Studio; one session at a time)
 - **Goal:** rebuild the pickup, golden pickup, collapse and bank effects in the VFX Studio plugin, then port the final
@@ -31,3 +32,5 @@ Sky, distant silhouettes, fog layers, cloud floor, so the void has depth.
 ## Done
 - M0-M2 core rebuild, shop, Ignite (lead, 2026-10-10)
 - Art kit v1: gifts, golden gift, beacon, hub crest, debris (lead, 2026-10-10)
+- T2 tile kit in game: trim rails on open edges, corner caps with violet gems, rock undersides and pillars
+  (`TileDressing`); `tools/art/assetids.py` regenerates `AssetIds.luau` (lead, 2026-10-10)
