@@ -53,8 +53,8 @@ upgrades), `UIController` / HUD / shop (one style), `EnvironmentService` (lighti
 
 **Park** (removed from the build; history stays in git; each comes back only by a spec change): Party, Trials, Classes and
 Abilities, Curses and Offers, Enemies (return at M5 with two types), Warden, Altars, Ascend / Rupture / Shards / Embers,
-Daily, Events, Badges, Leaderboard, Sprites, Offline earnings, Passes, Golden Rush, gift variants, Momentum / combo / Surge
-(re-add one at a time if movement needs a reward).
+Daily, Events, Badges, Leaderboard, Sprites, Offline earnings, Passes, Golden Rush, gift variants, Momentum / combo.
+Surge (pickups briefly raise top speed) stays: it is part of how movement feels, not a separate system.
 
 ## Art kit ("stylized void")
 - **Palette:** void navy `#0B0E24`, violet haze `#5B3FD1`, walkway lilac `#B9A8F0`, ink `#1A1530`, accent gold `#FFC94A`,
@@ -66,6 +66,13 @@ Daily, Events, Badges, Leaderboard, Sprites, Offline earnings, Passes, Golden Ru
 - **Pipeline:** Blender script → FBX → Open Cloud upload (`ROBLOX_API_KEY`) → asset IDs in `src/shared/AssetIds.luau` →
   builders clone the meshes. No Studio-only drafts, ever.
 - **Done means:** Blender render, then in-game screenshot at the standard camera next to the reference, then user OK.
+
+## Progress (2026-10-10)
+- M0, M1, M2 built and checked: tests and lint green on the PC; Studio play-test of the round (place gifts, intro, pickups at
+  speed 11/12 with the confirm window, quota, collapse with golden gifts, bank, Depth +1, fail on a collapse fall, shop).
+  Waiting on the user's own play-test for the three fun checks.
+- M3 started: `assets/blender/kit.py` (gift, golden gift, beacon, hub crest, debris), uploaded with `tools/art/upload.py`,
+  mesh ids in `src/shared/AssetIds.luau`, assembled by `MeshKit` / `PropBuilder`. Palette switched to the stylized void.
 
 ## Milestones
 | # | Goal | Done when |
