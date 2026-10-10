@@ -135,10 +135,10 @@ VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
 	-- Midday with a dim sun: Roblox draws a skybox at its painted values only by day (at night it dims it to black),
 	-- and the sun is kept weak so the islands still read as lit by ambient light and the player's light.
-	Brightness = 2,
+	Brightness = 3,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
-	ClockTime = 12,
+	ClockTime = 15.5, -- an afternoon sun: tiles cast long shadows onto each other and the sea, so shapes read
 	-- Classic distance fog, not an Atmosphere: an Atmosphere paints over the lower half of the skybox (the far cloud sea),
 	-- and classic fog leaves the sky alone while fading far islands, pillars and debris into the band's horizon colour.
 	Fog = { Start = 220, End = 1400 },
@@ -153,13 +153,13 @@ VisualStyle.Lighting = {
 -- Roblox's tonemapping adds about 0.2 saturation to dark colours (painted 0.5 renders as 0.7).
 VisualStyle.Grade = {
 	-- The fog matches the skybox's horizon, so far islands and pillars melt into it.
-	Fog = { Saturation = 0.55, Value = 0.5 },
+	Fog = { Saturation = 0.3, Value = 0.6 },
 	-- Ambient is what the play area is lit by: muted, so tile tops take the band's hue without recolouring a gift.
-	Ambient = { Saturation = 0.12, Value = 0.66 },
-	OutdoorAmbient = { Saturation = 0.1, Value = 0.84 },
+	Ambient = { Saturation = 0.12, Value = 0.5 },
+	OutdoorAmbient = { Saturation = 0.12, Value = 0.6 }, -- lower than the sun, so lit and shaded sides differ
 	Tint = { Saturation = 0.02, Value = 1 },
 	-- The cloud sea's tint (its textures are near-white): a lighter, paler version of the band's hue.
-	Sea = { Saturation = 0.65, Value = 0.58 }, -- deep and saturated, darker than the tile tops: the void stays below the play area
+	Sea = { Saturation = 0.62, Value = 0.95 }, -- deep and saturated, darker than the tile tops: the void stays below the play area
 }
 
 -- Our skybox, one cube map per Depth band (same streaks and amber glow, the band's hue). Drawn by tools/art/sky.py.
@@ -217,8 +217,12 @@ VisualStyle.Skyboxes = {
 -- The cloud sea's two textures (near-white with soft alpha; tinted per band). Drawn by tools/art/clouds.py.
 VisualStyle.CloudSea = {
 	Billow = "rbxassetid://74958369195200",
+	Surface = "rbxassetid://134692768878841", -- assets/textures/sea_surface.png: the opaque mottled sea (grey, band-tinted)
 	Wisp = "rbxassetid://115155648253349",
 }
+-- The solid sheet under the sea texture (and the horizon skirt): the sea tint darkened to the mottled texture's average,
+-- so where Roblox stops drawing a far sheet's texture the sea doesn't jump brighter in a straight line.
+VisualStyle.CloudSeaBase = { Toward = VisualStyle.Palette.VoidDeep, Amount = 0.3 }
 
 -- Depth bands (every 25 Depth): the band's hue in degrees; Dim scales the fog and void value (Abyss is darker).
 VisualStyle.DepthBands = {

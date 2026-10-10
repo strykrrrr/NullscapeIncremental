@@ -140,6 +140,18 @@ local function ghost(name: string, size: Vector3, position: Vector3, parent: Ins
 	return part
 end
 
+-- A flat plate under the opaque sea, mesh-scaled to Config.Environment.HorizonSkirtScale sheets wide: past FogEnd it is
+-- pure fog colour, so the sea meets the sky at the horizon instead of ending over the skybox's dark lower half.
+local function buildHorizonSkirt(y: number, size: number, color: Color3, parent: Instance)
+	local skirt = ghost("HorizonSkirt", Vector3.new(size, 1, size), Vector3.new(0, y, 0), parent)
+	skirt.Color = color
+	PartUtil.SetMaterial(skirt, VisualStyle.Materials.Painted)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Brick
+	mesh.Scale = Vector3.new(Config.Environment.HorizonSkirtScale, 1, Config.Environment.HorizonSkirtScale)
+	mesh.Parent = skirt
+end
+
 -- The cloud sea (also used by ScreenshotRig): invisible sheets far below the plots, each carrying one cloud Texture on
 -- its top face, tinted to band 1 (the client re-tints per band and makes them drift), plus a few faint amber glints
 -- between the lower layers. Static on the server.
@@ -148,6 +160,7 @@ function EnvironmentService.BuildCloudSea(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = CLOUD_SEA
 	local tint = VisualStyle.BandLook(1).Sea.Color3
+	local base = tint:Lerp(VisualStyle.CloudSeaBase.Toward, VisualStyle.CloudSeaBase.Amount)
 	local size, tiles = cfg.CloudSeaSheet, cfg.CloudSeaTiles
 	local first = -(tiles - 1) / 2 * size -- centre of the first sheet, so the grid is centred on the origin
 	for i, layer in cfg.CloudSeaLayers do
@@ -155,7 +168,14 @@ function EnvironmentService.BuildCloudSea(parent: Instance)
 			for gz = 0, tiles - 1 do
 				local position = Vector3.new(first + gx * size, layer.Y, first + gz * size)
 				local sheet = ghost("Layer" .. i, Vector3.new(size, 1, size), position, folder)
-				sheet.Transparency = 1
+				-- An opaque layer (the sea surface) is a solid sheet in the sea colour under its texture, so the sea runs on
+				-- to the horizon where Roblox stops drawing distant textures; see-through layers are texture only.
+				if layer.Transparency == 0 then
+					sheet.Color = base
+					PartUtil.SetMaterial(sheet, VisualStyle.Materials.Painted)
+				else
+					sheet.Transparency = 1
+				end
 				local texture = Instance.new("Texture")
 				texture.Face = Enum.NormalId.Top
 				texture.Texture = VisualStyle.CloudSea[layer.Texture]
@@ -166,6 +186,9 @@ function EnvironmentService.BuildCloudSea(parent: Instance)
 				texture:SetAttribute("Direction", layer.Direction)
 				texture.Parent = sheet
 			end
+		end
+		if layer.Transparency == 0 then
+			buildHorizonSkirt(layer.Y - cfg.HorizonSkirtDrop, size, base, folder)
 		end
 	end
 	local rng = Random.new(cfg.GlintSeed)

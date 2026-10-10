@@ -65,23 +65,27 @@ World.Environment = {
 	DebrisMaxY = 260,
 	DebrisMinSize = 10,
 	DebrisMaxSize = 40, -- small enough that no block becomes a focal point against the sky
-	-- The cloud sea far below the plots (pillars reach about -190): stacked sheets of drifting cloud, so every jump has a
+	-- The sea below the plots (plots sit at y 50; the pillars reach about -190 and rise out of it): an opaque mottled
+	-- surface about 90 studs down, the biggest thing on screen, with a thin drifting haze over it, so every jump has a
 	-- sense of height. Each layer: height, texture (VisualStyle.CloudSea), studs per texture repeat, transparency, and
 	-- seconds to drift one repeat (the client loops it; the direction is per layer). A part is at most 2048 studs, so
 	-- each layer is a CloudSeaTiles x CloudSeaTiles grid of 2048-stud sheets; every StudsPerTile divides 2048, so the
 	-- texture runs on across the seams.
 	CloudSeaSheet = 2048,
-	CloudSeaTiles = 3,
+	CloudSeaTiles = 3, -- 3 x 2048 studs: past FogEnd, so the texture has faded into fog before the grid ends
+	-- One flat plate in the sea colour under the grid, mesh-scaled far past any part's size limit, so the fogged sea runs
+	-- on almost to the true horizon instead of ending in a hard line over the skybox's dark lower half.
+	HorizonSkirtScale = 24,
+	HorizonSkirtDrop = 1, -- studs under the opaque sea layer, so it never z-fights the textured sheets
 	CloudSeaLayers = {
-		{ Y = -250, Texture = "Wisp", StudsPerTile = 1024, Transparency = 0.55, DriftSeconds = 360, Direction = 1 },
-		{ Y = -320, Texture = "Billow", StudsPerTile = 1024, Transparency = 0.3, DriftSeconds = 520, Direction = -1 },
-		{ Y = -400, Texture = "Billow", StudsPerTile = 2048, Transparency = 0.1, DriftSeconds = 800, Direction = 1 },
+		{ Y = -30, Texture = "Wisp", StudsPerTile = 1024, Transparency = 0.8, DriftSeconds = 360, Direction = 1 },
+		{ Y = -40, Texture = "Surface", StudsPerTile = 128, Transparency = 0, DriftSeconds = 900, Direction = -1 },
 	},
-	GlintCount = 12, -- faint amber lantern glints deep in the cloud sea
+	GlintCount = 12, -- faint amber lantern glints floating just over the sea
 	GlintSeed = 11,
 	GlintSize = 4,
-	GlintMinY = -390, -- between the lower layers, so the clouds drift over them
-	GlintMaxY = -340,
+	GlintMinY = -38, -- just over the surface, under the haze
+	GlintMaxY = -33,
 	GlintTransparency = 0.35,
 	CloudSeaWaitSeconds = 10, -- how long the client waits for the server's cloud sea before skipping the drift
 	BandTweenSeconds = 2.5,
