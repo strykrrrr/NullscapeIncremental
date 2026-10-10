@@ -28,6 +28,7 @@ Config.Balance = {
 	SpawnIntervalMin = 0.1,
 	StartPlotWidth = 3,
 	MaxPlotWidth = 9,
+	DepthPerPlotWidth = 5, -- the plot grows one grid width every 5 Depth (plus Plot Size levels), up to MaxPlotWidth
 	CollapseBase = 15, -- collapse length = 15 s + 0.1 s per Depth, max 25 s
 	CollapsePerDepth = 0.1,
 	CollapseMax = 25,
@@ -38,8 +39,8 @@ Config.Balance = {
 	CollectSlack = 4,
 	RespawnDelay = 2, -- seconds (legacy; see Config.Death)
 	BankDelay = 3.5, -- seconds the round summary stays up before the next plot builds
-	StartGifts = 5, -- gifts already on the plot when a round begins (Bigger Piles adds more; never above the round quota)
-	BiggerPilesGifts = 2, -- extra gifts waiting at round start per Bigger Piles level
+	BiggerPilesGifts = 2, -- extra gifts per round per Bigger Piles level (every round's gifts are placed at once)
+	MaxGiftsPerPlot = 400, -- hard cap on one round's gifts (plot part budget), after Bigger Piles and party scaling
 	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
 }
 

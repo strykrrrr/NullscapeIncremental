@@ -71,8 +71,10 @@ local function beginRound(state: PlotState)
 	table.clear(state.Markers)
 	table.clear(state.Decoys)
 	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
-	-- Party plots: quota scales x1.6 per extra member.
-	state.Round.Quota = math.ceil(state.Round.Quota * PartyMath.QuotaMult(memberCount(state)))
+	-- Bigger Piles adds gifts; party plots scale x1.6 per extra member; the part budget caps the total.
+	local quota = state.Round.Quota + EconomyMath.BonusGifts(profile.Data.GiftUpgrades)
+	quota = math.ceil(quota * PartyMath.QuotaMult(memberCount(state)))
+	state.Round.Quota = math.min(Config.Balance.MaxGiftsPerPlot, quota)
 	state.WardenFailed = false
 	state.WardenLeft = 0
 	if WardenLogic.IsWardenDepth(state.Round.Depth) then
@@ -104,9 +106,10 @@ local function beginRound(state: PlotState)
 	RoundService.StartGatherFall(state)
 	AltarService.SpawnAltar(state)
 	WardenService.StartWarden(state)
-	-- A few gifts are already waiting so the round starts moving immediately.
+	-- Every gift of the round is placed at once: sweep the plot, no waiting for spawns. (The plot tick only refills
+	-- gifts lost mid-round; spawnNormal never places more than the round still needs.)
 	if state.Round.Phase == "Gathering" then
-		for _ = 1, EconomyMath.StartingGifts(DataService.GetProfile(state.Player).Data.GiftUpgrades) do
+		for _ = 1, state.Round.Quota do
 			spawnNormal(state)
 		end
 	end
@@ -342,7 +345,8 @@ function buildPlot(state: PlotState)
 	local profile = DataService.GetProfile(state.Player)
 	local levels = profile.Data.GiftUpgrades
 	-- Party plots grow by one tile of width per extra member (still capped at the 9x9 maximum).
-	local width = math.min(Config.Balance.MaxPlotWidth, EconomyMath.PlotWidth(levels) + PartyMath.ExtraWidth(memberCount(state)))
+	local width =
+		math.min(Config.Balance.MaxPlotWidth, EconomyMath.PlotWidth(levels, state.Round.Depth) + PartyMath.ExtraWidth(memberCount(state)))
 	local warden = WardenLogic.IsWardenDepth(state.Round.Depth)
 	local seed = os.time() + state.Slot * 7919 + state.GenerationId
 	-- Each Rupture adds a vertical tier (never in a Warden fight, which happens on one flat arena).

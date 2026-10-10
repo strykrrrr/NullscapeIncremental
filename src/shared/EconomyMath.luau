@@ -41,14 +41,15 @@ function EconomyMath.GiftValue(levels: { [string]: number }, pipeline)
 	return BigNum.round(pipeline:Apply(EconomyMath.BaseGiftValue(levels)))
 end
 
--- Quick Spawn: -5% spawn interval per level, floored at SpawnIntervalMin.
+-- Quick Spawn: -5% refill interval per level, floored at SpawnIntervalMin. Every round's gifts are placed at once; the
+-- interval only paces refills of gifts lost mid-round (broken by a curse, dropped with a tile).
 function EconomyMath.SpawnInterval(levels: { [string]: number }): number
 	return math.max(Balance.SpawnIntervalMin, Balance.SpawnIntervalStart * 0.95 ^ level(levels, "QuickSpawn"))
 end
 
--- Bigger Piles: more gifts already waiting when a round starts (the plot never holds more than the round still needs).
-function EconomyMath.StartingGifts(levels: { [string]: number }): number
-	return Balance.StartGifts + Balance.BiggerPilesGifts * level(levels, "BiggerPiles")
+-- Bigger Piles: extra gifts each round (they raise the round's gift count, so more to collect and more income).
+function EconomyMath.BonusGifts(levels: { [string]: number }): number
+	return Balance.BiggerPilesGifts * level(levels, "BiggerPiles")
 end
 
 -- Better Odds: +2% rare tile chance per level.
@@ -56,9 +57,11 @@ function EconomyMath.RareTileBonus(levels: { [string]: number }): number
 	return 0.02 * level(levels, "BetterOdds")
 end
 
--- Plot Size: +1 grid width per level, capped at MaxPlotWidth.
-function EconomyMath.PlotWidth(levels: { [string]: number }): number
-	return math.min(Balance.MaxPlotWidth, Balance.StartPlotWidth + level(levels, "PlotSize"))
+-- Plot width: +1 grid width per Plot Size level and per DepthPerPlotWidth Depth, capped at MaxPlotWidth. Deeper plots are
+-- bigger even without the upgrade.
+function EconomyMath.PlotWidth(levels: { [string]: number }, depth: number?): number
+	local fromDepth = math.floor((depth or 0) / Balance.DepthPerPlotWidth)
+	return math.min(Balance.MaxPlotWidth, Balance.StartPlotWidth + level(levels, "PlotSize") + fromDepth)
 end
 
 -- Vertical tiers: one extra tier per Rupture (max Config.Vertical.MaxTiers), only on plots wide enough to hold them.

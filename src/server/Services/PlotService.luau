@@ -220,7 +220,7 @@ function PlotService.Start()
 			r.SlideGraceUntil = os.clock() + 3 -- carried speed from a slide-hop
 		end
 	end)
-	-- Gift spawning, sprites, triggers and fall detection run on one 0.1 s server tick.
+	-- Gift refills (gifts lost mid-round), sprites, triggers and fall detection run on one 0.1 s server tick.
 	local accumulators: { [Player]: number } = {}
 	task.spawn(function()
 		while true do

@@ -33,7 +33,10 @@ while your hub keeps earning in the background.**
 - **Count by plot size:** at most one enemy per about 4 islands, so a small plot never holds three.
 These rules belong in `EnemyLogic` (pure, tested) and are read by `EnemyService`.
 
-### B. Full plot, no waiting (medium, GiftService, RoundLogic, Config)
+### B. Full plot, no waiting (medium, GiftService, RoundLogic, Config) — DONE on `loop-rework` (2026-10-09): every gift placed at round start
+(count = round quota + Bigger Piles, capped by `Config.Balance.MaxGiftsPerPlot`), plot width grows one step every
+`DepthPerPlotWidth` (5) Depth on top of Plot Size. Quick Spawn now only paces refills of lost gifts: it needs a new job
+(Magnet or Gift Density, user to pick).
 - At round start **every gift is already placed** (Nullscape-style): count = `base(Depth) + extra per party member`.
   You plan a route and sweep the plot. The quota is "collect them all" (or 85%, with the arrow appearing at 80%).
 - Rounds stay at 30-90 s at every Depth because gift count grows slowly while gift **value** grows fast.
