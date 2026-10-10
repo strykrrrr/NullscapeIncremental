@@ -35,6 +35,9 @@ local LIGHTING_PROPS = {
 	"EnvironmentDiffuseScale",
 	"EnvironmentSpecularScale",
 	"ClockTime",
+	"FogStart",
+	"FogEnd",
+	"FogColor",
 	"GlobalShadows",
 }
 local EYE = 5 -- eye height above the surface (a default character is ~5 studs)
@@ -75,7 +78,10 @@ local function restoreLighting()
 	end
 	Lighting:ClearAllChildren()
 	for _, name in LIGHTING_PROPS do
-		(Lighting :: any)[name] = backup:GetAttribute(name)
+		local value = backup:GetAttribute(name)
+		if value ~= nil then -- a backup made by an older rig may lack a property added since
+			(Lighting :: any)[name] = value
+		end
 	end
 	for _, child in backup:GetChildren() do
 		child.Parent = Lighting
@@ -269,7 +275,7 @@ function ScreenshotRig.Setup(specs: { PlotSpec }, baseline: { number }?): { [str
 	local folder = Instance.new("Folder")
 	folder.Name = RIG_FOLDER
 	folder.Parent = Workspace
-	EnvironmentService.BuildVoidFloor(folder)
+	EnvironmentService.BuildCloudSea(folder)
 	EnvironmentService.ScatterDebris(folder)
 
 	local out = {}
@@ -305,10 +311,21 @@ function ScreenshotRig.Setup(specs: { PlotSpec }, baseline: { number }?): { [str
 	return { Plots = out, Viewport = viewport, Warning = warning }
 end
 
--- Re-grades the rigged scene to the colour band of `depth` (VisualStyle.BandLook), as a player at that Depth sees it.
+-- Re-grades the rigged scene to the colour band of `depth` (VisualStyle.BandLook), as a player at that Depth sees it:
+-- lighting, fog and sky, plus the cloud sea's tint (in game EnvironmentController tints the sea).
 function ScreenshotRig.SetDepth(depth: number)
 	assertStudio()
 	EnvironmentService.ApplyLighting(depth)
+	local folder = Workspace:FindFirstChild(RIG_FOLDER)
+	local sea = folder and folder:FindFirstChild("CloudSea")
+	if sea then
+		local tint = VisualStyle.BandLook(depth).Sea.Color3
+		for _, texture in sea:GetDescendants() do
+			if texture:IsA("Texture") then
+				texture.Color3 = tint
+			end
+		end
+	end
 end
 
 -- Removes the rig's plots and scenery and puts Lighting back exactly as it was. Safe to call when nothing is rigged.

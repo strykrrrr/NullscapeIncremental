@@ -520,6 +520,35 @@ do
 		floor:SetAttribute("TileType", "Plain")
 		floor:SetAttribute("Solid", true)
 		floor.Parent = plotModel()
+		-- Every gift of a round is placed at once; take the client's copies away so no pickup surges a measurement.
+		for _, child in plotModel():GetChildren() do
+			if child:GetAttribute("GiftId") then
+				child:Destroy()
+			end
+		end
+	end
+	-- The axis direction from the hub with the least plot beyond the test floor (the edge to walk off). Plots are random
+	-- and grow with Depth, so a fixed direction can run onto an arm.
+	local function openEdgeDirection(): Vector3
+		local centre = root().Position
+		local best, bestReach = Vector3.new(0, 0, 1), math.huge
+		for _, dir in { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) } do
+			local reach = 0
+			for _, child in plotModel():GetChildren() do
+				if child:GetAttribute("TileType") and child.Name ~= "TestFloor" then
+					local offset = child.Position - centre
+					local along = offset.X * dir.X + offset.Z * dir.Z
+					local across = math.abs(offset.X * dir.Z - offset.Z * dir.X)
+					if along > 0 and across < math.max(child.Size.X, child.Size.Z) / 2 + 4 then
+						reach = math.max(reach, along + math.max(child.Size.X, child.Size.Z) / 2)
+					end
+				end
+			end
+			if reach < bestReach then
+				best, bestReach = dir, reach
+			end
+		end
+		return best
 	end
 	local function distanceMoved(seconds: number)
 		local start = root().Position
@@ -538,9 +567,8 @@ do
 		return Vector3.new(1, 0, 0)
 	end
 	-- Movement is measured on solid ground with no gifts to pick up mid-measurement.
-	local savedBalance =
-		{ Start = Config.Balance.SpawnIntervalStart, Min = Config.Balance.SpawnIntervalMin, Gifts = Config.Balance.StartGifts }
-	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts = 1e9, 1e9, 0
+	local savedBalance = { Start = Config.Balance.SpawnIntervalStart, Min = Config.Balance.SpawnIntervalMin }
+	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin = 1e9, 1e9
 
 	-- Our own controller has taken over from the Humanoid.
 	assert(humanoid.PlatformStand == true, "Humanoid walking is still active (PlatformStand is off)")
@@ -751,7 +779,7 @@ do
 
 	-- Walking off the plot edge really falls (our own gravity), and the server then handles the fall.
 	freshRound()
-	humanoid.MoveDirection = Vector3.new(0, 0, 1)
+	humanoid.MoveDirection = openEdgeDirection()
 	local lowest = root().Position.Y
 	for _ = 1, 160 do
 		step(0.03)
@@ -759,8 +787,7 @@ do
 	end
 	humanoid.MoveDirection = Vector3.zero
 	assert(lowest < groundY - 20, string.format("walked off the edge but never fell (lowest y %.1f)", lowest))
-	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin, Config.Balance.StartGifts =
-		savedBalance.Start, savedBalance.Min, savedBalance.Gifts
+	Config.Balance.SpawnIntervalStart, Config.Balance.SpawnIntervalMin = savedBalance.Start, savedBalance.Min
 	print(
 		string.format(
 			"  movement: walk %.1f studs/s, stop %.1f studs | slide burst %.1f studs/s, %.1f vs run %.1f studs, coast %.1f | surge %.1f -> %.1f",

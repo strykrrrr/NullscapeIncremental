@@ -188,12 +188,26 @@ end
 CFrame.identity = CFrame.new(0, 0, 0)
 
 local Color3 = {}
-local Color3Methods = {
-	Lerp = function(self, other, alpha)
-		return { _type = "Color3", lerp = alpha, from = self, to = other }
-	end,
-}
+local Color3Methods = {}
 local Color3Meta = { __index = Color3Methods }
+-- A blend is a real Color3 too (it can be blended again, as the colour grade and tile warnings do).
+function Color3Methods.Lerp(self, other, alpha)
+	local function mix(a, b)
+		return (a or 0) + ((b or 0) - (a or 0)) * alpha
+	end
+	return setmetatable(
+		{
+			_type = "Color3",
+			lerp = alpha,
+			from = self,
+			to = other,
+			R = mix(self.R, other.R),
+			G = mix(self.G, other.G),
+			B = mix(self.B, other.B),
+		},
+		Color3Meta
+	)
+end
 function Color3.fromHex(hex: string)
 	local r, g, b = tonumber(hex:sub(1, 2), 16) or 0, tonumber(hex:sub(3, 4), 16) or 0, tonumber(hex:sub(5, 6), 16) or 0
 	return setmetatable({ _type = "Color3", hex = hex, R = r / 255, G = g / 255, B = b / 255 }, Color3Meta)

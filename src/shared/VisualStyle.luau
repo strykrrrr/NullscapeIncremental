@@ -105,34 +105,99 @@ VisualStyle.MaterialVariants = {
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Brightness = 3,
+	-- Midday with a dim sun: Roblox draws a skybox at its painted values only by day (at night it dims it to black),
+	-- and the sun is kept weak so the islands still read as lit by ambient light and the player's light.
+	Brightness = 2,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
-	ClockTime = 0,
-	Atmosphere = { Density = 0.38, Offset = 0.2, Haze = 1.8, Glare = 0 },
+	ClockTime = 12,
+	-- Classic distance fog, not an Atmosphere: an Atmosphere paints over the lower half of the skybox (the far cloud sea),
+	-- and classic fog leaves the sky alone while fading far islands, pillars and debris into the band's horizon colour.
+	Fog = { Start = 160, End = 1500 },
 	Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
 	ColorCorrection = { Contrast = 0.08, Saturation = 0.05 },
 }
 
--- The world colour grade (style guide "Colour grade"): fog, void, ambient light and a whisper of tint all share one hue,
--- so stone, sky and fog read as one mood. Each Depth band only picks the hue; saturation and value come from here, so
--- every band stays dark and muted (darker and less saturated than a neon-blue look) and the meaning colours (amber
--- reward, teal player, red danger, plum curse) read the same in all of them. Values are HSV saturation and value.
+-- The world colour grade (style guide "Colour grade"): sky, fog, cloud sea, ambient light and a whisper of tint all share
+-- one hue, so the world reads as one mood. Each Depth band only picks the hue; saturation and value come from here, so every
+-- band stays dark and muted (darker and less saturated than a neon-blue look) and the meaning colours (amber reward, teal
+-- player, red danger, plum curse) read the same in all of them. Values are HSV saturation and value; keep them low:
+-- Roblox's tonemapping adds about 0.2 saturation to dark colours (painted 0.5 renders as 0.7).
 VisualStyle.Grade = {
-	Fog = { Saturation = 0.45, Value = 0.28 },
-	Void = { Saturation = 0.5, Value = 0.11 },
+	-- The fog matches the skybox's horizon, so far islands and pillars melt into it.
+	Fog = { Saturation = 0.3, Value = 0.42 },
 	-- Ambient is what the play area is lit by: muted, so tile tops take the band's hue without recolouring a gift.
 	Ambient = { Saturation = 0.12, Value = 0.66 },
 	OutdoorAmbient = { Saturation = 0.1, Value = 0.84 },
 	Tint = { Saturation = 0.02, Value = 1 },
+	-- The cloud sea's tint (its textures are near-white): a lighter, paler version of the band's hue.
+	Sea = { Saturation = 0.3, Value = 0.26 }, -- darker than the islands: the void stays below the lit play area
+}
+
+-- Our skybox, one cube map per Depth band (same streaks and amber glow, the band's hue). Drawn by tools/art/sky.py.
+local function skybox(ids: { string }): { [string]: string }
+	local faces = {}
+	for i, face in { "Bk", "Ft", "Lf", "Rt", "Up", "Dn" } do
+		faces["Skybox" .. face] = "rbxassetid://" .. ids[i]
+	end
+	return faces
+end
+VisualStyle.Skyboxes = {
+	-- Bk, Ft, Lf, Rt, Up, Dn
+	Shallows = skybox({
+		"95503761067239",
+		"109444310113776",
+		"136813573595820",
+		"96448714304577",
+		"101804903316143",
+		"107819737559964",
+	}),
+	Drift = skybox({
+		"112116349496077",
+		"89090662749323",
+		"125800660275377",
+		"71007460158588",
+		"117570543354241",
+		"120864505387377",
+	}),
+	Hollow = skybox({
+		"118387670920120",
+		"97494118783041",
+		"105906819724623",
+		"135078635524193",
+		"122465399359944",
+		"95027905970371",
+	}),
+	Cinder = skybox({
+		"86969716570007",
+		"130581533652653",
+		"80336388877034",
+		"74324710575545",
+		"134506601051421",
+		"91273143886302",
+	}),
+	Abyss = skybox({
+		"126328525094081",
+		"139020281997061",
+		"90287872704144",
+		"82940638574942",
+		"121579761078285",
+		"103692812982419",
+	}),
+}
+
+-- The cloud sea's two textures (near-white with soft alpha; tinted per band). Drawn by tools/art/clouds.py.
+VisualStyle.CloudSea = {
+	Billow = "rbxassetid://74958369195200",
+	Wisp = "rbxassetid://115155648253349",
 }
 
 -- Depth bands (every 25 Depth): the band's hue in degrees; Dim scales the fog and void value (Abyss is darker).
 VisualStyle.DepthBands = {
 	{ MinDepth = 1, Name = "Shallows", Hue = 225, Dim = 1 }, -- navy
-	{ MinDepth = 25, Name = "Drift", Hue = 190, Dim = 1 }, -- dusk teal
-	{ MinDepth = 50, Name = "Hollow", Hue = 285, Dim = 1 }, -- plum
-	{ MinDepth = 75, Name = "Cinder", Hue = 18, Dim = 1.2 }, -- ember (muted, so amber rewards still stand out)
+	{ MinDepth = 25, Name = "Drift", Hue = 200, Dim = 0.9 }, -- dusk teal, bluer than Frost Teal (the player's colour)
+	{ MinDepth = 50, Name = "Hollow", Hue = 280, Dim = 0.85 }, -- plum, dim so it never reads as Hex Plum (curses)
+	{ MinDepth = 75, Name = "Cinder", Hue = 18, Dim = 0.85 }, -- ember, dim so amber rewards stay the warmest thing
 	{ MinDepth = 100, Name = "Abyss", Hue = 228, Dim = 0.7 }, -- near-black navy
 }
 
@@ -150,18 +215,21 @@ local function graded(hue: number, target, dim: number): Color3
 	return Color3.fromHSV(hue / 360, target.Saturation, target.Value * dim)
 end
 
--- What a band sets, per instance: { Atmosphere = props, Lighting = props, ColorCorrection = props }. The server applies
--- it (EnvironmentService) and the client tweens to it when the Depth band changes (EnvironmentController).
+-- What a band sets, per instance: { Lighting, ColorCorrection, Sky, Sea = props }. The server applies it
+-- (EnvironmentService) and the client tweens to it when the Depth band changes (EnvironmentController); Sky is swapped,
+-- not tweened (sky textures cannot blend), and Sea is the cloud sea textures' Color3.
 function VisualStyle.BandLook(depth: number)
 	local band = VisualStyle.GetDepthBand(depth)
 	local grade = VisualStyle.Grade
 	return {
-		Atmosphere = { Color = graded(band.Hue, grade.Fog, band.Dim), Decay = graded(band.Hue, grade.Void, band.Dim) },
 		Lighting = {
+			FogColor = graded(band.Hue, grade.Fog, band.Dim),
 			Ambient = graded(band.Hue, grade.Ambient, 1),
 			OutdoorAmbient = graded(band.Hue, grade.OutdoorAmbient, 1),
 		},
 		ColorCorrection = { TintColor = graded(band.Hue, grade.Tint, 1) },
+		Sky = VisualStyle.Skyboxes[band.Name],
+		Sea = { Color3 = graded(band.Hue, grade.Sea, band.Dim) },
 	}
 end
 

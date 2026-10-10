@@ -57,10 +57,26 @@ World.Environment = {
 	DebrisMinY = -240,
 	DebrisMaxY = 260,
 	DebrisMinSize = 10,
-	DebrisMaxSize = 70,
-	VoidFloorY = -420, -- a huge dim stone plate far below the plots: the void reads as having a bottom, which sells the height
-	VoidFloorSize = 6000,
-	VoidFloorTone = 0.5, -- blend of Void Mist toward Void Deep, so it stays darker than any tile
+	DebrisMaxSize = 40, -- small enough that no block becomes a focal point against the sky
+	-- The cloud sea far below the plots (pillars reach about -190): stacked sheets of drifting cloud, so every jump has a
+	-- sense of height. Each layer: height, texture (VisualStyle.CloudSea), studs per texture repeat, transparency, and
+	-- seconds to drift one repeat (the client loops it; the direction is per layer). A part is at most 2048 studs, so
+	-- each layer is a CloudSeaTiles x CloudSeaTiles grid of 2048-stud sheets; every StudsPerTile divides 2048, so the
+	-- texture runs on across the seams.
+	CloudSeaSheet = 2048,
+	CloudSeaTiles = 3,
+	CloudSeaLayers = {
+		{ Y = -250, Texture = "Wisp", StudsPerTile = 1024, Transparency = 0.55, DriftSeconds = 360, Direction = 1 },
+		{ Y = -320, Texture = "Billow", StudsPerTile = 1024, Transparency = 0.3, DriftSeconds = 520, Direction = -1 },
+		{ Y = -400, Texture = "Billow", StudsPerTile = 2048, Transparency = 0.1, DriftSeconds = 800, Direction = 1 },
+	},
+	GlintCount = 12, -- faint amber lantern glints deep in the cloud sea
+	GlintSeed = 11,
+	GlintSize = 4,
+	GlintMinY = -390, -- between the lower layers, so the clouds drift over them
+	GlintMaxY = -340,
+	GlintTransparency = 0.35,
+	CloudSeaWaitSeconds = 10, -- how long the client waits for the server's cloud sea before skipping the drift
 	BandTweenSeconds = 2.5,
 	PlayerLightRange = 26, -- a subtle light that follows the player, so the character reads against the void
 	PlayerLightBrightness = 2.2,
