@@ -11,11 +11,6 @@ function PartyMath.BonusMult(members: number): number
 	return 1 + P.BonusPerExtra * (members - 1)
 end
 
--- Round quota scales x1.6 per extra member.
-function PartyMath.QuotaMult(members: number): number
-	return P.QuotaPerExtra ^ (members - 1)
-end
-
 -- +50% golden gifts per extra member.
 function PartyMath.GoldenMult(members: number): number
 	return 1 + P.GoldenPerExtra * (members - 1)

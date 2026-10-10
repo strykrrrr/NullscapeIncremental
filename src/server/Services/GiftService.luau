@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local ContactMath = require(Shared.ContactMath)
 local CurseMath = require(Shared.CurseMath)
 local GiftMath = require(Shared.GiftMath)
+local GiftPattern = require(Shared.GiftPattern)
 local ItemMath = require(Shared.ItemMath)
 local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
@@ -62,9 +63,12 @@ local function countLooseGolden(state: PlotState): number
 	return n
 end
 
+export type Placement = { Tile: BasePart, U: number, V: number } -- a pattern spot (GiftPattern)
+
 -- `golden`: place a golden gift. `instant`: it pays Gold on pickup (rare spawns and Golden Rush) instead of
--- being held at risk until banking like collapse golden gifts.
-local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
+-- being held at risk until banking like collapse golden gifts. `at`: a pattern spot; without it the tile and spot are
+-- random (refills of lost gifts, golden gifts).
+local function spawnGift(state: PlotState, golden: boolean, instant: boolean?, at: Placement?)
 	local solid, weights = {}, {}
 	for _, part in state.TileParts do
 		if part.Parent and part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
@@ -77,7 +81,7 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 	if #solid == 0 then
 		return
 	end
-	local tile = solid[GiftMath.Pick(weights, math.random())]
+	local tile = if at then at.Tile else solid[GiftMath.Pick(weights, math.random())]
 	-- Golden gifts do not appear among the normal gifts unless an Altar of Passage is open this round (otherwise they
 	-- only come once the beacon opens). With the passage open a share of spawns turn golden, up to a few waiting at once.
 	if not golden and state.Mods.Passage and countLooseGolden(state) < Config.Gifts.MaxLooseGolden then
@@ -117,7 +121,9 @@ local function spawnGift(state: PlotState, golden: boolean, instant: boolean?)
 			lit += 1
 		end
 	end
-	local position = PlotBuilder.GiftSpot(tile, math.random() - 0.5, math.random() - 0.5)
+	local position = if at
+		then PlotBuilder.GiftSpot(tile, at.U, at.V)
+		else PlotBuilder.GiftSpot(tile, math.random() - 0.5, math.random() - 0.5)
 	local kind = if golden then "Golden" else variant or "Normal"
 	local part = PropBuilder.Gift(kind, position, waiting < Config.Props.Gift.DetailLimit, golden and lit < Config.Props.Gift.LightLimit)
 	part.Name = "Gift" .. id
@@ -155,6 +161,30 @@ local function countNormal(state: PlotState): number
 		end
 	end
 	return n
+end
+
+-- Places every gift of the round at once, in each tile's pattern (GiftPattern), and returns how many. Tiles are taken in
+-- a stable order (by key) so the same plot always gets the same layout.
+local function placePatterns(state: PlotState, density: number): number
+	local tiles, descriptors = {}, {}
+	for key, part in state.TileParts do
+		if part.Parent and part:GetAttribute("Solid") and part:GetAttribute("GiftSpot") then
+			table.insert(tiles, { Key = key, Part = part })
+		end
+	end
+	table.sort(tiles, function(a, b)
+		return a.Key < b.Key
+	end)
+	for i, tile in tiles do
+		descriptors[i] = { SizeX = tile.Part.Size.X, SizeZ = tile.Part.Size.Z, Type = tile.Part:GetAttribute("TileType") }
+	end
+	local plan, total = GiftPattern.Plan(descriptors, density, Config.Balance.MaxGiftsPerPlot)
+	for i, spots in plan do
+		for _, spot in spots do
+			spawnGift(state, false, false, { Tile = tiles[i].Part, U = spot.U, V = spot.V })
+		end
+	end
+	return total
 end
 
 local function spawnNormal(state: PlotState): boolean
@@ -330,6 +360,7 @@ end
 GiftService.ClearGifts = clearGifts
 GiftService.SpawnGift = spawnGift
 GiftService.SpawnNormal = spawnNormal
+GiftService.PlacePatterns = placePatterns
 GiftService.Collect = collect
 
 return GiftService

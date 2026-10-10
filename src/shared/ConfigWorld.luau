@@ -33,6 +33,21 @@ World.Props = {
 }
 
 -- The void around the plots: faint floating debris for depth, and how fast fog follows the Depth band.
+-- Gift patterns (GiftPattern): every gift of a round is placed at once, in a symmetrical pattern per tile.
+World.GiftPattern = {
+	Spacing = 7, -- studs between neighbouring gifts at base density (about 55 gifts on a Depth 1 plot)
+	MinSpacing = 2.6, -- never closer than this (gifts are 2.2 wide)
+	LongRatio = 1.6, -- a tile this many times longer than wide gets the weaving line; others get the plus
+	MinPerLongTile = 2,
+	WeaveAmplitude = 0.35, -- how far end gifts stray sideways, as a share of the tile's usable width
+	StraightMiddle = 0.4, -- the central share of a long tile where gifts run straight
+	MaxPlusReach = 2, -- gifts per arm of a square tile's plus (plus the centre)
+	TypeDensity = { Rich = 1.5, Gilded = 1.25, Brittle = 1.25 }, -- these tiles pack gifts closer
+	FitAttempts = 4, -- tries to shrink the density so a round fits Config.Balance.MaxGiftsPerPlot
+	BiggerPilesDensity = 0.08, -- +8% density per Bigger Piles level
+	MaxDensity = 2,
+}
+
 World.Environment = {
 	DebrisCount = 48,
 	DebrisSeed = 7,

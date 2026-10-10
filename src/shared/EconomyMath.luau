@@ -47,9 +47,10 @@ function EconomyMath.SpawnInterval(levels: { [string]: number }): number
 	return math.max(Balance.SpawnIntervalMin, Balance.SpawnIntervalStart * 0.95 ^ level(levels, "QuickSpawn"))
 end
 
--- Bigger Piles: extra gifts each round (they raise the round's gift count, so more to collect and more income).
-function EconomyMath.BonusGifts(levels: { [string]: number }): number
-	return Balance.BiggerPilesGifts * level(levels, "BiggerPiles")
+-- Bigger Piles: gifts pack closer in every tile's pattern (more gifts per round, more income). 1 = base density.
+function EconomyMath.GiftDensity(levels: { [string]: number }): number
+	local P = Config.GiftPattern
+	return math.min(P.MaxDensity, 1 + P.BiggerPilesDensity * level(levels, "BiggerPiles"))
 end
 
 -- Better Odds: +2% rare tile chance per level.

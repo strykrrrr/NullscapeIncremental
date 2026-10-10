@@ -39,8 +39,7 @@ Config.Balance = {
 	CollectSlack = 4,
 	RespawnDelay = 2, -- seconds (legacy; see Config.Death)
 	BankDelay = 3.5, -- seconds the round summary stays up before the next plot builds
-	BiggerPilesGifts = 2, -- extra gifts per round per Bigger Piles level (every round's gifts are placed at once)
-	MaxGiftsPerPlot = 400, -- hard cap on one round's gifts (plot part budget), after Bigger Piles and party scaling
+	MaxGiftsPerPlot = 400, -- hard cap on one round's gifts (plot part budget); patterns pack looser to fit (GiftPattern)
 	GoldenMultiplier = 25, -- golden gift value = normal gift value x 25
 }
 
@@ -413,7 +412,6 @@ end
 Config.Party = {
 	MaxMembers = 4,
 	BonusPerExtra = 0.25, -- x1.25 for 2, x1.75 for 4 (1 + 0.25 per extra member)
-	QuotaPerExtra = 1.6,
 	GoldenPerExtra = 0.5,
 	DepthWindow = 10, -- guests only gain Depth if the host is within this many of their own
 }

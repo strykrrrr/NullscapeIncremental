@@ -54,7 +54,7 @@ local memberCount = PlotState.MemberCount
 local teleportAll = PlotState.TeleportAll
 local plotsFolder = PlotState.Folder
 
-local clearGifts, spawnGift, spawnNormal = GiftService.ClearGifts, GiftService.SpawnGift, GiftService.SpawnNormal
+local clearGifts, spawnGift = GiftService.ClearGifts, GiftService.SpawnGift
 
 local buildPlot -- forward declaration
 
@@ -71,10 +71,6 @@ local function beginRound(state: PlotState)
 	table.clear(state.Markers)
 	table.clear(state.Decoys)
 	state.Round = RoundLogic.NewRound(profile.Data.Stats.Depth)
-	-- Bigger Piles adds gifts; party plots scale x1.6 per extra member; the part budget caps the total.
-	local quota = state.Round.Quota + EconomyMath.BonusGifts(profile.Data.GiftUpgrades)
-	quota = math.ceil(quota * PartyMath.QuotaMult(memberCount(state)))
-	state.Round.Quota = math.min(Config.Balance.MaxGiftsPerPlot, quota)
 	state.WardenFailed = false
 	state.WardenLeft = 0
 	if WardenLogic.IsWardenDepth(state.Round.Depth) then
@@ -106,12 +102,11 @@ local function beginRound(state: PlotState)
 	RoundService.StartGatherFall(state)
 	AltarService.SpawnAltar(state)
 	WardenService.StartWarden(state)
-	-- Every gift of the round is placed at once: sweep the plot, no waiting for spawns. (The plot tick only refills
-	-- gifts lost mid-round; spawnNormal never places more than the round still needs.)
+	-- Every gift of the round is placed at once, in each tile's pattern: the round's quota is however many the plot holds
+	-- (a bigger plot, deeper down, holds more; Bigger Piles packs them closer). The plot tick only refills lost gifts.
 	if state.Round.Phase == "Gathering" then
-		for _ = 1, state.Round.Quota do
-			spawnNormal(state)
-		end
+		local density = EconomyMath.GiftDensity(profile.Data.GiftUpgrades)
+		state.Round.Quota = math.max(1, GiftService.PlacePatterns(state, density))
 	end
 	state.RoundStart = os.clock()
 	UnlockAnnouncer.Announce(state.Player, state.Members, state.Round.Depth)

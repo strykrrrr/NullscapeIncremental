@@ -1004,9 +1004,10 @@ do
 	Mock.step(4)
 	assert(PlotService.MemberCount(player) == 2 and PlotService.MemberCount(guest) == 2, "both players should share one plot")
 	assert(PartyService.PartySize(player) == 2 and PartyService.PartySize(guest) == 2)
+	-- A party plot is wider (PartyMath.ExtraWidth), so its tile patterns hold more gifts.
 	assert(
-		ClientState.Round.Quota >= math.ceil(quotaSolo * 1.6) - 1,
-		string.format("quota should scale x1.6 for two: %d -> %d", quotaSolo, ClientState.Round.Quota)
+		ClientState.Round.Quota > quotaSolo,
+		string.format("a party plot should hold more gifts: %d -> %d", quotaSolo, ClientState.Round.Quota)
 	)
 
 	-- The guest stands on the host's plot, collects on it (server-validated), and is paid at their own rate.

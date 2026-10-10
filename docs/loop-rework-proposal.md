@@ -37,6 +37,10 @@ These rules belong in `EnemyLogic` (pure, tested) and are read by `EnemyService`
 (count = round quota + Bigger Piles, capped by `Config.Balance.MaxGiftsPerPlot`), plot width grows one step every
 `DepthPerPlotWidth` (5) Depth on top of Plot Size. Quick Spawn now only paces refills of lost gifts: it needs a new job
 (Magnet or Gift Density, user to pick).
+Then (same day, user's design): gifts sit in a symmetrical **pattern per tile** (`GiftPattern`): long tiles get a line
+that weaves left/right near both ends and runs straight through the middle, square tiles a plus. A tile's gift count
+comes from its size and type, the round's quota is the total (about 60 at Depth 1, about 170 at Depth 30), Bigger Piles
+packs the patterns tighter, and a party plot is simply bigger. The party x1.6 quota rule is gone.
 - At round start **every gift is already placed** (Nullscape-style): count = `base(Depth) + extra per party member`.
   You plan a route and sweep the plot. The quota is "collect them all" (or 85%, with the arrow appearing at 80%).
 - Rounds stay at 30-90 s at every Depth because gift count grows slowly while gift **value** grows fast.
