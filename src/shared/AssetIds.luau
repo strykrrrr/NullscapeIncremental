@@ -35,9 +35,21 @@ AssetIds.Props = {
 		Ring = { Mesh = "rbxassetid://110302367975040", Size = Vector3.new(15.9, 0.2, 15.9), Offset = Vector3.new(0, 0, -0) },
 	},
 	Debris = {
-		Rock1 = { Mesh = "rbxassetid://73657475273664", Size = Vector3.new(1.9302, 1.7148, 1.7714), Offset = Vector3.new(-0.1103, 0.0154, 0.1372) },
-		Rock2 = { Mesh = "rbxassetid://131514167277007", Size = Vector3.new(2.0236, 1.4989, 1.8993), Offset = Vector3.new(-0.0355, -0.0142, -0.0433) },
-		Rock3 = { Mesh = "rbxassetid://87400218491378", Size = Vector3.new(1.9506, 1.6231, 1.9203), Offset = Vector3.new(0.0884, -0.0332, -0.0857) },
+		Rock1 = {
+			Mesh = "rbxassetid://73657475273664",
+			Size = Vector3.new(1.9302, 1.7148, 1.7714),
+			Offset = Vector3.new(-0.1103, 0.0154, 0.1372),
+		},
+		Rock2 = {
+			Mesh = "rbxassetid://131514167277007",
+			Size = Vector3.new(2.0236, 1.4989, 1.8993),
+			Offset = Vector3.new(-0.0355, -0.0142, -0.0433),
+		},
+		Rock3 = {
+			Mesh = "rbxassetid://87400218491378",
+			Size = Vector3.new(1.9506, 1.6231, 1.9203),
+			Offset = Vector3.new(0.0884, -0.0332, -0.0857),
+		},
 	},
 }
 
