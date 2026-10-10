@@ -58,5 +58,12 @@ ids go in `VisualStyle` or `default.project.json`, never in scripts.
 - 2026-10-09: a Studio-only mockup (`VoidFloor` folder, 4096 studs of pixel-camo at y=30, plus a checker island and altar
   props) sat 20 studs under every plot and made every play-test look worse; it wasn't in Rojo or the place map.
   Rule: Step 0 runs before any environment judgement.
+- 2026-10-09: the user's verdict on the muted look was "mid, AI vibecoded". What fixed most of it, measured in Studio:
+  bright walkable tops (Palette.TopLight) with dark edges, one bold two-tone motif on every top (TileMotif), a saturated
+  deep sea (Grade.Sea S 0.65 V 0.58), more saturated fog, and no neon trims. Rule: value contrast and one bold pattern
+  first; muted, uniform, untextured slabs read as generic. Next gap: the skybox is still painted at S 0.3 (dull grey
+  next to the sea) and its lower half paints a black band at the horizon.
+- 2026-10-09: Studio play-tests ran stale code because Rojo was not connected. Rule: before judging anything in Studio,
+  `script_grep` for a symbol from the latest change; if it is missing, stop and get Rojo connected.
 - 2026-10-09: models-pass step 1 gave the far void floor the `VoidStone` texture through `PartUtil.SetMaterial`; at that
   size and distance it shimmers. Rule: no tiled texture on huge or far surfaces (rule 3).

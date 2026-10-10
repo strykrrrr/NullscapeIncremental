@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
 local PartUtil = require(script.Parent.PartUtil)
+local TileMotif = require(script.Parent.TileMotif)
 
 local PlotBuilder = {}
 
@@ -33,7 +34,6 @@ local CHEVRON_HEIGHT = 0.3
 local RAIL_HEIGHT = 1
 local RAIL_WIDTH = 0.4
 local EMBLEM_RING_WIDTH = 0.5
-local EMBLEM_RING_TONE = 0.6 -- how far the hub ring is blended toward Stone Shadow
 
 local function material(name: string): Enum.Material
 	return VisualStyle.Materials[name]
@@ -166,6 +166,9 @@ local function buildFlat(piece, origin: CFrame, parent: Instance): Part
 	inset.Transparency = look.InsetTransparency or 0
 	floor(body, inset, piece.Type)
 	chamfers(piece, origin, body, look, piece.Kind == "Arm" or piece.Kind == "Bridge")
+	-- Every flat top wears the motif; the hub's is calmer, with its emblem on top.
+	local centre = origin * CFrame.new(piece.X, top, piece.Z)
+	TileMotif.Apply(body, centre, piece.SizeX - 2 * CHAMFER, piece.SizeZ - 2 * CHAMFER, piece.Kind == "Hub")
 	return body
 end
 
@@ -308,7 +311,7 @@ local function buildPillar(piece, host: Part, origin: CFrame)
 	end
 end
 
--- The hub is larger and raised, with an emblem: a teal inlay ring around a stone diamond with a small ember core, the one warm
+-- The hub is larger and raised, with an emblem: an indigo inlay ring and a small amber core over the motif, the one warm
 -- element (rewards, not the hub, must be the brightest thing on screen).
 -- Anchored: the hub never falls, so nothing here needs welding.
 local function buildHubEmblem(piece, host: Part, origin: CFrame)
@@ -325,14 +328,12 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 		)
 		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	end
-	-- Toned toward stone so the ring reads as an inlay under the bright scene light, not as a glow.
-	local teal, paint = Palette.FrostTeal:Lerp(Palette.StoneShadow, EMBLEM_RING_TONE), VisualStyle.Materials.Painted
+	local teal, paint = VisualStyle.TileMotif.HubInk, VisualStyle.Materials.Painted
 	mark("EmblemNorth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, -edge, teal, paint)
 	mark("EmblemSouth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, edge, teal, paint)
 	mark("EmblemEast", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), edge, 0, teal, paint)
 	mark("EmblemWest", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), -edge, 0, teal, paint)
-	mark("EmblemDiamond", Vector3.new(6, inlay, 6), 0, 0, Palette.StoneLight, VisualStyle.Materials.Metal, math.rad(45))
-	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.EmberCore, VisualStyle.Materials.Emissive, math.rad(45)) -- the one glowing element
+	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.Amber, paint, math.rad(45)) -- warm, but no glow under the player's feet
 end
 
 -- A spire's core: a stone column from below its base tier to above its top tier, with a wider cap, so the tiers read as

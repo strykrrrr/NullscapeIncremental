@@ -10,6 +10,8 @@ VisualStyle.Palette = {
 	StoneShadow = Color3.fromHex("2E313A"),
 	StoneBase = Color3.fromHex("4A4E5A"),
 	StoneLight = Color3.fromHex("6B7080"),
+	TopLight = Color3.fromHex("D9D6E8"), -- walkable tops: the brightest large surface, so the path reads at once
+	MotifInk = Color3.fromHex("27255C"), -- the deep indigo of the tile-top motif
 	GiftCream = Color3.fromHex("F2E6CF"),
 	Amber = Color3.fromHex("FFB23F"),
 	Gold = Color3.fromHex("FFD166"),
@@ -30,22 +32,23 @@ VisualStyle.TileBody = VisualStyle.Palette.StoneShadow
 -- The spawn hub's top: darker than a plain tile, because the player's light is on it most of the time and a pale hub
 -- would compete with the gifts. Its emblem carries its identity.
 VisualStyle.HubLook = {
-	Inset = VisualStyle.Palette.StoneBase:Lerp(VisualStyle.Palette.StoneShadow, 0.5),
+	Inset = VisualStyle.Palette.TopLight:Lerp(VisualStyle.Palette.StoneBase, 0.25),
 	InsetMaterial = "Stone",
-	Trim = VisualStyle.Palette.StoneLight,
+	Trim = VisualStyle.Palette.StoneShadow,
 	TrimMaterial = "Stone",
 }
 VisualStyle.TileLook = {
+	-- Bright top, dark edge: the top reads as a lit plate against the void, the motif inlay carries the pattern.
 	Plain = {
-		Inset = VisualStyle.Palette.StoneBase,
+		Inset = VisualStyle.Palette.TopLight,
 		InsetMaterial = "Stone",
-		Trim = VisualStyle.Palette.StoneLight,
+		Trim = VisualStyle.Palette.StoneShadow,
 		TrimMaterial = "Stone",
 	},
 	-- Reward tiles: the top is stone tinted toward the reward colour and the full colour is only the thin edge trim, so a
 	-- big slab never outshines the gifts on it (style guide: the brightest, warmest thing must be a reward).
 	Rich = {
-		Inset = VisualStyle.Palette.Amber:Lerp(VisualStyle.Palette.StoneBase, 0.55),
+		Inset = VisualStyle.Palette.Amber:Lerp(VisualStyle.Palette.TopLight, 0.55),
 		InsetMaterial = "Stone",
 		Trim = VisualStyle.Palette.Amber,
 		TrimMaterial = "Painted",
@@ -64,7 +67,7 @@ VisualStyle.TileLook = {
 		TrimMaterial = "Stone",
 	},
 	Gilded = {
-		Inset = VisualStyle.Palette.Gold:Lerp(VisualStyle.Palette.StoneBase, 0.5),
+		Inset = VisualStyle.Palette.Gold:Lerp(VisualStyle.Palette.TopLight, 0.5),
 		InsetMaterial = "Stone",
 		Trim = VisualStyle.Palette.Gold,
 		TrimMaterial = "Metal",
@@ -76,6 +79,12 @@ VisualStyle.TileLook = {
 		TrimMaterial = "Stone",
 	},
 	Lift = { Inset = VisualStyle.Palette.Ice, InsetMaterial = "Painted", Trim = VisualStyle.Palette.FrostTeal, TrimMaterial = "Painted" },
+}
+
+-- The tile-top motif (TileMotif): deep indigo diamonds inlaid on the bright tops; the hub's are a touch calmer.
+VisualStyle.TileMotif = {
+	Ink = VisualStyle.Palette.MotifInk,
+	HubInk = VisualStyle.Palette.MotifInk:Lerp(VisualStyle.Palette.StoneShadow, 0.3), -- calmer: the hub is big
 }
 
 -- Gift variants: the silhouette stays a gift, only colour changes.
@@ -113,9 +122,9 @@ VisualStyle.Lighting = {
 	ClockTime = 12,
 	-- Classic distance fog, not an Atmosphere: an Atmosphere paints over the lower half of the skybox (the far cloud sea),
 	-- and classic fog leaves the sky alone while fading far islands, pillars and debris into the band's horizon colour.
-	Fog = { Start = 160, End = 1500 },
+	Fog = { Start = 220, End = 1400 },
 	Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
-	ColorCorrection = { Contrast = 0.08, Saturation = 0.05 },
+	ColorCorrection = { Contrast = 0.16, Saturation = 0.14 },
 }
 
 -- The world colour grade (style guide "Colour grade"): sky, fog, cloud sea, ambient light and a whisper of tint all share
@@ -125,13 +134,13 @@ VisualStyle.Lighting = {
 -- Roblox's tonemapping adds about 0.2 saturation to dark colours (painted 0.5 renders as 0.7).
 VisualStyle.Grade = {
 	-- The fog matches the skybox's horizon, so far islands and pillars melt into it.
-	Fog = { Saturation = 0.3, Value = 0.42 },
+	Fog = { Saturation = 0.55, Value = 0.5 },
 	-- Ambient is what the play area is lit by: muted, so tile tops take the band's hue without recolouring a gift.
 	Ambient = { Saturation = 0.12, Value = 0.66 },
 	OutdoorAmbient = { Saturation = 0.1, Value = 0.84 },
 	Tint = { Saturation = 0.02, Value = 1 },
 	-- The cloud sea's tint (its textures are near-white): a lighter, paler version of the band's hue.
-	Sea = { Saturation = 0.3, Value = 0.26 }, -- darker than the islands: the void stays below the lit play area
+	Sea = { Saturation = 0.65, Value = 0.58 }, -- deep and saturated, darker than the tile tops: the void stays below the play area
 }
 
 -- Our skybox, one cube map per Depth band (same streaks and amber glow, the band's hue). Drawn by tools/art/sky.py.

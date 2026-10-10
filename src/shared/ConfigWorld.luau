@@ -33,6 +33,19 @@ World.Props = {
 }
 
 -- The void around the plots: faint floating debris for depth, and how fast fog follows the Depth band.
+-- The tile-top motif (TileMotif), as shares of a tile's short side. Flat inlays, no collision.
+World.TileMotif = {
+	Height = 0.12, -- how far an inlay stands proud of the top
+	LongRatio = 1.6, -- long tiles get a chain of diamonds, others the centre-and-corners layout
+	ChainScale = 0.55, -- chain diamond size
+	ChainGap = 1.9, -- spacing between chain diamonds, in diamond sizes
+	EndMargin = 0.6, -- keeps the chain off the tile's ends
+	CentreScale = 0.5,
+	HubCentreScale = 0.3, -- the hub is big: a smaller centre diamond under the emblem
+	CornerScale = 0.16,
+	CornerOffset = 0.34,
+}
+
 -- Gift patterns (GiftPattern): every gift of a round is placed at once, in a symmetrical pattern per tile.
 World.GiftPattern = {
 	Spacing = 7, -- studs between neighbouring gifts at base density (about 55 gifts on a Depth 1 plot)
