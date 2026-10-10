@@ -81,10 +81,29 @@ VisualStyle.TileLook = {
 	Lift = { Inset = VisualStyle.Palette.Ice, InsetMaterial = "Painted", Trim = VisualStyle.Palette.FrostTeal, TrimMaterial = "Painted" },
 }
 
--- The tile-top motif (TileMotif): deep indigo diamonds inlaid on the bright tops; the hub's are a touch calmer.
+-- Uploaded meshes (modelled in Blender, assets/models; ids of the MeshParts inside the uploaded model).
+VisualStyle.Meshes = {
+	GiftBox = "rbxassetid://100602896345367",
+	GiftRibbon = "rbxassetid://118242732320440", -- ribbon bands, looped bow and knot in one mesh
+}
+
+-- Uploaded textures (original art, drawn in code; ids from the Open Cloud upload).
+VisualStyle.Textures = {
+	TileTop = "rbxassetid://122887980496053", -- assets/textures/tiletop_motif.png: 8 studs per repeat
+}
+
+-- The tile-top motif (TileMotif): a texture multiplied by a tint. Plain tops show it as painted; reward and special tiles
+-- tint it toward their colour so the type still reads at a distance.
 VisualStyle.TileMotif = {
-	Ink = VisualStyle.Palette.MotifInk,
-	HubInk = VisualStyle.Palette.MotifInk:Lerp(VisualStyle.Palette.StoneShadow, 0.3), -- calmer: the hub is big
+	-- Under the midday light a full-white texture blooms; these tints keep the brightest top just under the bloom.
+	Plain = Color3.new(0.8, 0.8, 0.84),
+	Tint = {
+		Hub = Color3.new(0.66, 0.66, 0.74),
+		Rich = VisualStyle.Palette.Amber:Lerp(Color3.new(0.8, 0.8, 0.84), 0.45),
+		Gilded = VisualStyle.Palette.Gold:Lerp(Color3.new(0.8, 0.8, 0.84), 0.4),
+		Brittle = VisualStyle.Palette.EmberCore:Lerp(Color3.new(0.8, 0.8, 0.84), 0.55),
+		Ice = VisualStyle.Palette.Ice,
+	} :: { [string]: Color3 },
 }
 
 -- Gift variants: the silhouette stays a gift, only colour changes.

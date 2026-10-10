@@ -20,6 +20,8 @@ World.Props = {
 		EdgeMargin = 4, -- gifts keep this far in from a tile edge
 		DetailLimit = 60, -- gifts waiting beyond this many spawn as a plain cube (plot part budget)
 		LightLimit = 12, -- golden gifts with a light, per plot
+		-- The Blender gift: the ribbon mesh's size and lift as shares of the box size (measured from the exported model).
+		Mesh = { RibbonScale = Vector3.new(1.04, 1.454, 1.04), RibbonLift = 0.207 },
 		LightRange = 8,
 		BobAmplitude = 0.3, -- client-side hover: slow bob and spin
 		BobSpeed = 2.2,
@@ -33,17 +35,9 @@ World.Props = {
 }
 
 -- The void around the plots: faint floating debris for depth, and how fast fog follows the Depth band.
--- The tile-top motif (TileMotif), as shares of a tile's short side. Flat inlays, no collision.
+-- The tile-top motif texture (TileMotif): one repeat covers this many studs (4 x 4 diamonds, 2 studs each).
 World.TileMotif = {
-	Height = 0.12, -- how far an inlay stands proud of the top
-	LongRatio = 1.6, -- long tiles get a chain of diamonds, others the centre-and-corners layout
-	ChainScale = 0.55, -- chain diamond size
-	ChainGap = 1.9, -- spacing between chain diamonds, in diamond sizes
-	EndMargin = 0.6, -- keeps the chain off the tile's ends
-	CentreScale = 0.5,
-	HubCentreScale = 0.3, -- the hub is big: a smaller centre diamond under the emblem
-	CornerScale = 0.16,
-	CornerOffset = 0.34,
+	StudsPerTile = 8,
 }
 
 -- Gift patterns (GiftPattern): every gift of a round is placed at once, in a symmetrical pattern per tile.

@@ -1,50 +1,26 @@
--- TileMotif: the signature pattern inlaid on walkable tile tops (style guide: one bold motif on walkable tops, our own,
--- never a checkerboard). Long tiles get a chain of diamonds down their length; square tiles get one large centre diamond
--- with four small ones toward the corners. Flat decoration only: no collision, no queries, welded to the tile so it falls
--- with it. Colours come from VisualStyle.TileMotif, sizes from Config.TileMotif.
--- Called by PlotBuilder (flat pieces). Must not decide anything about gameplay or gift placement.
+-- TileMotif: the signature pattern on walkable tile tops (style guide: one bold motif on walkable tops, our own, never a
+-- checkerboard): a fine lattice of small deep-indigo diamonds with a thin ring, drawn in code and uploaded as an image
+-- (VisualStyle.Textures.TileTop). It is a Texture on the top face of a tile's inset, tiled at one fixed density, so every
+-- top in the world shares the same pattern scale. Decoration only. Called by PlotBuilder (flat pieces and slopes).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
-local PartUtil = require(script.Parent.PartUtil)
 
 local TileMotif = {}
 
-local M = Config.TileMotif
-local DIAMOND = math.rad(45)
-
-local function diamond(host: Part, at: CFrame, size: number, color: Color3)
-	local part =
-		PartUtil.New("Motif", Vector3.new(size, M.Height, size), at * CFrame.Angles(0, DIAMOND, 0), color, VisualStyle.Materials.Stone)
-	PartUtil.Attach(host, part, false)
-end
-
--- Inlays the motif on a flat tile top. `centre` is the middle of the top surface; `sizeX`/`sizeZ` the usable top.
--- `isHub`: the spawn hub, which is big, so its centre diamond is smaller and its ink calmer.
-function TileMotif.Apply(host: Part, centre: CFrame, sizeX: number, sizeZ: number, isHub: boolean?)
-	local ink: Color3 = if isHub then VisualStyle.TileMotif.HubInk else VisualStyle.TileMotif.Ink
-	local lift = centre * CFrame.new(0, M.Height / 2, 0)
-	local long, short = math.max(sizeX, sizeZ), math.min(sizeX, sizeZ)
-	if long >= short * M.LongRatio then
-		-- Diamonds down the long axis, evenly spaced and centred, so both ends match.
-		local size = short * M.ChainScale
-		local count = math.max(1, math.floor((long - short * M.EndMargin) / (size * M.ChainGap)))
-		for i = 1, count do
-			local offset = (i - (count + 1) / 2) * (long - short * M.EndMargin) / count
-			local along = if sizeX >= sizeZ then CFrame.new(offset, 0, 0) else CFrame.new(0, 0, offset)
-			diamond(host, lift * along, size, ink)
-		end
-		return
-	end
-	-- Square: a large centre diamond and four small ones toward the corners.
-	diamond(host, lift, short * (if isHub then M.HubCentreScale else M.CentreScale), ink)
-	local corner = short * M.CornerOffset
-	for _, sign in { Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) } do
-		diamond(host, lift * CFrame.new(sign.X * corner, 0, sign.Z * corner), short * M.CornerScale, ink)
-	end
+-- Puts the motif on `inset`'s top face. `tint` multiplies the texture (reward tiles tint toward their colour).
+function TileMotif.Apply(inset: BasePart, tint: Color3?)
+	local texture = Instance.new("Texture")
+	texture.Name = "Motif"
+	texture.Face = Enum.NormalId.Top
+	texture.Texture = VisualStyle.Textures.TileTop
+	texture.StudsPerTileU = Config.TileMotif.StudsPerTile
+	texture.StudsPerTileV = Config.TileMotif.StudsPerTile
+	texture.Color3 = tint or VisualStyle.TileMotif.Plain
+	texture.Parent = inset
 end
 
 return TileMotif

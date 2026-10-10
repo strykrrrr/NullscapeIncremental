@@ -166,9 +166,8 @@ local function buildFlat(piece, origin: CFrame, parent: Instance): Part
 	inset.Transparency = look.InsetTransparency or 0
 	floor(body, inset, piece.Type)
 	chamfers(piece, origin, body, look, piece.Kind == "Arm" or piece.Kind == "Bridge")
-	-- Every flat top wears the motif; the hub's is calmer, with its emblem on top.
-	local centre = origin * CFrame.new(piece.X, top, piece.Z)
-	TileMotif.Apply(body, centre, piece.SizeX - 2 * CHAMFER, piece.SizeZ - 2 * CHAMFER, piece.Kind == "Hub")
+	-- Every flat top wears the motif (a tinted texture); the hub's emblem sits on top of it.
+	TileMotif.Apply(inset, VisualStyle.TileMotif.Tint[if piece.Kind == "Hub" then "Hub" else piece.Type])
 	return body
 end
 
@@ -240,6 +239,7 @@ local function buildSlope(piece, origin: CFrame, parent: Instance): Part
 	)
 	inset.Transparency = look.InsetTransparency or 0
 	floor(body, inset, piece.Type)
+	TileMotif.Apply(inset, VisualStyle.TileMotif.Tint[piece.Type])
 	if piece.Style == "Rail" then
 		for _, side in { -1, 1 } do
 			local rail = boxInFrame(piece, frame, origin, "Rail", {
@@ -328,7 +328,7 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 		)
 		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	end
-	local teal, paint = VisualStyle.TileMotif.HubInk, VisualStyle.Materials.Painted
+	local teal, paint = VisualStyle.Palette.MotifInk, VisualStyle.Materials.Painted
 	mark("EmblemNorth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, -edge, teal, paint)
 	mark("EmblemSouth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, edge, teal, paint)
 	mark("EmblemEast", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), edge, 0, teal, paint)

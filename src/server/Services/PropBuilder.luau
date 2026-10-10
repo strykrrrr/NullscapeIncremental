@@ -2,7 +2,8 @@
 -- materials from VisualStyle). Every prop has one main Part (what the game moves, names and attaches attributes to) and welded,
 -- anchored, non-colliding decoration as children, so destroying the main Part destroys the whole prop and PartUtil.MoveTo
 -- (or tweening PartUtil.PartsOf) moves it.
---   Gift       rounded cube, ribbon girdle, oversized bow (golden: metal, ember knot, small light)
+--   Gift       the Blender gift (rounded box + ribbon with a looped bow, two MeshParts; parts as a fallback)
+--              (golden: metal, ember knot, small light)
 --   Beacon     tapered pillar, metal collar, glass lantern with an ember core (also the plum-cored False Beacon decoy)
 --   BeaconBeam the gold light beam that grows out of the beacon's lantern when it rises
 --   Altar      stacked stone with a hovering gem
@@ -10,6 +11,7 @@
 --   Echo       translucent player-sized silhouette
 --   Warden     the boss: a tall shard with a red eye
 
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -39,12 +41,72 @@ local GIFT_KINDS = {
 	Cracked = { Size = Config.Props.Gift.Size, Body = VisualStyle.VariantColors.Cracked, BodyMaterial = Materials.Painted },
 }
 
+-- The gift meshes (modelled in Blender, assets/models/gift.fbx), loaded once. Nil if they cannot load (offline tests,
+-- a moderation delay): gifts then fall back to the part-built version below.
+local giftMeshes: { Box: MeshPart, Ribbon: MeshPart }? = nil
+local meshesTried = false
+local function loadGiftMeshes()
+	if meshesTried then
+		return giftMeshes
+	end
+	meshesTried = true
+	local options = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Automatic }
+	local okBox, box = pcall(AssetService.CreateMeshPartAsync, AssetService, VisualStyle.Meshes.GiftBox, options)
+	local okRibbon, ribbon = pcall(AssetService.CreateMeshPartAsync, AssetService, VisualStyle.Meshes.GiftRibbon, options)
+	if okBox and okRibbon then
+		giftMeshes = { Box = box, Ribbon = ribbon }
+	end
+	return giftMeshes
+end
+
+local function meshGift(meshes, kind: string, look, position: Vector3, size: number): MeshPart
+	local cfg = Config.Props.Gift.Mesh
+	local body = meshes.Box:Clone()
+	body.Name = "Gift"
+	body.Size = Vector3.one * size
+	body.CFrame = CFrame.new(position)
+	body.Color = look.Body
+	PartUtil.SetMaterial(body, look.BodyMaterial)
+	body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery, body.CastShadow = true, false, false, false, false
+	local ribbon = meshes.Ribbon:Clone()
+	ribbon.Name = "Ribbon"
+	ribbon.Size = cfg.RibbonScale * size
+	ribbon.CFrame = body.CFrame * CFrame.new(0, cfg.RibbonLift * size, 0)
+	ribbon.Color = if kind == "Prism" then Palette.Text else Palette.Amber
+	PartUtil.SetMaterial(ribbon, Materials.Painted)
+	PartUtil.Fixture(body, ribbon)
+	return body
+end
+
 -- A gift at `position`. `detail` adds the ribbon and bow (3 visible parts); a plain cube is the cheap version used when
 -- many gifts are waiting. `light` gives a golden gift its small light. Returns the body Part, named by the caller.
 function PropBuilder.Gift(kind: string, position: Vector3, detail: boolean, light: boolean): Part
 	local look = GIFT_KINDS[kind]
 	local cfg = Config.Props.Gift
 	local size = look.Size
+	local meshes = if detail then loadGiftMeshes() else nil
+	if meshes then
+		local body = meshGift(meshes, kind, look, position, size)
+		if kind == "Golden" then
+			local top = (cfg.Mesh.RibbonLift + cfg.Mesh.RibbonScale.Y / 2) * size
+			decor(
+				body :: any,
+				"Knot",
+				Vector3.one * cfg.KnotSize,
+				CFrame.new(0, top - cfg.KnotSize, 0),
+				Palette.EmberCore,
+				Materials.Emissive
+			)
+			if light then
+				local glow = Instance.new("PointLight")
+				glow.Color = Palette.Gold
+				glow.Range = cfg.LightRange
+				glow.Brightness = 1.5
+				glow.Parent = body
+			end
+		end
+		return body :: any
+	end
 	local body = newPart("Gift", Vector3.one * size, CFrame.new(position), look.Body, look.BodyMaterial, nil)
 	body.CanCollide, body.CanTouch, body.CanQuery = false, false, false
 	if not detail then
