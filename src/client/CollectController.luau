@@ -1,7 +1,7 @@
 -- CollectController: takes a gift on the frame you touch it. Each frame it looks for gifts within your collect reach;
 -- a touched gift vanishes at once (with its pop) and the server is asked for it. The server re-checks existence,
 -- ownership and the touch against the path it saw you take (ContactMath), then pays; a gift it does not take comes back
--- after Config.Contact.PredictTimeout. This only decides when to ask, never what you earn.
+-- after Config.Collect.PredictTimeout. This only decides when to ask, never what you earn.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,7 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local ContactMath = require(Shared.ContactMath)
-local ItemMath = require(Shared.ItemMath)
+local EconomyMath = require(Shared.EconomyMath)
 local ClientState = require(script.Parent.ClientState)
 local MovementController = require(script.Parent.MovementController)
 local PlotLocator = require(script.Parent.PlotLocator)
@@ -34,11 +34,9 @@ local function setHidden(gift: BasePart, hidden: boolean)
 	end
 end
 
--- Your collect reach right now: the same base the server uses (items, class, sliding). Server-only bonuses (Hookshot,
--- Phantom) only make the server more lenient, never stricter.
+-- Your collect reach right now: the same rule the server uses (Magnet, sliding).
 local function reach(): number
-	local class = Config.Classes[ClientState.Classes.Equipped]
-	local radius = ItemMath.CollectRadius(ClientState.Items, not MovementController.IsGrounded(), class and class.Passive)
+	local radius = EconomyMath.CollectRadius(ClientState.Upgrades)
 	if MovementController.IsSliding() then
 		radius += Config.Slide.CollectBonus
 	end
@@ -50,7 +48,7 @@ local function step(player: Player)
 	for id, entry in touched do
 		if not entry.Part.Parent then
 			touched[id] = nil -- taken
-		elseif now - entry.At > Config.Contact.PredictTimeout then
+		elseif now - entry.At > Config.Collect.PredictTimeout then
 			touched[id] = nil -- the server said no: put it back
 			ClientState.ForgetGift(id)
 			setHidden(entry.Part, false)
@@ -67,7 +65,7 @@ local function step(player: Player)
 		local id = child:GetAttribute("GiftId")
 		if id and not touched[id] and child:IsA("BasePart") and (child.Position - root.Position).Magnitude <= radius then
 			local golden = child:GetAttribute("Golden") == true
-			if ContactMath.GiftCollectable(golden, child:GetAttribute("Instant") == true, phase) then
+			if ContactMath.GiftCollectable(golden, phase) then
 				touched[id] = { Part = child, At = now }
 				setHidden(child, true)
 				ClientState.TouchGift(id, child.Position, golden)

@@ -13,20 +13,14 @@ local Palette = VisualStyle.Palette
 local DebugPanel = {}
 
 local COMMANDS = {
-	{ "Offer enemy", "OfferEnemy" },
-	{ "Offer curse", "OfferCurse" },
-	{ "Offer GREATER curse", "OfferGreater" },
-	{ "Depth +5", "AddDepth", 5 },
-	{ "Depth +25", "AddDepth", 25 },
-	{ "Jump to Depth 99 (Warden next)", "SetDepth", 99 },
-	{ "+1e9 Gifts", "GiveGifts" },
-	{ "+1e9 Gold", "GiveGold" },
-	{ "+1000 Embers", "GiveEmbers" },
-	{ "Clear curses + enemies", "ClearHazards" },
-	{ "Open Altar of Passage", "OpenPassage" },
-	{ "Get knocked out (heavy hit)", "KnockOut" },
-	{ "Get staggered (light hit)", "Stagger" },
-	{ "Restart round", "RestartRound" },
+	{ "Fill quota (start collapse)", "FillQuota" },
+	{ "Bank now", "Bank" },
+	{ "+1e6 Gifts", "GiveGifts" },
+	{ "+100 Gold", "GiveGold" },
+	{ "Depth 5", "SetDepth", 5 },
+	{ "Depth 15 (Ignite)", "SetDepth", 15 },
+	{ "Depth 40", "SetDepth", 40 },
+	{ "Restart round", "Restart" },
 }
 
 local started = false

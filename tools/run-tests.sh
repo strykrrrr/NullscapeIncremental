@@ -9,16 +9,12 @@ ANALYZE="${LUAU_ANALYZE:-luau-analyze}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/shared" "$OUT/tests" "$OUT/tools"
-for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/ConfigWorld src/shared/ConfigFeel src/shared/ConfigVFX src/shared/VFXMath src/shared/UpgradeMath src/shared/Multipliers src/shared/EconomyMath src/shared/TileGen src/shared/TileGeometry src/shared/TilePieces src/shared/TilePlacement src/shared/RoundLogic src/shared/MovementMath src/shared/Momentum src/shared/ClassMath src/shared/ItemMath src/shared/EnemyLogic src/shared/CurseMath src/shared/OfferLogic src/shared/PrestigeMath src/shared/OfflineMath src/shared/GiftMath src/shared/BadgeLogic src/shared/EventMath src/shared/PartyMath src/shared/TutorialSteps src/shared/AltarLogic src/shared/WardenLogic src/shared/SurgeMath src/shared/DeathLogic src/shared/CharacterController src/shared/PoseMath src/shared/TrialMath src/shared/SpriteShapes src/shared/ContactMath; do
+for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/ConfigWorld src/shared/ConfigFeel src/shared/ConfigVFX src/shared/VFXMath src/shared/UpgradeMath src/shared/EconomyMath src/shared/RoundLogic src/shared/GiftLayout src/shared/TileGen src/shared/TileGeometry src/shared/TilePieces src/shared/TilePlacement src/shared/MovementMath src/shared/SurgeMath src/shared/CharacterController src/shared/PoseMath src/shared/ContactMath; do
 	sed -E 's/require\(script\.Parent\.([A-Za-z]+)\)/require(".\/\1")/' "$f.luau" > "$OUT/shared/$(basename "$f").luau"
 done
-for m in TileGen OfferLogic; do sed -i '1i local Random = require("../tests/RandomShim")' "$OUT/shared/$m.luau"; done
+for m in TileGen; do sed -i '1i local Random = require("../tests/RandomShim")' "$OUT/shared/$m.luau"; done
 cp tests/*.luau "$OUT/tests/"
-cp tools/Simulator.luau "$OUT/tools/"
 "$LUAU" "$OUT/tests/run.luau"
-if [ "${1:-}" = "--sim" ]; then
-	"$LUAU" "$OUT/tools/Simulator.luau"
-fi
 if [ "${1:-}" = "--integration" ]; then
 	# Boots the real server/client scripts on a mock Roblox API and plays a bot through rounds.
 	python3 tools/bundle.py . "$OUT/bundle.luau"

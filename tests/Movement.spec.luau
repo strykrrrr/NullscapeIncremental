@@ -1,5 +1,4 @@
 local Config = require("../shared/Config")
-local Momentum = require("../shared/Momentum")
 local MovementMath = require("../shared/MovementMath")
 
 local function run(vx, vz, dx, dz, p, seconds)
@@ -48,53 +47,6 @@ return function(test, expect)
 		local g = run(0, 0, 1, 0, ground, 0.2)
 		expect(a < g)
 	end)
-	test("stance changes friction", function()
-		local grip = MovementMath.ParamsFor("Plain", "Grip", true)
-		local slide = MovementMath.ParamsFor("Plain", "Slide", true)
-		expect(run(20, 0, 0, 0, slide, 0.05) > run(20, 0, 0, 0, grip, 0.05))
-	end)
-
-	test("momentum fills when fast and drains when slow", function()
-		local s = Momentum.new()
-		for _ = 1, 20 do
-			Momentum.Update(s, 0.1, 20, 20)
-		end
-		expect(math.abs(s.Value - 50) < 1e-6)
-		expect(math.abs(Momentum.Multiplier(s) - 1.5) < 1e-6)
-		for _ = 1, 10 do
-			Momentum.Update(s, 0.1, 5, 20)
-		end
-		expect(s.Value == 0)
-	end)
-	test("momentum caps at 100 and cap raises multiplier", function()
-		local s = Momentum.new()
-		for _ = 1, 100 do
-			Momentum.Update(s, 0.1, 20, 20)
-		end
-		expect(s.Value == 100 and Momentum.Multiplier(s) == 2 and Momentum.Multiplier(s, 5) == 5)
-	end)
-	test("speed cheat resets momentum", function()
-		local s = Momentum.new()
-		s.Value = 80
-		expect(not Momentum.CheckSpeed(s, 25, 20))
-		expect(Momentum.CheckSpeed(s, 31, 20))
-		expect(s.Value == 0)
-	end)
-	test("combo grows inside the window, resets outside, caps at x3", function()
-		local s = Momentum.new()
-		Momentum.Pickup(s, 0)
-		Momentum.Pickup(s, 1.5)
-		expect(s.Combo == 2)
-		Momentum.Pickup(s, 4)
-		expect(s.Combo == 1)
-		for i = 1, 200 do
-			Momentum.Pickup(s, 4 + i * 0.1)
-		end
-		expect(Momentum.ComboMultiplier(s) == 3)
-		Momentum.Tick(s, 100)
-		expect(s.Combo == 0)
-	end)
-
 	test("default movement is snappy: full speed in about a quarter second, stop in a tenth", function()
 		local up = run(0, 0, 1, 0, ground, 0.25)
 		expect(up >= 19.9, tostring(up))

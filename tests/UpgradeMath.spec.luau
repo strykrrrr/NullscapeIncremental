@@ -3,16 +3,16 @@ local Config = require("../shared/Config")
 local UpgradeMath = require("../shared/UpgradeMath")
 
 return function(test, expect)
-	local paper = Config.GiftUpgradesById.WrappingPaper
-	local press = Config.GiftUpgradesById.RibbonPress
+	local value = Config.UpgradesById.GiftValue
+	local stride = Config.UpgradesById.Stride
 
 	test("base cost and scaling", function()
-		expect(UpgradeMath.Cost(paper, 0) == BigNum.new(10))
-		expect(UpgradeMath.Cost(paper, 1) == BigNum.new(12)) -- 11.5 rounds to 12
-		expect(UpgradeMath.Cost(press, 2) == BigNum.new(2250))
+		expect(UpgradeMath.Cost(value, 0) == BigNum.new(15))
+		expect(UpgradeMath.Cost(value, 1) == BigNum.new(23)) -- 23.25 rounds to 23
+		expect(UpgradeMath.Cost(stride, 2) == BigNum.new(144)) -- 40 x 1.9^2 = 144.4
 	end)
 	test("bulk cost matches summing single buys", function()
-		for _, def in Config.GiftUpgrades do
+		for _, def in Config.Upgrades do
 			for _, start in { 0, 7, 150 } do
 				local sum = BigNum.Zero
 				local n = math.min(40, UpgradeMath.Remaining(def, start))
@@ -35,7 +35,7 @@ return function(test, expect)
 		expect(past > uncapped + 1, "no acceleration")
 	end)
 	test("max affordable never overspends and is maximal", function()
-		for _, def in Config.GiftUpgrades do
+		for _, def in Config.Upgrades do
 			for _, budget in { "50", "5e3", "1e9", "1e40", "1e250" } do
 				local n = UpgradeMath.MaxAffordable(def, 3, budget)
 				expect(BigNum.atLeast(budget, UpgradeMath.BulkCost(def, 3, n)), def.Id .. " overspends")
@@ -46,13 +46,12 @@ return function(test, expect)
 		end
 	end)
 	test("max level is respected", function()
-		local size = Config.GiftUpgradesById.PlotSize
-		expect(UpgradeMath.MaxAffordable(size, 0, "1e300") == 6)
-		expect(UpgradeMath.MaxAffordable(size, 6, "1e300") == 0)
-		expect(UpgradeMath.BulkCost(size, 6, 5) == BigNum.Zero)
+		expect(UpgradeMath.MaxAffordable(stride, 0, "1e300") == 15)
+		expect(UpgradeMath.MaxAffordable(stride, 15, "1e300") == 0)
+		expect(UpgradeMath.BulkCost(stride, 15, 5) == BigNum.Zero)
 	end)
 	test("cannot afford returns 0", function()
-		expect(UpgradeMath.MaxAffordable(paper, 0, 9) == 0)
-		expect(UpgradeMath.MaxAffordable(paper, 0, 10) == 1)
+		expect(UpgradeMath.MaxAffordable(value, 0, 14) == 0)
+		expect(UpgradeMath.MaxAffordable(value, 0, 15) == 1)
 	end)
 end

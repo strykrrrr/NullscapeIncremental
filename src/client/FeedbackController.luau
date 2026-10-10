@@ -1,6 +1,6 @@
 -- FeedbackController: juice. Gift bob and spin, pickup pops (floating numbers, plus particle effects through
--- VFXController), the knocked-out screen with its respawn countdown, hit flashes and the "dazed" tag. Purely visual: it
--- reads server events and never decides outcomes. "Reduce effects" (Settings) turns off sparks, flashes and the bob.
+-- VFXController), crumbling-tile warnings, slide dust, the Surge meter and the short "you fell" overlay. Purely visual:
+-- it reads server events and never decides outcomes. "Reduce effects" (Settings) turns off sparks, flashes and the bob.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +27,6 @@ local deathFrame: Frame
 local deathTitle: TextLabel
 local deathBody: TextLabel
 local flash: Frame
-local dazeLabel: TextLabel
 local surgeBar: Frame
 local surgeFill: Frame
 local surgeLabel: TextLabel
@@ -77,14 +76,12 @@ local function floatingText(position: Vector3, text: string, color: Color3, size
 end
 
 local function onPickup(info)
-	local variantColor = if info.Variant then VisualStyle.VariantColors[info.Variant] else nil
-	local color = if info.Golden then Palette.Gold elseif variantColor then variantColor else Palette.Text
+	local color = if info.Golden then Palette.Gold else Palette.Text
 	local text = "+" .. fmt(info.Value)
 	if info.Golden then
-		text ..= if info.AtRisk then " Gold (bank it!)" else " Gold"
+		text ..= " Gold - bank it!"
 	end
-	local size = if info.Golden or info.Variant then 26 else math.clamp(18 + (info.Combo or 0) * 0.15, 18, 26)
-	floatingText(info.Pos, text, color, size)
+	floatingText(info.Pos, text, color, if info.Golden then 26 else 20)
 	if not info.Predicted then -- a touched gift already played its effect on the frame of the touch
 		VFXController.Play(if info.Golden then "GoldenPickup" else "GiftPickup", CFrame.new(info.Pos), { Own = true })
 	end
@@ -280,10 +277,6 @@ local function animateGifts(dt: number)
 			for _, other in giftParts[child] do
 				other.Part.CFrame = placed * other.Offset
 			end
-			if child:GetAttribute("Variant") == "Prism" then
-				-- The prism gift is the only rainbow object in the game, and the cycle stays on the gift itself.
-				child.Color = Color3.fromHSV((t * gift.PrismHueSpeed + id * 0.1) % 1, 0.35, 1)
-			end
 		end
 	end
 	-- Forget gifts that have been collected.
@@ -318,52 +311,25 @@ local function stepAnims(dt: number)
 	end
 end
 
--- ===== Getting knocked out =====
+-- ===== Falling =====
 
-local deathUntil = 0
-local deathInfo: { [string]: any }? = nil
+local fellUntil = 0
 
-local REASONS = {
-	Fell = "YOU FELL",
-	Echo = "THE ECHO CAUGHT YOU",
-	Blinker = "THE BLINKER GOT YOU",
-	Warden = "THE WARDEN STRUCK",
-}
-
-local function onDeath(info)
-	deathInfo = info
-	deathUntil = os.clock() + info.Seconds
-	deathTitle.Text = REASONS[info.Reason] or "KNOCKED OUT"
+local function onFell(info)
+	fellUntil = os.clock() + info.Seconds
+	local phase = ClientState.Round and ClientState.Round.Phase
+	deathTitle.Text = if phase == "Failed" then "THE PLOT FELL - TRY AGAIN" else "YOU FELL"
+	deathBody.Text = if phase == "Failed" then "The Gold you were carrying is lost. Same Depth next round." else "Back to the hub - nothing lost."
 	deathFrame.Visible = true
 end
 
-local function refreshDeath()
-	if not deathInfo then
-		return
-	end
-	local left = deathUntil - os.clock()
-	if left <= 0 then
+local function refreshFell()
+	if deathFrame.Visible and os.clock() >= fellUntil then
 		deathFrame.Visible = false
-		deathInfo = nil
-		return
 	end
-	local info = deathInfo
-	local lines = { string.format("Respawning in %.1f s", left) }
-	if info.Streak and info.Streak > 1 then
-		table.insert(lines, string.format("Deaths in a row: %d  (longer wait each time)", info.Streak))
-	end
-	if info.QuotaLost and info.QuotaLost > 0 then
-		table.insert(lines, string.format("Dropped %d gifts of this round's progress", info.QuotaLost))
-	end
-	if info.GoldLost then
-		table.insert(lines, "Collapse Gold lost")
-	end
-	table.insert(lines, "You will be dazed for a few seconds")
-	deathBody.Text = table.concat(lines, "\n")
-	deathFrame.BackgroundTransparency = 0.55 + 0.1 * math.sin(os.clock() * 6)
 end
 
--- ===== Hit flash and daze tag =====
+-- ===== Screen flash =====
 
 local function flashScreen(color: Color3)
 	if reduced() then
@@ -400,7 +366,7 @@ function FeedbackController.Start()
 	deathFrame = Instance.new("Frame")
 	deathFrame.Size = UDim2.fromScale(1, 1)
 	deathFrame.BackgroundColor3 = Palette.SignalRed
-	deathFrame.BackgroundTransparency = 0.55
+	deathFrame.BackgroundTransparency = 0.6
 	deathFrame.BorderSizePixel = 0
 	deathFrame.Visible = false
 	deathFrame.Parent = gui
@@ -426,18 +392,6 @@ function FeedbackController.Start()
 	deathBody.Position = UDim2.fromScale(0.5, 0.48)
 	deathBody.Size = UDim2.fromOffset(700, 140)
 	deathBody.Parent = deathFrame
-
-	dazeLabel = Instance.new("TextLabel")
-	dazeLabel.BackgroundTransparency = 1
-	dazeLabel.Font = Enum.Font.BuilderSansBold
-	dazeLabel.TextSize = 22
-	dazeLabel.TextColor3 = Palette.Amber
-	dazeLabel.Text = "DAZED - slowed for a moment"
-	dazeLabel.AnchorPoint = Vector2.new(0.5, 0)
-	dazeLabel.Position = UDim2.fromScale(0.5, 0.62)
-	dazeLabel.Size = UDim2.fromOffset(500, 30)
-	dazeLabel.Visible = false
-	dazeLabel.Parent = gui
 
 	-- Surge meter above the beacon hint: chain gifts to keep it full. Slide hint underneath.
 	surgeBar = Instance.new("Frame")
@@ -471,37 +425,35 @@ function FeedbackController.Start()
 		VFXController.Play(if golden then "GoldenPickup" else "GiftPickup", CFrame.new(position), { Own = true })
 	end)
 	ClientState.SlideFx:Connect(slideDust)
-	ClientState.Died:Connect(function(info)
-		onDeath(info)
+	ClientState.Fell:Connect(function(info)
+		onFell(info)
 		flashScreen(Palette.SignalRed)
 	end)
-	ClientState.Stunned:Connect(function()
-		flashScreen(Palette.SignalRed)
-	end)
-	ClientState.Knockback:Connect(function()
-		flashScreen(Palette.Amber)
+	ClientState.RoundSummary:Connect(function(info)
+		if not info.Banked then
+			onFell({ Seconds = 2.5 })
+		end
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
 		animateGifts(dt)
 		animateTileWarnings()
 		stepAnims(dt)
-		refreshDeath()
-		dazeLabel.Visible = os.clock() < ClientState.DazeUntil and os.clock() >= ClientState.DeadUntil
+		refreshFell()
 		local surge = SurgeMath.Current(ClientState.Surge, os.clock())
 		surgeFill.Size = UDim2.fromScale(math.clamp(surge / Config.Surge.Cap, 0, 1), 1)
 		local slideState, cooldown = MovementController.GetSlideStatus()
 		surgeLabel.Text = if slideState == "sliding"
 			then "SLIDING - steer to carve, jump to hop, release to end"
 			elseif slideState == "cooldown" then string.format("slide ready in %.1fs", cooldown)
-			else "SURGE: chain gifts   |   run fast, then hold SHIFT / C / B to SLIDE"
+			else "SURGE: chain gifts   |   hold SHIFT / C / B to SLIDE"
 		surgeLabel.TextColor3 = if slideState == "sliding"
 			then Palette.Amber
 			elseif slideState == "ready" then Palette.Subtext
 			else Palette.Subtext
 	end)
 
-	-- Knocked-out characters fade while they wait; they come back solid.
+	-- While waiting to respawn the character fades; it comes back solid.
 	task.spawn(function()
 		local wasDead = false
 		while true do

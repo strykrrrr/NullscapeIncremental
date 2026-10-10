@@ -3,7 +3,6 @@ local TileGen = require("../shared/TileGen")
 local TileGeometry = require("../shared/TileGeometry")
 local TilePieces = require("../shared/TilePieces")
 local Random = require("./RandomShim")
-local EconomyMath = require("../shared/EconomyMath")
 
 local WIDTHS = { 3, 5, 9, 12 }
 local DEPTHS = { 1, 2, 3, 5, 12, 15, 20, 45, 60 }
@@ -488,9 +487,7 @@ return function(test, expect)
 				if depth < Config.TileGen.Unlocks.Rails then
 					expect(p.Style ~= "Rail", "rail before the unlock")
 				end
-				if depth < Config.TileGen.Unlocks.Ice then
-					expect(p.Type ~= "Ice", "ice before the unlock")
-				end
+				expect(p.Type == "Plain" or p.Type == "Bounce" or p.Type == "Lift", "rolled a parked tile type: " .. tostring(p.Type))
 				if depth < Config.TileGen.Unlocks.Spires and tiers == 1 then
 					expect(p.Type ~= "Lift", "lift pad outside spires and tiers")
 				end
@@ -608,31 +605,11 @@ return function(test, expect)
 		expect(not ok and table.find(bad, "stray") ~= nil)
 	end)
 
-	test("tile types: bounce is placed on purpose, never rolled", function()
-		for _, depth in { 1, 5, 20 } do
-			expect(TileGen.TypeWeights(depth).Bounce == nil)
+	test("tile types: only plain tiles are rolled in the rework; bounce pads are placed on purpose", function()
+		for _, depth in { 1, 5, 20, 60 } do
+			local weights = TileGen.TypeWeights(depth)
+			expect(weights.Plain == 1 and weights.Bounce == nil, "depth " .. depth)
 		end
-		expect(TileGen.TypeWeights(1).Plain == 1)
-		expect(TileGen.TypeWeights(5).Rich and not TileGen.TypeWeights(5).Brittle and not TileGen.TypeWeights(5).Ice)
-		expect(TileGen.TypeWeights(15).Gilded ~= nil)
-	end)
-
-	test("plain share falls to the floor and weights sum to 1", function()
-		for _, depth in { 1, 3, 8, 12, 20, 60 } do
-			local sum = 0
-			for _, v in TileGen.TypeWeights(depth) do
-				sum += v
-			end
-			expect(math.abs(sum - 1) < 1e-9, "sum at depth " .. depth)
-		end
-		expect(math.abs(TileGen.TypeWeights(60).Plain - Config.TileGen.PlainShareFloor) < 1e-9)
-		expect(TileGen.TypeWeights(15, 0.1).Plain < TileGen.TypeWeights(15).Plain) -- Better Odds
-	end)
-
-	test("plot tiers from Ruptures", function()
-		expect(EconomyMath.PlotTiers(0, 9) == 1 and EconomyMath.PlotTiers(1, 9) == 2 and EconomyMath.PlotTiers(2, 9) == 3)
-		expect(EconomyMath.PlotTiers(9, 9) == 3, "capped at MaxTiers")
-		expect(EconomyMath.PlotTiers(2, 3) == 1, "narrow plots stay flat")
 	end)
 
 	test("unlock list follows the depth", function()

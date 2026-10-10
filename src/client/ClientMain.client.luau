@@ -1,25 +1,17 @@
--- Client entry point: starts client controllers. Each one is started in isolation so a bug in one
--- (an error here used to stop every controller after it) never takes the rest of the game down.
+-- Client entry point: starts client controllers. Each one is started in isolation so a bug in one never takes the rest of
+-- the game down.
 local Controllers = script.Parent
 
 local ORDER = {
 	"ClientState",
 	"CollectController",
-	"EnemyContactController",
-	"UIController",
 	"MovementController",
 	"PoseController",
-	"AbilityController",
-	"MenuController",
-	"OfferController",
-	"OfflineController",
-	"EventController",
 	"VFXController",
 	"FeedbackController",
-	"EnemySprites",
+	"HUDController",
+	"ShopController",
 	"EnvironmentController",
-	"RoundController",
-	"TutorialController",
 	"DebugPanel",
 }
 

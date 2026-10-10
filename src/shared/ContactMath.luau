@@ -1,8 +1,7 @@
--- ContactMath: what counts as touching a gift, a pad or an enemy, as pure rules shared by the client (which sees the touch
--- first and acts on that frame) and the server (which checks the request against the recent path it saw the player take,
--- so lag never turns a real touch into a miss). No instances: positions are plain numbers.
--- Called by CollectController, MovementController, EnemyContactController (client) and GiftService, EnemyService,
--- PlayerHazardService (server).
+-- ContactMath: what counts as touching a gift or a pad, as pure rules shared by the client (which sees the touch first and
+-- acts on that frame) and the server (which checks the request against the recent path it saw the player take, so lag never
+-- turns a real touch into a miss). No instances: positions are plain numbers.
+-- Called by CollectController, MovementController (client) and GiftService, HazardService (server).
 
 local Config = require(script.Parent.Config)
 
@@ -54,10 +53,17 @@ function ContactMath.PathDistance(trail: Trail, now: { number }, px: number, py:
 	return best
 end
 
--- Whether a gift can be taken now. Golden gifts held at risk only count during the collapse; golden gifts that pay at once
--- (rare spawns, Golden Rush) count any time.
-function ContactMath.GiftCollectable(golden: boolean, instant: boolean, phase: string?): boolean
-	return not golden or instant or phase == "Collapsing"
+-- Whether a gift can be taken now: golden gifts only appear at the collapse and only count while it lasts.
+function ContactMath.GiftCollectable(golden: boolean, phase: string?): boolean
+	if golden then
+		return phase == "Collapsing"
+	end
+	return phase == "Gathering" or phase == "Collapsing"
+end
+
+-- Whether a touch `distance` studs from the gift (along the server's path) is close enough for a pickup reach `radius`.
+function ContactMath.WithinReach(distance: number, radius: number): boolean
+	return distance <= radius + Config.Collect.Slack
 end
 
 -- Upward speed a pad launches you with, or nil when the tile is not a pad.
@@ -68,30 +74,6 @@ function ContactMath.PadLaunch(tileType: string?): number?
 		return Config.Vertical.PadVelocity
 	end
 	return nil
-end
-
--- An enemy's hit radius: a little smaller than its art (Config.Contact.EnemyHitboxScale).
-function ContactMath.HitRadius(enemyId: string): number
-	return Config.Enemies[enemyId].Radius * Config.Contact.EnemyHitboxScale
-end
-
--- Whether touching an enemy in this `State` attribute hurts. Wisps and Echoes always do, a Mine once armed, a Hopper or
--- Blinker only as it acts (the landing or arrival). Sentries hurt by their bolts and Hollows rot tiles: never on touch.
-function ContactMath.TouchHurts(enemyId: string, state: string?): boolean
-	if enemyId == "Wisp" or enemyId == "Echo" then
-		return true
-	elseif enemyId == "Mine" then
-		return state == "Armed"
-	elseif enemyId == "Hopper" or enemyId == "Blinker" then
-		return state == "Act"
-	end
-	return false
-end
-
--- Whether a player at offset (dx, dy, dz) from an enemy is touching it, with `slack` extra studs of reach.
-function ContactMath.Touching(enemyId: string, dx: number, dy: number, dz: number, slack: number): boolean
-	local radius = ContactMath.HitRadius(enemyId) + slack
-	return dx * dx + dz * dz <= radius * radius and math.abs(dy) < Config.Contact.EnemyHeight + slack
 end
 
 return ContactMath

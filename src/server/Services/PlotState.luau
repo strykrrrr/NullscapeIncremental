@@ -1,15 +1,15 @@
--- PlotState: the shared runtime data behind every plot: the plot and per-player runtime types, the registries of
--- who plays on which plot, and small helpers every plot service needs (round sync, member count, teleport to the hub,
--- the tile under a position). It owns no game rules and starts nothing; it never requires another plot service.
--- Called by PlotService and the services split out of it.
+-- PlotState: the shared runtime data behind every plot: the plot and per-player runtime types, the registry of who plays
+-- on which plot, and small helpers every plot service needs (round sync, teleport to the hub, the tile under a position).
+-- It owns no game rules and starts nothing; it never requires another plot service.
+-- Called by PlotService, RoundService, GiftService and HazardService.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BigNum = require(Shared.BigNum)
+local Config = require(Shared.Config)
 local ContactMath = require(Shared.ContactMath)
-local Momentum = require(Shared.Momentum)
 local RoundLogic = require(Shared.RoundLogic)
 local SurgeMath = require(Shared.SurgeMath)
 local TileGeometry = require(Shared.TileGeometry)
@@ -19,58 +19,37 @@ local StateSync = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("StateS
 local STAND_HEIGHT = 3 -- root height above the feet (CharacterController Stand)
 local STEP_UP_REACH = 1.5 -- a surface this far above your feet still counts as underfoot (slopes, steps)
 
-export type Gift = { Part: Part, Golden: boolean, Mult: number, Instant: boolean?, Variant: string? } -- Instant: rare/rush gold paid on pickup
+export type Gift = { Part: Part, Golden: boolean }
 export type State = {
 	Player: Player,
 	Slot: number,
 	Origin: CFrame,
-	Model: Model,
-	Plot: any,
+	Model: Model?,
+	Plot: any, -- TileGen.Plot
 	TileParts: { [string]: Part },
 	Gifts: { [number]: Gift },
-	Round: RoundLogic.Round,
-	Members: { [Player]: boolean }, -- the host plus any party guests playing on this plot
-	Markers: { { Part: Part, Owner: Player, Gold: any, At: number } }, -- revive markers
-	Decoys: { Part }, -- False Beacons curse decoys
-	Mods: { GoldMult: number, EnemySpeed: number, Passage: boolean }, -- round modifiers from altars (Passage: golden gifts may appear while gathering)
-	RoundStart: number, -- os.clock() when this round began
-	WardenLeft: number, -- seconds left to survive in a Warden round
-	WardenFailed: boolean,
-	AltarUsed: boolean,
-	GenerationId: number, -- bumps on regenerate so stale collapse threads stop
 	NextGiftId: number,
-	GoldenCollected: number,
-	Beacon: Part?, -- the pillar at the spawn hub; hidden until it rises (collapse start / Warden win)
-	BeaconColumn: Part?, -- the beacon's light beam holder (PropBuilder.BeaconBeam): visible from anywhere on the plot
-	BeaconArmedAt: number, -- os.clock() from which touching the beacon banks (math.huge while it is still hidden)
+	Round: RoundLogic.Round,
+	GenerationId: number, -- bumps on every new round so stale delayed work stops
+	RoundStart: number,
+	Beacon: Part?,
+	BeaconColumn: Part?,
+	BeaconArmedAt: number, -- os.clock() from which touching the beacon banks (math.huge while it is hidden)
+	RoundGifts: any, -- BigNum earned this round (summary)
+	PendingGold: any, -- BigNum of Gold at risk this collapse
 }
 
--- Per-player combat/skill state. Kept apart from the plot so party guests have their own meters,
--- shields and Gold at risk while sharing the host's plot.
+-- Per-player runtime that is not saved.
 export type Runtime = {
-	Meters: Momentum.State,
-	LastPos: Vector3?,
-	MetersSentAt: number,
-	Falling: boolean,
-	InvulnUntil: number,
-	Shields: number,
-	AnchorUsed: boolean,
-	PendingGold: any, -- BigNum at risk during a collapse
-	SpeedAllowance: number?, -- raised briefly by movement abilities (dash, sprint)
-	RadiusBonus: number, -- extra collect radius (Hookshot after a grapple)
-	RadiusUntil: number,
-	GhostUntil: number, -- Phantom ghost form: collect radius widens to the tether
-	Surge: SurgeMath.State, -- gift pickups kick your top speed up (see SurgeMath)
-	SlideGraceUntil: number, -- speed above top speed is still legitimate for a couple of seconds after a slide
-	Sliding: boolean, -- client-reported; only grants Momentum gain and collect reach, both bounded
-	DeathStreak: number, -- deaths in a row; lengthens the respawn lockout
-	LastDeathAt: number,
-	DeadUntil: number,
 	Trail: ContactMath.Trail, -- server-side positions over the last Config.Contact.LagWindow (touch checks)
-	Deaths: number, -- deaths this round (shown in the summary)
-	RoundGifts: any, -- BigNum of Gifts earned this round (shown in the summary)
+	LastPos: Vector3?,
+	Surge: SurgeMath.State, -- gift pickups kick top speed up; the speed sanity check allows for it
+	Sliding: boolean, -- client-reported, only widens pickup reach (bounded)
+	SlideGraceUntil: number,
+	NoCollectUntil: number, -- after an unexplained jump in position
+	ExpectJumpUntil: number, -- the server itself moved the player (respawn): the jump is fine
+	Respawning: boolean,
 }
-type PlotState = State
 
 local PlotState = {}
 
@@ -80,125 +59,83 @@ local function rt(player: Player): Runtime
 	local r = runtimes[player]
 	if not r then
 		r = {
-			Meters = Momentum.new(),
+			Trail = {},
 			LastPos = nil,
-			MetersSentAt = 0,
-			Falling = false,
-			InvulnUntil = 0,
-			Shields = 0,
-			AnchorUsed = false,
-			PendingGold = BigNum.Zero,
-			SpeedAllowance = nil,
-			RadiusBonus = 0,
-			RadiusUntil = 0,
-			GhostUntil = 0,
 			Surge = SurgeMath.new(),
 			Sliding = false,
 			SlideGraceUntil = 0,
-			DeathStreak = 0,
-			LastDeathAt = -math.huge,
-			DeadUntil = 0,
-			Deaths = 0,
-			Trail = {},
-			RoundGifts = BigNum.Zero,
+			NoCollectUntil = 0,
+			ExpectJumpUntil = 0,
+			Respawning = false,
 		}
 		runtimes[player] = r
 	end
 	return r
 end
 
--- plots[player] is the state the player is currently playing on: their own plot, or the host's while in a party.
-local plots: { [Player]: PlotState } = {}
-local ownPlots: { [Player]: PlotState } = {} -- every player's own plot, kept while they guest elsewhere
+local plots: { [Player]: State } = {}
 local plotsFolder = Instance.new("Folder")
 plotsFolder.Name = "Plots"
 plotsFolder.Parent = Workspace
 
--- Plots that are actually being played: a guest's own plot pauses (no enemies, rush gifts or sprites)
--- while they are on someone else's.
-local function runningStates(): { [Player]: PlotState }
-	local out = {}
-	for player, state in ownPlots do
-		if plots[player] == state then
-			out[player] = state
-		end
-	end
-	return out
-end
-
-local function syncRound(state: PlotState)
+-- Sends the round's public state to its player.
+local function syncRound(state: State)
 	local round = state.Round
-	for member in state.Members do
-		StateSync:FireClient(member, "Round", {
-			Phase = round.Phase,
-			Depth = round.Depth,
-			Quota = round.Quota,
-			Collected = round.Collected,
-			PendingGold = BigNum.toString(rt(member).PendingGold),
-			Timer = math.ceil(state.WardenLeft),
-		})
-	end
+	StateSync:FireClient(state.Player, "Round", {
+		Phase = round.Phase,
+		Depth = round.Depth,
+		Total = round.Total,
+		Quota = round.Quota,
+		Collected = round.Collected,
+		GoldenTotal = round.GoldenTotal,
+		GoldenCollected = round.GoldenCollected,
+		PendingGold = BigNum.toString(state.PendingGold),
+	})
 end
 
-local function memberCount(state: PlotState): number
-	local n = 0
-	for _ in state.Members do
-		n += 1
-	end
-	return n
+-- Where a player (re)appears on the hub: off to one side of the beacon, never inside its touch radius, so a respawn can
+-- never bank (play-test 2026-10-09: dying during the collapse banked for free).
+local function spawnCFrame(state: State): CFrame
+	local hub = state.Plot.Hub
+	local offset = Config.Round.SpawnClearance
+	return state.Origin * CFrame.new(hub.X + offset, hub.TopA + 4, hub.Z + offset) * CFrame.Angles(0, math.rad(45), 0)
 end
 
--- Puts one player (default: the host) on the spawn hub.
-local function teleportToSpawn(state: PlotState, player: Player?)
-	local who = player or state.Player
-	local character = who.Character
+local function teleportToSpawn(state: State)
+	local character = state.Player.Character
 	if not character then
 		return
 	end
-	character:PivotTo(state.Origin * CFrame.new(state.Plot.Hub.X, state.Plot.Hub.TopA + 4, state.Plot.Hub.Z))
+	rt(state.Player).ExpectJumpUntil = os.clock() + 1
+	table.clear(rt(state.Player).Trail)
+	character:PivotTo(spawnCFrame(state))
 end
 
-local function teleportAll(state: PlotState)
-	for member in state.Members do
-		teleportToSpawn(state, member)
-	end
-end
-
--- Returns the tile Part under a position, its type, and the world height of its surface there (or nil if nothing is
--- under you). Tiles are rectangles with a surface height, so this is a lookup in the layout, not a physics query.
-local function tileUnder(state: PlotState, position: Vector3): (Part?, string?, number?)
+-- The tile Part under a position, its type, and the world height of its surface there (nil if nothing is under you).
+-- Tiles are rectangles with a surface height, so this is a lookup in the layout, not a physics query.
+local function tileUnder(state: State, position: Vector3): (Part?, string?, number?)
 	local origin = state.Origin.Position
 	local feet = position.Y - origin.Y - STAND_HEIGHT
-	local piece, surface = TileGeometry.PieceAt(
-		state.Plot,
-		position.X - origin.X,
-		position.Z - origin.Z,
-		feet + STEP_UP_REACH,
-		function(candidate)
-			local part = state.TileParts[candidate.Key]
-			return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
-		end
-	)
+	local piece, surface = TileGeometry.PieceAt(state.Plot, position.X - origin.X, position.Z - origin.Z, feet + STEP_UP_REACH, function(candidate)
+		local part = state.TileParts[candidate.Key]
+		return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
+	end)
 	if not piece then
 		return nil, nil, nil
 	end
 	return state.TileParts[piece.Key], piece.Type, origin.Y + (surface :: number)
 end
 
--- Drops a player's runtime when they leave.
 function PlotState.Forget(player: Player)
 	runtimes[player] = nil
 end
 
 PlotState.Runtime = rt
 PlotState.Plots = plots
-PlotState.OwnPlots = ownPlots
 PlotState.Folder = plotsFolder
-PlotState.RunningStates = runningStates
 PlotState.SyncRound = syncRound
-PlotState.MemberCount = memberCount
+PlotState.SpawnCFrame = spawnCFrame
 PlotState.TeleportToSpawn = teleportToSpawn
-PlotState.TeleportAll = teleportAll
 PlotState.TileUnder = tileUnder
 
 return PlotState

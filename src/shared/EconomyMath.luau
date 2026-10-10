@@ -1,82 +1,61 @@
--- EconomyMath: pure gift-economy formulas shared by the server, the client UI and the simulator.
--- Never reads player state itself; callers pass in upgrade levels and Depth.
+-- EconomyMath: what a gift is worth and what upgrades do. Pure, unit-tested.
+--   gift value  = round(GiftValuePerDepth^Depth x GiftValueMult^level x (1 + Gold x GoldBonusPerGold)
+--                       x (1 + Embers x EmberBonus)), never below 1 - whole numbers only, never "1.08 gifts"
+--   golden gift = GoldPerGolden + floor(Depth / GoldDepthStep) Gold
+-- Called by EconomyService (server) and the shop and HUD (client, display only).
 
 local BigNum = require(script.Parent.BigNum)
 local Config = require(script.Parent.Config)
-local Multipliers = require(script.Parent.Multipliers)
-
-local Balance = Config.Balance
 
 local EconomyMath = {}
 
-local function level(levels: { [string]: number }, id: string): number
-	return levels[id] or 0
+local econ = Config.Economy
+local effects = Config.UpgradeEffects
+
+export type Levels = { [string]: number }
+
+local function level(levels: Levels?, id: string): number
+	return if levels then levels[id] or 0 else 0
 end
 
--- Registers every upgrade and Depth source on a fresh pipeline. Later systems (tiles, classes,
--- curses, prestige) call SetMult/SetPow on the same pipeline instead of touching this file.
--- extras: optional { Mults = { [source] = number | BigNum }, Pows = { [source] = number } } for systems
--- that feed the pipeline from saved data (class, mastery, curses, prestige, passes).
-function EconomyMath.BuildGiftPipeline(levels: { [string]: number }, depth: number, extras: { Mults: any?, Pows: any? }?)
-	local pipeline = Multipliers.new()
-	if extras then
-		for source, value in extras.Mults or {} do
-			pipeline:SetMult(source, value)
-		end
-		for source, value in extras.Pows or {} do
-			pipeline:SetPow(source, value)
-		end
+-- `gold` and `embers` are BigNums (or numbers).
+function EconomyMath.GiftValue(depth: number, levels: Levels?, gold, embers)
+	local goldBonus = BigNum.add(1, BigNum.mul(gold or 0, econ.GoldBonusPerGold))
+	local emberBonus = BigNum.add(1, BigNum.mul(embers or 0, Config.Ignite.EmberBonus))
+	local lg = depth * math.log10(econ.GiftValuePerDepth)
+		+ level(levels, "GiftValue") * math.log10(effects.GiftValueMult)
+		+ BigNum.log10(goldBonus)
+		+ BigNum.log10(emberBonus)
+	if lg < 15 then
+		return BigNum.new(math.max(1, math.floor(10 ^ lg + 0.5)))
 	end
-	pipeline:SetMult("Depth", BigNum.fromLog10(math.max(0, depth) * math.log10(Balance.GiftValuePerDepth)))
-	pipeline:SetMult("RibbonPress", BigNum.fromLog10(level(levels, "RibbonPress") * math.log10(1.5)))
-	return pipeline
+	return BigNum.round(BigNum.fromLog10(lg))
 end
 
--- Wrapping Paper: +1 base gift value per level.
-function EconomyMath.BaseGiftValue(levels: { [string]: number })
-	return BigNum.new(Balance.GiftValueBase + level(levels, "WrappingPaper"))
+function EconomyMath.GoldPerGolden(depth: number): number
+	return econ.GoldPerGolden + depth // econ.GoldDepthStep
 end
 
-function EconomyMath.GiftValue(levels: { [string]: number }, pipeline)
-	return BigNum.round(pipeline:Apply(EconomyMath.BaseGiftValue(levels)))
+-- Top speed multiplier from Stride.
+function EconomyMath.SpeedMult(levels: Levels?): number
+	return 1 + level(levels, "Stride") * effects.StridePerLevel
 end
 
--- Quick Spawn: -5% spawn interval per level, floored at SpawnIntervalMin.
-function EconomyMath.SpawnInterval(levels: { [string]: number }): number
-	return math.max(Balance.SpawnIntervalMin, Balance.SpawnIntervalStart * 0.95 ^ level(levels, "QuickSpawn"))
+-- Pickup reach in studs, Magnet included.
+function EconomyMath.CollectRadius(levels: Levels?): number
+	return Config.Collect.Radius + level(levels, "Magnet") * effects.MagnetPerLevel
 end
 
--- Bigger Piles: more gifts already waiting when a round starts (the plot never holds more than the round still needs).
-function EconomyMath.StartingGifts(levels: { [string]: number }): number
-	return Balance.StartGifts + Balance.BiggerPilesGifts * level(levels, "BiggerPiles")
-end
-
--- Better Odds: +2% rare tile chance per level.
-function EconomyMath.RareTileBonus(levels: { [string]: number }): number
-	return 0.02 * level(levels, "BetterOdds")
-end
-
--- Plot Size: +1 grid width per level, capped at MaxPlotWidth.
-function EconomyMath.PlotWidth(levels: { [string]: number }): number
-	return math.min(Balance.MaxPlotWidth, Balance.StartPlotWidth + level(levels, "PlotSize"))
-end
-
--- Vertical tiers: one extra tier per Rupture (max Config.Vertical.MaxTiers), only on plots wide enough to hold them.
-function EconomyMath.PlotTiers(ruptures: number, width: number): number
-	if width < Config.Vertical.MinWidth then
-		return 1
+-- Embers an Ignite would pay for `runGifts` (BigNum) Gifts earned since the last one.
+function EconomyMath.EmbersFor(runGifts): number
+	if BigNum.sign(runGifts) <= 0 then
+		return 0
 	end
-	return 1 + math.min(Config.Vertical.MaxTiers - 1, math.max(0, ruptures))
-end
-
--- Gifts needed to finish a round (a count, not a value).
-function EconomyMath.RoundQuota(depth: number): number
-	return math.min(Balance.QuotaCap, math.ceil(Balance.QuotaBase * Balance.QuotaPerDepth ^ depth))
-end
-
--- Expected gifts per second from spawning alone (single spawner, no collecting delay).
-function EconomyMath.GiftsPerSecond(levels: { [string]: number }): number
-	return 1 / EconomyMath.SpawnInterval(levels)
+	local lg = (BigNum.log10(runGifts) - math.log10(Config.Ignite.EmberDivisor)) * Config.Ignite.EmberExponent
+	if lg < 0 then
+		return 0
+	end
+	return math.floor(10 ^ math.min(lg, 300))
 end
 
 return EconomyMath

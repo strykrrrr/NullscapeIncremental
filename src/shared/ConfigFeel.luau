@@ -1,5 +1,5 @@
 -- ConfigFeel: tuning data for how the character feels, split out of Config so each file stays small: movement, Surge,
--- Slide, procedural poses, death and stances. Config merges every key of this table into itself, so call sites keep writing
+-- Slide, procedural poses, the stance MovementMath reads and pad contact. Config merges every key of this table into itself, so call sites keep writing
 -- `Config.Movement`, `Config.Slide` and so on. Pure data: it requires nothing.
 
 local Feel = {}
@@ -17,14 +17,7 @@ Feel.Movement = {
 	IceFriction = 0.5, -- ice is a modest glide lane now, not the default feel
 	IceSpeed = 1.15,
 	IceMomentum = 2,
-	MomentumThreshold = 0.7, -- fraction of max speed needed to fill
-	MomentumFill = 25, -- per second
-	MomentumDrain = 60, -- per second
-	MomentumMax = 2, -- gift value multiplier at 100 Momentum (Ember/Shard nodes raise it)
-	SpeedCheat = 1.5, -- server flags speeds above this x the possible max
-	ComboWindow = 2, -- seconds between pickups
-	ComboStep = 0.02,
-	ComboCap = 3, -- value multiplier cap (combo 100)
+	SpeedCheat = 1.5, -- the server treats speeds above this x the possible max as a teleport (no collecting for a moment)
 }
 
 -- Surge: every gift you collect kicks your top speed up, and a chain of pickups stacks it. It fades in ~1.6 s, so
@@ -37,7 +30,7 @@ Feel.Surge = {
 
 -- Slide (hold Shift / C / B): the speed tool. Hit it while running near full speed and you burst to 1.3x top speed, then
 -- carve (steer by turning your heading, not by braking) while the speed bleeds off slowly. Gifts grabbed mid-slide add
--- speed back, jumping out of a slide launches you higher and keeps the speed, and it fills Momentum 2.5x faster. The
+-- speed back, jumping out of a slide launches you higher and keeps the speed. The
 -- price: you cannot stop or turn sharply, the speed fades, and there is a short cooldown before the next one.
 Feel.Slide = {
 	StartFraction = 0.7, -- you must already be moving at this share of top speed to start
@@ -51,7 +44,6 @@ Feel.Slide = {
 	CapMult = 1.6, -- slide speed never exceeds this x top speed
 	Cooldown = 1.0, -- seconds before you can slide again
 	JumpBoost = 1.2, -- jumping out of a slide is this much higher
-	MomentumMult = 2.5, -- Momentum fill while sliding
 	CollectBonus = 4, -- studs of extra collect reach while sliding
 	StandHeight = 2.2, -- crouched root height (normal is 3)
 }
@@ -86,42 +78,18 @@ Feel.Pose = {
 	SlideExitExtraLeanDeg = 10,
 }
 
--- Death: enemy KOs and falls cost TIME. You are out for a lockout that grows with deaths in a row, lose a slice of the
--- round's progress while gathering, and come back dazed. Saved progress is never touched.
-Feel.Death = {
-	BaseSeconds = 3,
-	PerStreak = 1, -- extra seconds for each death in a row
-	MaxSeconds = 8,
-	StreakResetSeconds = 30, -- a quiet half-minute clears the streak
-	QuotaLoss = 0.15, -- share of this round's collected gifts you drop (gathering only)
-	DazeSeconds = 4,
-	DazeSpeed = 0.6, -- speed multiplier while dazed
-	RespawnInvuln = 1.5,
-	StaggerSeconds = 0.6, -- light hits (Wisp, Sentry) stagger you briefly
-	MomentumKeptOnHit = 0.5,
-}
-
--- Stances unlock at Depth 8: friction / turn penalty / Momentum gain multipliers.
+-- MovementMath reads friction / turn / Momentum multipliers from a stance; the rework has only the balanced one.
 Feel.Stances = {
-	Grip = { Friction = 2, Turn = 0.1 / 0.3, Momentum = 0.5 },
 	Balanced = { Friction = 1, Turn = 1, Momentum = 1 },
-	Slide = { Friction = 0.5, Turn = 0.45 / 0.3, Momentum = 1.5 },
 }
 
--- Contact: touching a gift, a pad or an enemy acts on the frame you touch it. The client sees the touch first (its own
--- position is current) and acts or asks at once; the server checks the request against the path it saw you take over the
--- last LagWindow seconds, so lag never turns a real touch into a miss. See ContactMath.
+-- Contact: positions the server keeps for touch checks (ContactMath), and launcher pads, which fire on the client the
+-- frame any part of your footprint is on one (MovementController).
 Feel.Contact = {
 	LagWindow = 0.4, -- seconds of server-side positions a touch is checked against
 	TeleportGap = 25, -- studs between two samples (0.1 s apart) that can only be a teleport: the trail starts over
-	PredictTimeout = 0.75, -- a gift hidden on touch comes back if the server has not taken it by then
-	EnemyCooldown = 1.5, -- seconds before the same enemy can hit you again
-	ShieldGrace = 1, -- seconds you cannot be hit after a shield absorbs a hit
-	EnemyHitboxScale = 0.85, -- enemy hitboxes are a little smaller than their art, so near misses stay misses
-	EnemyHeight = 6, -- an enemy only hits you this close in height
-	EnemyLagSlack = 3, -- extra studs the server allows on a reported enemy touch (the enemy moved since you saw it)
 	PadCooldown = 0.3, -- seconds before a pad can launch you again
-	PadFootprint = 2, -- studs: a pad fires as soon as any of this square under you is on it (the body's width), not just its centre
+	PadFootprint = 2, -- studs: a pad fires as soon as any of this square under you is on it, not just its centre
 }
 
 return Feel

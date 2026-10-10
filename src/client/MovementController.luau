@@ -4,8 +4,8 @@
 -- Surge from gifts, Slide, daze, stun), (3) let CharacterController do gravity, jumps and ground contact against real
 -- raycasts, and (4) write the result straight onto the character's root part. The Humanoid is only kept for health and
 -- for reading the thumbstick / keys (PlatformStand stops it from balancing, walking or fighting us).
--- The server never trusts this: it samples positions to compute Momentum and checks speed against what the player
--- could legitimately reach (see PlayerHazardService.SampleMeters).
+-- The server never trusts this: it samples positions and checks speed against what the player could legitimately reach
+-- (see HazardService).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CharacterController = require(Shared.CharacterController)
 local Config = require(Shared.Config)
 local ContactMath = require(Shared.ContactMath)
-local ItemMath = require(Shared.ItemMath)
+local EconomyMath = require(Shared.EconomyMath)
 local MovementMath = require(Shared.MovementMath)
 local SurgeMath = require(Shared.SurgeMath)
 local ClientState = require(script.Parent.ClientState)
@@ -35,18 +35,13 @@ local TELEPORT_DISTANCE = 4 -- if the root is this far from where we put it, the
 local vx, vz = 0, 0 -- horizontal velocity (module level so gift pickups can add slide speed)
 local slideCooldownUntil = 0
 local lastSlideFx = 0
-local stunnedUntil = 0
 local padReadyAt = 0
 local pendingBurst: Vector3? = nil
 local pendingJump = false
 local slideHeld = false
 local sliding = false
 local body: CharacterController.State? = nil
-local glideCap: number? = nil
 local stepConnection: RBXScriptConnection? = nil
-
--- Temporary effects set by AbilityController.
-MovementController.AbilitySpeedMult = 1 -- e.g. Runner sprint x2
 
 -- What the pose and effects controllers read each frame.
 MovementController.Snapshot = { Speed = 0, VY = 0, Grounded = true, Sliding = false, Top = Config.Movement.MaxSpeed, Yaw = 0 }
@@ -77,11 +72,6 @@ function MovementController.Launch(upSpeed: number)
 	if body then
 		CharacterController.Launch(body, upSpeed)
 	end
-end
-
--- Kite's glide: while on, falling is capped at `cap` (a negative speed).
-function MovementController.SetGlide(cap: number?)
-	glideCap = cap
 end
 
 function MovementController.IsGrounded(): boolean
@@ -215,11 +205,7 @@ local function bind(character: Model)
 
 		local now = os.clock()
 		local dead = now < ClientState.DeadUntil
-		local class = Config.Classes[ClientState.Classes.Equipped]
-		local speedMult = ItemMath.SpeedMult(ClientState.Items) * (class.Passive.SpeedMult or 1) * MovementController.AbilitySpeedMult
-		if now < ClientState.DazeUntil then
-			speedMult *= Config.Death.DazeSpeed -- dazed after a respawn
-		end
+		local speedMult = EconomyMath.SpeedMult(ClientState.Upgrades) -- Stride
 
 		-- Slide: the speed tool. Hit it while running near full speed for a burst past top speed, then carve; the
 		-- speed bleeds off slowly. A cooldown stops it being chained forever.
@@ -242,11 +228,10 @@ local function bind(character: Model)
 		local tileType = if hit then hit.Instance:GetAttribute("TileType") else nil
 		local surge = SurgeMath.Current(ClientState.Surge, now)
 		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, state.Grounded, speedMult, surge)
-		params.AirControl = ItemMath.AirControl(ClientState.Items)
 
 		local input = readInput(humanoid)
-		if now < stunnedUntil or dead then
-			input = Vector3.zero -- staggered or knocked out: no input
+		if dead then
+			input = Vector3.zero -- waiting to respawn: no input
 		end
 		if pendingBurst then
 			vx, vz = pendingBurst.X, pendingBurst.Z
@@ -262,15 +247,13 @@ local function bind(character: Model)
 		end
 
 		-- Vertical: gravity, jumping and ground contact.
-		local gravity = if table.find(ClientState.Curses.Active, "HeavyAir") then BASE_GRAVITY * 0.6 else BASE_GRAVITY
-		Workspace.Gravity = gravity
-		local p = CharacterController.DefaultParams(gravity)
+		Workspace.Gravity = BASE_GRAVITY
+		local p = CharacterController.DefaultParams(BASE_GRAVITY)
 		p.Stand = if sliding then SLIDE_STAND else STAND
 		if sliding then
 			p.JumpSpeed *= Config.Slide.JumpBoost -- hopping out of a slide launches you higher (and keeps the speed)
 		end
-		p.ExtraJumps = if ItemMath.HasDoubleJump(ClientState.Items) then 1 else 0
-		p.GlideCap = glideCap
+		p.ExtraJumps = 0
 		local jump = pendingJump and not dead
 		pendingJump = false
 		CharacterController.Step(state, vx, vz, dt, p, jump, groundFn)
@@ -340,11 +323,7 @@ function MovementController.Start()
 	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.C, Enum.KeyCode.ButtonB)
 	ContextActionService:SetTitle("Slide", "Slide")
 
-	ClientState.Stunned:Connect(function(seconds)
-		stunnedUntil = os.clock() + seconds
-	end)
-	-- A gift grabbed mid-slide gives some of the speed back: on the frame you touch it, or when a sprite or Chain Idol
-	-- pickup (never touched) is confirmed.
+	-- A gift grabbed mid-slide gives some of the speed back, on the frame you touch it.
 	local function slidePickup(golden: boolean)
 		if sliding and not golden then
 			vx, vz = MovementMath.SlidePickup(vx, vz, MovementController.Snapshot.Top)
@@ -352,14 +331,6 @@ function MovementController.Start()
 	end
 	ClientState.GiftTouched:Connect(function(_id, _position, golden)
 		slidePickup(golden)
-	end)
-	ClientState.Pickup:Connect(function(info)
-		if not info.Predicted then
-			slidePickup(info.Golden == true)
-		end
-	end)
-	ClientState.Knockback:Connect(function(away)
-		MovementController.Burst(away, 35)
 	end)
 
 	player.CharacterAdded:Connect(bind)

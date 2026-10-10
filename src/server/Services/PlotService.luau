@@ -1,49 +1,34 @@
 -- PlotService: the plot lifecycle. Claims a slot on the ring for each player's plot, creates and removes plot state,
--- moves party guests between plots and runs the 0.1 s plot tick (gift spawning, sprites, revive markers, meters,
--- triggers, falls). Rounds, gifts, player hazards, altars and the Warden live in their own services.
--- Called by Main (Start, and the Restart / MemberCount / AddGuest / RemoveGuest / DebugMod handlers).
+-- runs the 0.1 s plot tick (HazardService, then the gift confirm retry) and wires the gameplay remotes.
+-- Rounds live in RoundService, gifts in GiftService, falls and the beacon in HazardService.
+-- Called by Main (Start) and DebugService (Restart).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BigNum = require(Shared.BigNum)
 local Config = require(Shared.Config)
-local CurseMath = require(Shared.CurseMath)
-local EconomyMath = require(Shared.EconomyMath)
-local PartyMath = require(Shared.PartyMath)
 local RoundLogic = require(Shared.RoundLogic)
 local PlotState = require(script.Parent.PlotState)
 local RoundService = require(script.Parent.RoundService)
 local GiftService = require(script.Parent.GiftService)
-local PlayerHazardService = require(script.Parent.PlayerHazardService)
+local HazardService = require(script.Parent.HazardService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
-local EnemyService = require(script.Parent.EnemyService)
-local PrestigeService = require(script.Parent.PrestigeService)
-local EventService = require(script.Parent.EventService)
-local SpriteService = require(script.Parent.SpriteService)
-local UnlockAnnouncer = require(script.Parent.UnlockAnnouncer)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CollectGift = Remotes:WaitForChild("CollectGift") :: RemoteEvent
 local SlideState = Remotes:WaitForChild("SlideState") :: RemoteEvent
-local EnemyContact = Remotes:WaitForChild("EnemyContact") :: RemoteEvent
 
 local SLOTS = 8
-local RING_RADIUS = Config.TileGen.PlotRingRadius
-local VOID_Y = -60 -- relative to the plot; below this a player has fallen
+local TICK = 0.1
 
-type PlotState = PlotState.State
+type State = PlotState.State
 
 local PlotService = {}
 
-local beginRound = RoundService.BeginRound
-local spawnNormal = GiftService.SpawnNormal
-local rt = PlotState.Runtime
-local plots, ownPlots = PlotState.Plots, PlotState.OwnPlots
-local runningStates, syncRound, memberCount = PlotState.RunningStates, PlotState.SyncRound, PlotState.MemberCount
-local teleportToSpawn = PlotState.TeleportToSpawn
-
+local plots = PlotState.Plots
 local usedSlots: { [number]: boolean } = {}
 
 local function claimSlot(): number?
@@ -58,8 +43,8 @@ end
 
 local function slotOrigin(slot: number): CFrame
 	local angle = (slot - 1) / SLOTS * math.pi * 2
-	local position = Vector3.new(math.cos(angle) * RING_RADIUS, 50, math.sin(angle) * RING_RADIUS)
-	return CFrame.new(position)
+	local radius = Config.TileGen.PlotRingRadius
+	return CFrame.new(math.cos(angle) * radius, 50, math.sin(angle) * radius)
 end
 
 local function onProfileLoaded(player: Player)
@@ -68,116 +53,56 @@ local function onProfileLoaded(player: Player)
 		warn("[PlotService] No free plot for", player.Name)
 		return
 	end
-	local profile = DataService.GetProfile(player)
-	local state: PlotState = {
+	local state: State = {
 		Player = player,
 		Slot = slot,
 		Origin = slotOrigin(slot),
-		Model = nil :: any,
+		Model = nil,
 		Plot = nil,
 		TileParts = {},
 		Gifts = {},
-		Round = RoundLogic.NewRound(profile.Data.Stats.Depth),
-		Members = { [player] = true },
-		Markers = {},
-		Decoys = {},
-		Mods = { GoldMult = 1, EnemySpeed = 1, Passage = false },
-		AltarUsed = false,
-		WardenLeft = 0,
-		WardenFailed = false,
-		RoundStart = os.clock(),
-		GenerationId = 0,
 		NextGiftId = 1,
-		GoldenCollected = 0,
+		Round = RoundLogic.NewRound(1, 0),
+		GenerationId = 0,
+		RoundStart = os.clock(),
+		Beacon = nil,
+		BeaconColumn = nil,
 		BeaconArmedAt = math.huge,
+		RoundGifts = BigNum.Zero,
+		PendingGold = BigNum.Zero,
 	}
 	plots[player] = state
-	ownPlots[player] = state
-	beginRound(state)
+	RoundService.Begin(state)
 	player.CharacterAdded:Connect(function()
 		task.wait(0.2)
 		local current = plots[player]
-		if current then
-			teleportToSpawn(current, player)
+		if current and current.Plot then
+			PlotState.TeleportToSpawn(current)
 		end
 	end)
 end
 
 local function onPlayerRemoving(player: Player)
-	local state = ownPlots[player]
+	local state = plots[player]
 	PlotState.Forget(player)
-	UnlockAnnouncer.Forget(player)
+	GiftService.Forget(player)
 	if not state then
 		return
 	end
-	-- Guests of this plot are sent home first (PartyService normally disbands before this runs).
-	for member in state.Members do
-		if member ~= player then
-			PlotService.RemoveGuest(member)
-		end
-	end
 	plots[player] = nil
-	ownPlots[player] = nil
 	usedSlots[state.Slot] = nil
-	state.Model:Destroy()
-end
-
--- Studio debug: flip a round modifier ("Passage" opens golden gifts while gathering).
-function PlotService.DebugMod(player: Player, mod: string)
-	local state = plots[player]
-	if state and mod == "Passage" then
-		state.Mods.Passage = true
+	state.GenerationId += 1
+	if state.Model then
+		state.Model:Destroy()
 	end
 end
 
--- Rebuilds a player's plot from their saved Depth (used after Ignite).
+-- Starts the player's run over from their saved Depth (after an Ignite, or from the debug panel).
 function PlotService.Restart(player: Player)
-	local state = ownPlots[player]
-	if state then
-		beginRound(state)
-	end
-end
-
--- Party: `guest` plays on `host`'s plot (their own plot pauses). The round restarts so the plot,
--- quota and golden count fit the new party size.
-function PlotService.AddGuest(host: Player, guest: Player): boolean
-	local state = ownPlots[host]
-	if not state or host == guest or plots[guest] ~= ownPlots[guest] then
-		return false
-	end
-	if not PartyMath.CanJoin(memberCount(state)) then
-		return false
-	end
-	state.Members[guest] = true
-	plots[guest] = state
-	EconomyService.Refresh(guest)
-	beginRound(state)
-	return true
-end
-
--- Sends a guest back to their own plot (also used when a party is disbanded).
-function PlotService.RemoveGuest(guest: Player)
-	local own = ownPlots[guest]
-	local state = plots[guest]
-	if not own or not state or state == own then
-		return
-	end
-	state.Members[guest] = nil
-	plots[guest] = own
-	EconomyService.Refresh(guest)
-	if own.Plot then
-		teleportToSpawn(own, guest)
-	end
-	beginRound(state) -- the party plot shrinks back
-	local ownProfile = DataService.GetProfile(guest)
-	if ownProfile then
-		syncRound(own)
-	end
-end
-
-function PlotService.MemberCount(player: Player): number
 	local state = plots[player]
-	return if state then memberCount(state) else 1
+	if state then
+		RoundService.Begin(state)
+	end
 end
 
 local started = false
@@ -187,70 +112,31 @@ function PlotService.Start()
 		return
 	end
 	started = true
-	EnemyService.SetHitHandler(PlayerHazardService.ApplyHit)
 	RoundService.Start()
-	SpriteService.SetCollectHandler(GiftService.SpriteCollect)
-	EventService.SetRushHandler(GiftService.SpawnRushGift)
-	EventService.Start(runningStates)
-	PrestigeService.SetRestartHandler(PlotService.Restart)
-	EnemyService.Start(runningStates)
-
+	EconomyService.SetIgniteHandler(PlotService.Restart)
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
+	for _, player in Players:GetPlayers() do
+		if DataService.GetProfile(player) and not plots[player] then
+			task.spawn(onProfileLoaded, player)
+		end
+	end
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	DataService.ClientReady:Connect(function(player)
 		local state = plots[player]
-		if state and state.Round then
-			syncRound(state)
+		if state and state.Plot then
+			PlotState.SyncRound(state)
 		end
 	end)
-	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	CollectGift.OnServerEvent:Connect(GiftService.Collect)
-	EnemyContact.OnServerEvent:Connect(function(player, part)
-		-- The client saw itself touch an enemy: it can only ever hurt the reporter, and EnemyService re-checks the touch.
-		local state = plots[player]
-		if state and typeof(part) == "Instance" then
-			EnemyService.Contact(state, player, part, rt(player).Trail)
-		end
-	end)
-	SlideState.OnServerEvent:Connect(function(player, on)
-		-- Only a flag: it widens collect reach and speeds Momentum, both bounded; speed itself is still sampled.
-		local r = rt(player)
-		local was = r.Sliding
-		r.Sliding = on == true and not r.Falling
-		if was and not r.Sliding then
-			r.SlideGraceUntil = os.clock() + 3 -- carried speed from a slide-hop
-		end
-	end)
-	-- Gift spawning, sprites, triggers and fall detection run on one 0.1 s server tick.
-	local accumulators: { [Player]: number } = {}
+	SlideState.OnServerEvent:Connect(HazardService.SetSliding)
+
 	task.spawn(function()
 		while true do
-			local dt = task.wait(0.1)
+			local dt = task.wait(TICK)
 			for player, state in plots do
-				-- Party guests are aliases of the host's state; only tick each plot once, from its owner.
-				local profile = DataService.GetProfile(player)
-				if state.Player == player and profile and state.Plot then
-					if state.Round.Phase == "Gathering" then
-						accumulators[player] = (accumulators[player] or 0) + dt
-						local interval = EconomyMath.SpawnInterval(profile.Data.GiftUpgrades)
-							* CurseMath.SpawnIntervalMult(profile.Data.Curses.Active)
-						while accumulators[player] >= interval do
-							accumulators[player] -= interval
-							spawnNormal(state)
-						end
-					end
-					SpriteService.Tick(state, dt, PrestigeService.GetShardEffects(player).SafeCollapse)
-					PlayerHazardService.TickMarkers(state)
-					for member in state.Members do
-						PlayerHazardService.SampleMeters(member, dt)
-						local root = member.Character and member.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-						if root then
-							PlayerHazardService.TickTriggers(state, member, root)
-						end
-						if root and root.Position.Y < state.Origin.Position.Y + VOID_Y then
-							root.AssemblyLinearVelocity = Vector3.zero
-							PlayerHazardService.OnFall(state, member)
-						end
-					end
+				if state.Plot then
+					HazardService.Tick(state, dt)
+					GiftService.RetryPending(player)
 				end
 			end
 		end

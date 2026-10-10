@@ -1,6 +1,6 @@
 -- ConfigWorld: tuning data for the world and its art, split out of Config so each file stays small: the tile layout
--- (TileGen, Vertical, unlock messages), the 3D props (Props, Beacon), the void around the plots (Environment), the enemy
--- sprites (EnemyArt, EnemySprites) and the effects (VFX, kept in ConfigVFX). Config merges every key of this table into
+-- (TileGen, Vertical), the 3D props (Props, Beacon), the void around the plots (Environment) and the effects (VFX, kept in
+-- ConfigVFX). Config merges every key of this table into
 -- itself, so call sites keep writing `Config.TileGen`, `Config.VFX` and so on. Pure data: it requires only ConfigVFX.
 
 local World = {}
@@ -10,7 +10,6 @@ World.Props = {
 	Gift = {
 		Size = 2.2, -- normal gift cube
 		GoldenSize = 2.6,
-		PrismSize = 3,
 		BandHeight = 0.5, -- the ribbon girdle (it stands 0.1 proud of the cube on every side)
 		BowLength = 1.8,
 		BowHeight = 0.9,
@@ -18,18 +17,13 @@ World.Props = {
 		KnotSize = 0.5, -- the golden gift's ember core
 		Lift = 1.5, -- a gift hovers this far above the tile surface
 		EdgeMargin = 4, -- gifts keep this far in from a tile edge
-		DetailLimit = 60, -- gifts waiting beyond this many spawn as a plain cube (plot part budget)
+		DetailLimit = 80, -- gifts beyond this many spawn as a plain cube (plot part budget)
 		LightLimit = 12, -- golden gifts with a light, per plot
 		LightRange = 8,
 		BobAmplitude = 0.3, -- client-side hover: slow bob and spin
 		BobSpeed = 2.2,
 		SpinSpeed = 1.1,
-		PrismHueSpeed = 0.25, -- prism gifts cycle through the rainbow
 	},
-	Altar = { Base = 5, BaseHeight = 1, Column = 3, ColumnHeight = 2.5, Cap = 4, CapHeight = 0.8, Gem = 1.6, GemLift = 2.4 },
-	Mine = { Size = 2.5, Height = 0.8, Core = 0.9 },
-	Echo = { Height = 5 }, -- a player-sized, translucent copy of the player's silhouette
-	Warden = { Height = 20 }, -- the only enemy allowed to be big
 }
 
 -- The void around the plots: faint floating debris for depth, and how fast fog follows the Depth band.
@@ -188,39 +182,7 @@ World.TileGen = {
 	Thickness = 3, -- every tile is a 3 stud slab (all server maths uses this)
 	PillarDepth = 240, -- how far the tapered pillar under each pad reaches (well past the fog, so height reads)
 	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
-	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Mines = 5, Ice = 12, Rails = 15, Spires = 20 },
-}
-
--- One line shown the first time a feature can appear on your plot (keyed by the Depth it unlocks at).
-World.UnlockMessages = {
-	{ Depth = 2, Text = "New: beams - narrow walkways across the gaps." },
-	{ Depth = 3, Text = "New: ramps and steps." },
-	{ Depth = 5, Text = "New: mines can now join your plot." },
-	{ Depth = 12, Text = "New: ice lanes - slide fast, turn slow." },
-	{ Depth = 15, Text = "New: rails - fast, narrow bridges." },
-	{ Depth = 20, Text = "New: spires - climb the towers for gifts on top." },
-}
-
--- Enemy sprites (style guide "Sprite enemies"): each sprite enemy is an invisible hitbox with a billboard drawn over it.
--- Width / Height are the billboard in studs, Fps the flipbook rate (8-12), CuePitch tunes the placeholder telegraph sound.
--- `Image` is empty until final sprite sheets exist: then the in-engine placeholder art is skipped and that asset id is used
--- (a grid of Frames cells, Cell pixels each, laid out left to right).
-World.EnemyArt = {
-	Wisp = { Width = 2.5, Height = 2.5, Fps = 9, Image = "" },
-	Hopper = { Width = 3.2, Height = 4, Fps = 8, CuePitch = 0.7, Image = "" },
-	Blinker = { Width = 2.2, Height = 5, Fps = 10, CuePitch = 1.6, Image = "" },
-	Sentry = { Width = 3, Height = 6, Fps = 8, CuePitch = 1, Image = "" },
-	Hollow = { Width = 6, Height = 3.5, Fps = 8, CuePitch = 0.5, Image = "" },
-}
-World.EnemySprites = {
-	Frames = 5, -- 4-6 frames, so they do not read as 2-frame jitter
-	Cell = 64, -- pixels per frame cell in the placeholder sheet (<= 1024 x 1024 overall)
-	GlowSize = 1.5, -- telegraph glow behind the sprite, as a multiple of its size
-	GlowTransparency = 0.45,
-	CueSound = "rbxasset://sounds/electronicpingshort.wav", -- placeholder cue until original audio exists
-	CueVolume = 0.6,
-	CueRange = 90, -- studs within which the cue is heard
-	MaxDistance = 260, -- studs beyond which a sprite is not drawn
+	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Rails = 15, Spires = 20 },
 }
 
 World.VFX = require(script.Parent.ConfigVFX)
