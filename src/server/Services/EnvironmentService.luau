@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
+local MeshKit = require(script.Parent.MeshKit)
 
 local EnvironmentService = {}
 
@@ -75,6 +76,7 @@ function EnvironmentService.ApplyLighting()
 	local correction = ensure("ColorCorrectionEffect", "VoidColor") :: ColorCorrectionEffect
 	correction.Contrast = style.ColorCorrection.Contrast
 	correction.Saturation = style.ColorCorrection.Saturation
+	correction.TintColor = style.ColorCorrection.TintColor or Color3.new(1, 1, 1)
 
 	-- A sky with no textures, stars or sun: the dark gradient comes from the atmosphere's colour and decay.
 	if Lighting:FindFirstChild("VoidSky") then
@@ -87,7 +89,8 @@ function EnvironmentService.ApplyLighting()
 	sky.Parent = Lighting
 end
 
--- Faint, static, non-colliding shapes far from the plots (also used by ScreenshotRig). Fog does the fading; they only give the void a sense of depth.
+-- Faint, static, non-colliding rocks (the art kit's debris) far from the plots. Fog does the fading; they only give the
+-- void a sense of depth.
 function EnvironmentService.ScatterDebris(parent: Instance)
 	local cfg = Config.Environment
 	local rng = Random.new(cfg.DebrisSeed)
@@ -98,14 +101,9 @@ function EnvironmentService.ScatterDebris(parent: Instance)
 		local radius = rng:NextNumber() * cfg.DebrisOuterRadius
 		local topY = if radius < cfg.DebrisSafeRadius then cfg.DebrisBelowY else cfg.DebrisMaxY
 		local size = cfg.DebrisMinSize + rng:NextNumber() * (cfg.DebrisMaxSize - cfg.DebrisMinSize)
-		local part = Instance.new(if i % 4 == 0 then "WedgePart" else "Part")
+		local part = MeshKit.Part("Debris", "Rock" .. (i % 3 + 1), size / 2)
 		part.Name = "Debris"
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
 		part.CastShadow = false
-		part.Size = Vector3.new(size, size * (0.4 + rng:NextNumber() * 0.8), size * (0.6 + rng:NextNumber() * 0.8))
 		part.Color = DEBRIS_COLORS[rng:NextInteger(1, #DEBRIS_COLORS)]
 		part.Material = VisualStyle.Materials.Stone
 		part.CFrame = CFrame.new(
@@ -138,7 +136,10 @@ function EnvironmentService.Start()
 	removeTemplateScenery()
 	EnvironmentService.ApplyLighting()
 	EnvironmentService.BuildVoidFloor(Workspace)
-	EnvironmentService.ScatterDebris(Workspace)
+	task.spawn(function()
+		MeshKit.Preload() -- the kit meshes load once (this yields); rounds then build without stalling
+		EnvironmentService.ScatterDebris(Workspace)
+	end)
 end
 
 return EnvironmentService

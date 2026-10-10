@@ -19,7 +19,7 @@ local StateSync = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("StateS
 local STAND_HEIGHT = 3 -- root height above the feet (CharacterController Stand)
 local STEP_UP_REACH = 1.5 -- a surface this far above your feet still counts as underfoot (slopes, steps)
 
-export type Gift = { Part: Part, Golden: boolean }
+export type Gift = { Part: BasePart, Golden: boolean }
 export type State = {
 	Player: Player,
 	Slot: number,
@@ -32,7 +32,7 @@ export type State = {
 	Round: RoundLogic.Round,
 	GenerationId: number, -- bumps on every new round so stale delayed work stops
 	RoundStart: number,
-	Beacon: Part?,
+	Beacon: BasePart?,
 	BeaconColumn: Part?,
 	BeaconArmedAt: number, -- os.clock() from which touching the beacon banks (math.huge while it is hidden)
 	RoundGifts: any, -- BigNum earned this round (summary)

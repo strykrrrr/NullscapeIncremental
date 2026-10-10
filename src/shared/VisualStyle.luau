@@ -1,25 +1,29 @@
--- VisualStyle: the single source of truth for colours, materials and lighting.
--- See the Visual Style Guide tab in the design doc. Never type colour values anywhere else.
+-- VisualStyle: the single source of truth for colours, materials and lighting ("stylized void", docs/REWORK.md "Art kit").
+-- One violet void, lilac walkway tops on dark ink stone, cyan gifts, gold for anything worth Gold, neon only on the few
+-- things that should glow. Never type colour values anywhere else.
 
 local VisualStyle = {}
 
 VisualStyle.Palette = {
-	VoidDeep = Color3.fromHex("0E1424"),
-	VoidMist = Color3.fromHex("1E2A44"),
-	VoidHaze = Color3.fromHex("3A4A6B"),
-	StoneShadow = Color3.fromHex("2E313A"),
-	StoneBase = Color3.fromHex("4A4E5A"),
-	StoneLight = Color3.fromHex("6B7080"),
+	VoidDeep = Color3.fromHex("0B0E24"),
+	VoidMist = Color3.fromHex("1E1A44"),
+	VoidHaze = Color3.fromHex("3B2F78"),
+	StoneShadow = Color3.fromHex("1A1530"), -- ink: tile bodies and pillars
+	StoneBase = Color3.fromHex("3A2F6B"), -- violet stone
+	StoneLight = Color3.fromHex("8A7AD6"), -- trims
+	Walkway = Color3.fromHex("B9A8F0"), -- lilac walkway tops: the brightest large surface, so the route reads
+	Violet = Color3.fromHex("5B3FD1"),
+	GiftCyan = Color3.fromHex("5FE1FF"),
 	GiftCream = Color3.fromHex("F2E6CF"),
 	Amber = Color3.fromHex("FFB23F"),
-	Gold = Color3.fromHex("FFD166"),
+	Gold = Color3.fromHex("FFC94A"),
 	EmberCore = Color3.fromHex("FF8A1F"),
 	FrostTeal = Color3.fromHex("3FD8C8"),
 	Ice = Color3.fromHex("A8E6F0"),
 	SignalRed = Color3.fromHex("FF4A4A"),
 	EnemyInk = Color3.fromHex("24202B"),
 	HexPlum = Color3.fromHex("7A4A8C"),
-	Panel = Color3.fromHex("151C2E"),
+	Panel = Color3.fromHex("15122E"),
 	Text = Color3.fromHex("F4F1EA"),
 	Subtext = Color3.fromHex("A9B1C6"),
 }
@@ -29,7 +33,7 @@ VisualStyle.Palette = {
 VisualStyle.TileBody = VisualStyle.Palette.StoneShadow
 VisualStyle.TileLook = {
 	Plain = {
-		Inset = VisualStyle.Palette.StoneBase,
+		Inset = VisualStyle.Palette.Walkway,
 		InsetMaterial = "Stone",
 		Trim = VisualStyle.Palette.StoneLight,
 		TrimMaterial = "Stone",
@@ -58,7 +62,6 @@ VisualStyle.TileLook = {
 	Lift = { Inset = VisualStyle.Palette.Ice, InsetMaterial = "Painted", Trim = VisualStyle.Palette.FrostTeal, TrimMaterial = "Painted" },
 }
 
--- Gift variants: the silhouette stays a gift, only colour changes.
 VisualStyle.Materials = {
 	Stone = Enum.Material.Slate, -- swap for the VoidStone MaterialVariant once it exists
 	Painted = Enum.Material.SmoothPlastic,
@@ -70,20 +73,20 @@ VisualStyle.Materials = {
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Ambient = Color3.fromRGB(110, 124, 168), -- raised so the play area and the player read; the void stays dark through the atmosphere
-	OutdoorAmbient = Color3.fromRGB(150, 166, 214),
+	Ambient = Color3.fromRGB(96, 84, 150), -- violet fill so the play area and the player read; the void stays dark
+	OutdoorAmbient = Color3.fromRGB(124, 108, 196),
 	Brightness = 3,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
 	ClockTime = 0,
 	Atmosphere = { Density = 0.38, Offset = 0.2, Haze = 1.8, Glare = 0 },
-	Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.6 },
-	ColorCorrection = { Contrast = 0.08, Saturation = 0.05 },
+	Bloom = { Intensity = 0.9, Size = 28, Threshold = 0.95 }, -- low enough that neon parts glow; matte surfaces never reach it
+	ColorCorrection = { Contrast = 0.12, Saturation = 0.12, TintColor = Color3.fromRGB(236, 228, 255) },
 }
 
 -- Depth bands change only the void and fog colours, never meaning colours.
 VisualStyle.DepthBands = {
-	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("1E2A44"), Void = Color3.fromHex("141B30") },
+	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("2A2160"), Void = Color3.fromHex("0B0E24") },
 	{ MinDepth = 25, Name = "Tide", Fog = Color3.fromHex("1C3B44"), Void = Color3.fromHex("0C1E22") },
 	{ MinDepth = 50, Name = "Dusk", Fog = Color3.fromHex("33294A"), Void = Color3.fromHex("161226") },
 	{ MinDepth = 75, Name = "Ash", Fog = Color3.fromHex("3A3A40"), Void = Color3.fromHex("18181C") },

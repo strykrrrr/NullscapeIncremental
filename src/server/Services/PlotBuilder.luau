@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
+local MeshKit = require(script.Parent.MeshKit)
 local PartUtil = require(script.Parent.PartUtil)
 
 local PlotBuilder = {}
@@ -308,8 +309,7 @@ local function buildPillar(piece, host: Part, origin: CFrame)
 	end
 end
 
--- The hub is larger and raised, with an emblem: a teal inlay ring around a stone diamond with a small ember core, the one warm
--- element (rewards, not the hub, must be the brightest thing on screen).
+-- The hub is larger and raised, with an emblem: a teal inlay square and the kit's violet rune ring where the beacon rises.
 -- Anchored: the hub never falls, so nothing here needs welding.
 local function buildHubEmblem(piece, host: Part, origin: CFrame)
 	local inlay = 0.2
@@ -331,8 +331,13 @@ local function buildHubEmblem(piece, host: Part, origin: CFrame)
 	mark("EmblemSouth", Vector3.new(edge * 2, inlay, EMBLEM_RING_WIDTH), 0, edge, teal, paint)
 	mark("EmblemEast", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), edge, 0, teal, paint)
 	mark("EmblemWest", Vector3.new(EMBLEM_RING_WIDTH, inlay, edge * 2), -edge, 0, teal, paint)
-	mark("EmblemDiamond", Vector3.new(6, inlay, 6), 0, 0, Palette.StoneLight, VisualStyle.Materials.Metal, math.rad(45))
-	mark("EmblemCore", Vector3.new(2, 0.3, 2), 0, 0, Palette.EmberCore, VisualStyle.Materials.Emissive, math.rad(45)) -- the one glowing element
+	-- The rune ring from the art kit around the beacon's spot: the hub's one glowing mark.
+	local crest, offset = MeshKit.Part("HubCrest", "Ring")
+	crest.CFrame = origin * CFrame.new(piece.X, piece.TopA + 0.1, piece.Z) * CFrame.new(offset)
+	crest.Color = Palette.Violet
+	crest.Material = VisualStyle.Materials.Emissive
+	crest.Name = "HubCrest"
+	crest.Parent = host
 end
 
 -- A spire's core: a stone column from below its base tier to above its top tier, with a wider cap, so the tiers read as

@@ -1,9 +1,9 @@
--- PropBuilder: the 3D props that are not tiles, built to the style guide (sizes in Config.Props / Config.Beacon, colours and
--- materials from VisualStyle). Every prop has one main Part (what the game moves, names and attaches attributes to) and welded,
--- anchored, non-colliding decoration as children, so destroying the main Part destroys the whole prop and PartUtil.MoveTo
--- (or tweening PartUtil.PartsOf) moves it.
---   Gift       rounded cube, ribbon girdle, oversized bow (golden: metal, ember knot, small light)
---   Beacon     tapered pillar, metal collar, glass lantern with an ember core
+-- PropBuilder: the 3D props that are not tiles, assembled from the art kit's meshes (MeshKit, AssetIds) and coloured from
+-- VisualStyle. Every prop has one main part (what the game moves, names and attaches attributes to) and anchored,
+-- non-colliding decoration as children (PartUtil.Fixture), so destroying the main part destroys the whole prop and
+-- tweening PartUtil.PartsOf moves it.
+--   Gift       bevelled cyan box, amber ribbon, ring bow (golden: gold box, amber bands, a glowing gem above)
+--   Beacon     stepped plinth, tapering pillar, gold collar and lantern cage around a glowing crystal
 --   BeaconBeam the gold light beam that grows out of the beacon's lantern when it rises
 -- Called by GiftService (gifts) and RoundService (beacon).
 
@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
+local MeshKit = require(script.Parent.MeshKit)
 local PartUtil = require(script.Parent.PartUtil)
 
 local PropBuilder = {}
@@ -19,101 +20,93 @@ local PropBuilder = {}
 local Palette, Materials = VisualStyle.Palette, VisualStyle.Materials
 local newPart = PartUtil.New
 
--- Decoration under `host`, at `offset` from the host's own CFrame.
-local function decor(host: Part, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material): Part
-	local part = newPart(name, size, host.CFrame * offset, color, material, nil)
-	PartUtil.Fixture(host, part)
-	return part
+-- One kit part, coloured, at `origin` * its kit offset.
+local function kitPart(prop: string, part: string, origin: CFrame, color: Color3, material: Enum.Material, scale: number?): BasePart
+	local mesh, offset = MeshKit.Part(prop, part, scale)
+	mesh.CFrame = origin * CFrame.new(offset)
+	mesh.Color = color
+	mesh.Material = material
+	return mesh
 end
 
 -- ===== Gifts =====
 
-local GIFT_KINDS = {
-	Normal = { Size = Config.Props.Gift.Size, Body = Palette.GiftCream, BodyMaterial = Materials.Painted },
-	Golden = { Size = Config.Props.Gift.GoldenSize, Body = Palette.Gold, BodyMaterial = Materials.Metal },
+-- Colour and material per kit part. Bright cyan reads as "pick me up" on lilac and ink; gold means Gold.
+local GIFT_LOOK = {
+	Normal = {
+		Prop = "Gift",
+		Main = "Body",
+		Parts = {
+			Body = { Palette.GiftCyan, Materials.Painted },
+			Ribbon = { Palette.Amber, Materials.Painted },
+			Bow = { Palette.Amber, Materials.Painted },
+		},
+	},
+	Golden = {
+		Prop = "GoldenGift",
+		Main = "Body",
+		Parts = {
+			Body = { Palette.Gold, Materials.Metal },
+			Bands = { Palette.Amber, Materials.Painted },
+			Gem = { Palette.Gold, Materials.Emissive },
+		},
+	},
 }
 
--- A gift at `position`. `detail` adds the ribbon and bow (3 visible parts); a plain cube is the cheap version used when
--- many gifts are waiting. `light` gives a golden gift its small light. Returns the body Part, named by the caller.
-function PropBuilder.Gift(kind: string, position: Vector3, detail: boolean, light: boolean): Part
-	local look = GIFT_KINDS[kind]
-	local cfg = Config.Props.Gift
-	local size = look.Size
-	local body = newPart("Gift", Vector3.one * size, CFrame.new(position), look.Body, look.BodyMaterial, nil)
-	body.CanCollide, body.CanTouch, body.CanQuery = false, false, false
-	if not detail then
-		return body
-	end
-	local ribbon = Palette.Amber
-	local girdle = size + 0.2
-	decor(body, "Ribbon", Vector3.new(girdle, cfg.BandHeight, girdle), CFrame.identity, ribbon, Materials.Painted)
-	-- The bow is the focal point: a chunky flat bow tie turned 45 degrees so it reads from any side.
-	local bow = decor(
-		body,
-		"Bow",
-		Vector3.new(cfg.BowLength, cfg.BowHeight, cfg.BowDepth),
-		CFrame.new(0, size / 2 + cfg.BowHeight / 2, 0) * CFrame.Angles(0, math.rad(45), 0),
-		ribbon,
-		Materials.Painted
-	)
-	if kind == "Golden" then
-		decor(bow, "Knot", Vector3.one * cfg.KnotSize, CFrame.new(0, cfg.BowHeight / 2, 0), Palette.EmberCore, Materials.Emissive)
-		if light then
-			local glow = Instance.new("PointLight")
-			glow.Color = Palette.Gold
-			glow.Range = cfg.LightRange
-			glow.Brightness = 1.5
-			glow.Parent = body
+-- A gift centred at `position`. `detail` adds the ribbon and bow; the plain box is the cheap version for big plots.
+-- `light` gives a golden gift a small light. Returns the body part, named by the caller.
+function PropBuilder.Gift(kind: string, position: Vector3, detail: boolean, light: boolean): BasePart
+	local look = GIFT_LOOK[kind]
+	local origin = CFrame.new(position)
+	local main = look.Parts[look.Main]
+	local body = kitPart(look.Prop, look.Main, origin, main[1], main[2])
+	body.Name = "Gift"
+	if detail then
+		for name, colour in look.Parts do
+			if name ~= look.Main then
+				PartUtil.Fixture(body, kitPart(look.Prop, name, origin, colour[1], colour[2]) :: Part)
+			end
 		end
+	end
+	if kind == "Golden" and light then
+		local glow = Instance.new("PointLight")
+		glow.Color = Palette.Gold
+		glow.Range = Config.Props.Gift.LightRange
+		glow.Brightness = 2
+		glow.Parent = body
 	end
 	return body
 end
 
 -- ===== Beacon =====
 
--- Layout (from the base up): three stacked blocks that taper, a metal collar, a glass lantern around an ember core.
--- `hidden` builds it lowered into the hub (Position = HiddenPosition) so raising it is a single tween of the main Part;
--- the main Part carries FinalPosition / HiddenPosition. `coreColor` recolours the core (the False Beacon decoy is plum).
-function PropBuilder.Beacon(parent: Instance, groundTop: Vector3, coreColor: Color3?, hidden: boolean): Part
-	local cfg = Config.Beacon
-	local width = cfg.PillarWidth
-	local segment = cfg.PillarHeight / 3
-	local widths = { width, width * 0.75, width * 0.55 }
-	local colors = { Palette.StoneBase, Palette.StoneBase, Palette.StoneLight }
-	local collar, lantern = 0.6, cfg.LanternSize
-	local total = cfg.PillarHeight + collar + lantern
-
-	local final = groundTop + Vector3.new(0, segment / 2, 0)
-	local lowered = final - Vector3.new(0, total, 0)
-	local main = newPart(
-		"Beacon",
-		Vector3.new(widths[1], segment, widths[1]),
-		CFrame.new(if hidden then lowered else final),
-		colors[1],
-		Materials.Stone,
-		parent
-	)
-	main.CanCollide, main.CanTouch = false, false
+-- `hidden` builds it lowered into the hub so raising it is one tween of every part; the main part carries HubTop,
+-- FinalPosition, HiddenPosition and LanternTopOffset (from its centre, for the beam).
+function PropBuilder.Beacon(parent: Instance, groundTop: Vector3, coreColor: Color3?, hidden: boolean): BasePart
+	local height = 16 -- the kit beacon's full height in studs (assets/blender/kit.py)
+	local finalOrigin = CFrame.new(groundTop)
+	local origin = if hidden then finalOrigin * CFrame.new(0, -height, 0) else finalOrigin
+	local main = kitPart("Beacon", "Base", origin, Palette.StoneShadow, Materials.Stone)
+	main.Name = "Beacon"
+	local base = main.Position - origin.Position
 	main:SetAttribute("HubTop", groundTop)
-	main:SetAttribute("FinalPosition", final)
-	main:SetAttribute("HiddenPosition", lowered)
-	for i = 2, 3 do
-		decor(main, "Pillar", Vector3.new(widths[i], segment, widths[i]), CFrame.new(0, segment * (i - 1), 0), colors[i], Materials.Stone)
-	end
-	local aboveMain = segment * 2.5 + collar / 2
-	decor(main, "Collar", Vector3.new(width * 0.7, collar, width * 0.7), CFrame.new(0, aboveMain, 0), Palette.Gold, Materials.Metal)
-	local lanternY = aboveMain + collar / 2 + lantern / 2
-	local shell = decor(main, "Lantern", Vector3.one * lantern, CFrame.new(0, lanternY, 0), Palette.Ice, Materials.Glass)
-	shell.Transparency = 0.35
-	local core =
-		decor(main, "Core", Vector3.one * cfg.CoreSize, CFrame.new(0, lanternY, 0), coreColor or Palette.EmberCore, Materials.Emissive)
+	main:SetAttribute("FinalPosition", groundTop + base)
+	main:SetAttribute("HiddenPosition", groundTop + base - Vector3.new(0, height, 0))
+	PartUtil.Fixture(main, kitPart("Beacon", "Pillar", origin, Palette.StoneBase, Materials.Stone) :: Part)
+	PartUtil.Fixture(main, kitPart("Beacon", "Collar", origin, Palette.Gold, Materials.Metal) :: Part)
+	local cage = kitPart("Beacon", "Cage", origin, Palette.Gold, Materials.Metal)
+	cage.Name = "Lantern"
+	PartUtil.Fixture(main, cage :: Part)
+	local core = kitPart("Beacon", "Core", origin, coreColor or Palette.Amber, Materials.Emissive)
+	PartUtil.Fixture(main, core :: Part)
 	local light = Instance.new("PointLight")
 	light.Color = Palette.Amber
-	light.Range = cfg.LightRange
-	light.Brightness = cfg.LightBrightness
+	light.Range = Config.Beacon.LightRange
+	light.Brightness = Config.Beacon.LightBrightness
 	light.Enabled = not hidden
 	light.Parent = core
-	main:SetAttribute("LanternTopOffset", lanternY + lantern / 2) -- from the main part's centre, for the beam
+	main:SetAttribute("LanternTopOffset", (origin.Position.Y + height) - main.Position.Y)
+	main.Parent = parent
 	return main
 end
 
@@ -143,7 +136,7 @@ end
 -- The beacon's light beam: an invisible holder on top of the lantern (a fixture of `beacon`, so it rises with it) with a
 -- Bottom and a Top attachment and three camera-facing Beams: gold core, amber glow, and a star texture scrolling upward.
 -- Starts disabled and zero-length; RoundService enables it and moves Top up as the beacon rises.
-function PropBuilder.BeaconBeam(beacon: Part): Part
+function PropBuilder.BeaconBeam(beacon: BasePart): Part
 	local cfg = Config.Beacon
 	local top = beacon:GetAttribute("LanternTopOffset") :: number
 	local holder = newPart("BeaconColumn", Vector3.one * 0.2, beacon.CFrame * CFrame.new(0, top, 0), Palette.Gold, Materials.Emissive, nil)
