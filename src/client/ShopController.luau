@@ -35,6 +35,8 @@ local igniteButton: TextButton
 local igniteLabel: TextLabel
 
 local ROW_HEIGHT = 64
+local IGNITE_HEIGHT = 96
+local ROWS_HEIGHT = 44 + #Config.Upgrades * ROW_HEIGHT
 local WIDTH = 360
 
 local function fmt(value): string
@@ -72,6 +74,7 @@ local function refresh()
 	local stats = ClientState.Stats
 	local canIgnite = (stats.HighestDepth or 1) >= Config.Ignite.MinDepth
 	igniteButton.Visible, igniteLabel.Visible = canIgnite, canIgnite
+	panel.Size = UDim2.fromOffset(WIDTH, ROWS_HEIGHT + (if canIgnite then IGNITE_HEIGHT else 12))
 	if canIgnite then
 		local embers = EconomyMath.EmbersFor(BigNum.fromString(stats.RunGifts or "0;0"))
 		igniteLabel.Text = string.format(
@@ -123,7 +126,7 @@ function ShopController.Start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 10
 
-	local height = 44 + #Config.Upgrades * ROW_HEIGHT + 96
+	local height = ROWS_HEIGHT + IGNITE_HEIGHT
 	panel = UIKit.Panel(gui, UDim2.new(1, -UIKit.Layout.Margin, 0.5, 0), UDim2.fromOffset(WIDTH, height), Vector2.new(1, 0.5))
 	panel.Visible = false
 	local title = label(panel, 22, Palette.Text, "Number", UDim2.fromOffset(16, 10), 200)
@@ -134,7 +137,7 @@ function ShopController.Start()
 	for index, def in Config.Upgrades do
 		buildRow(panel, def, index)
 	end
-	local igniteY = 44 + #Config.Upgrades * ROW_HEIGHT + 6
+	local igniteY = ROWS_HEIGHT + 6
 	igniteLabel = label(panel, 13, Palette.Subtext, "Body", UDim2.fromOffset(16, igniteY), WIDTH - 32)
 	igniteLabel.TextWrapped = true
 	igniteLabel.Size = UDim2.fromOffset(WIDTH - 32, 34)
