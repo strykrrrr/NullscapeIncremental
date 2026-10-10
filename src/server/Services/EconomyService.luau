@@ -21,7 +21,7 @@ local EconomyService = {}
 
 local REQUEST_GAP = 0.08 -- seconds between accepted shop requests per player
 local lastRequest: { [Player]: number } = {}
-local onIgnite: (Player) -> () = function() end
+local onIgnite: (Player) -> () = function(_player: Player) end
 
 local function data(player: Player)
 	local profile = DataService.GetProfile(player)

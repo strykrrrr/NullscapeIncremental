@@ -35,7 +35,7 @@ local rt = PlotState.Runtime
 local plots = PlotState.Plots
 local syncRound = PlotState.SyncRound
 
-local onQuotaReached: (State) -> () = function() end
+local onQuotaReached: (State) -> () = function(_state: State) end
 
 function GiftService.SetQuotaHandler(handler: (State) -> ())
 	onQuotaReached = handler

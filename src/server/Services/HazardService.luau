@@ -23,8 +23,8 @@ local HazardService = {}
 
 local rt = PlotState.Runtime
 
-local onBeaconTouched: (State) -> () = function() end
-local onCollapseFall: (State) -> () = function() end
+local onBeaconTouched: (State) -> () = function(_state: State) end
+local onCollapseFall: (State) -> () = function(_state: State) end
 
 function HazardService.SetHandlers(beacon: (State) -> (), collapseFall: (State) -> ())
 	onBeaconTouched = beacon
