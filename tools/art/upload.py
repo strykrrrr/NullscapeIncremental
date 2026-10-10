@@ -20,13 +20,22 @@ def api_key():
                 key = winreg.QueryValueEx(k, "ROBLOX_API_KEY")[0]
         except OSError:
             key = None
+    key = (key or "").strip()
     if not key:
         sys.exit("ROBLOX_API_KEY not detected")
     return key
 
 
 def main():
-    key = api_key()
+    try:
+        run(api_key())
+    except SystemExit:
+        raise
+    except Exception as e:  # never print exception text: it can carry request headers (the key)
+        sys.exit(f"upload failed: {type(e).__name__}")
+
+
+def run(key):
     path, name, user = sys.argv[1], sys.argv[2], sys.argv[3]
     request = {
         "assetType": "Model",
@@ -51,7 +60,7 @@ def main():
     try:
         op = json.loads(urllib.request.urlopen(req).read())
     except urllib.error.HTTPError as e:
-        sys.exit(f"upload failed {e.code}: {e.read().decode()[:300]}")
+        sys.exit(f"upload failed: HTTP {e.code}")
     op_id = op.get("operationId") or op.get("path", "").split("/")[-1]
     for _ in range(60):
         time.sleep(2)
