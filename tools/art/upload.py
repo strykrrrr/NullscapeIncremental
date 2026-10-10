@@ -1,0 +1,67 @@
+"""Uploads an FBX to Roblox as a Model asset through Open Cloud and prints the new asset id.
+Reads ROBLOX_API_KEY from the environment (or the Windows user environment) and never prints or logs it.
+Usage: py tools/art/upload.py <file.fbx> <displayName> <userId>"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+
+def api_key():
+    key = os.environ.get("ROBLOX_API_KEY")
+    if not key and os.name == "nt":
+        import winreg
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+                key = winreg.QueryValueEx(k, "ROBLOX_API_KEY")[0]
+        except OSError:
+            key = None
+    if not key:
+        sys.exit("ROBLOX_API_KEY not detected")
+    return key
+
+
+def main():
+    key = api_key()
+    path, name, user = sys.argv[1], sys.argv[2], sys.argv[3]
+    request = {
+        "assetType": "Model",
+        "displayName": name,
+        "description": "Nullscape Incremental art kit",
+        "creationContext": {"creator": {"userId": user}},
+    }
+    boundary = uuid.uuid4().hex
+    with open(path, "rb") as f:
+        content = f.read()
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\n\r\n{json.dumps(request)}\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{os.path.basename(path)}\"\r\n"
+        "Content-Type: model/fbx\r\n\r\n"
+    ).encode() + content + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        "https://apis.roblox.com/assets/v1/assets",
+        data=body,
+        method="POST",
+        headers={"x-api-key": key, "Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    try:
+        op = json.loads(urllib.request.urlopen(req).read())
+    except urllib.error.HTTPError as e:
+        sys.exit(f"upload failed {e.code}: {e.read().decode()[:300]}")
+    op_id = op.get("operationId") or op.get("path", "").split("/")[-1]
+    for _ in range(60):
+        time.sleep(2)
+        poll = urllib.request.Request(f"https://apis.roblox.com/assets/v1/operations/{op_id}", headers={"x-api-key": key})
+        state = json.loads(urllib.request.urlopen(poll).read())
+        if state.get("done"):
+            print("ASSET", name, (state.get("response") or {}).get("assetId"), json.dumps(state.get("error") or {}))
+            return
+    print("STILL_PROCESSING", name, op_id)
+
+
+if __name__ == "__main__":
+    main()
