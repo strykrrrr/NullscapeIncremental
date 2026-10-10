@@ -73,20 +73,20 @@ VisualStyle.Materials = {
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Ambient = Color3.fromRGB(96, 84, 150), -- violet fill so the play area and the player read; the void stays dark
-	OutdoorAmbient = Color3.fromRGB(124, 108, 196),
-	Brightness = 3,
+	Ambient = Color3.fromRGB(80, 72, 120), -- violet fill so the play area and the player read; the void stays dark
+	OutdoorAmbient = Color3.fromRGB(110, 98, 160),
+	Brightness = 2.2,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
 	ClockTime = 0,
-	Atmosphere = { Density = 0.38, Offset = 0.2, Haze = 1.8, Glare = 0 },
-	Bloom = { Intensity = 0.9, Size = 28, Threshold = 0.95 }, -- low enough that neon parts glow; matte surfaces never reach it
-	ColorCorrection = { Contrast = 0.12, Saturation = 0.12, TintColor = Color3.fromRGB(236, 228, 255) },
+	Atmosphere = { Density = 0.3, Offset = 0.2, Haze = 1.1, Glare = 0 },
+	Bloom = { Intensity = 0.7, Size = 28, Threshold = 1.25 }, -- neon parts glow; the lilac walkway tops stay just under it
+	ColorCorrection = { Contrast = 0.15, Saturation = -0.05, TintColor = Color3.fromRGB(248, 244, 255) },
 }
 
 -- Depth bands change only the void and fog colours, never meaning colours.
 VisualStyle.DepthBands = {
-	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("2A2160"), Void = Color3.fromHex("0B0E24") },
+	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("3A3170"), Void = Color3.fromHex("0B0E24") },
 	{ MinDepth = 25, Name = "Tide", Fog = Color3.fromHex("1C3B44"), Void = Color3.fromHex("0C1E22") },
 	{ MinDepth = 50, Name = "Dusk", Fog = Color3.fromHex("33294A"), Void = Color3.fromHex("161226") },
 	{ MinDepth = 75, Name = "Ash", Fog = Color3.fromHex("3A3A40"), Void = Color3.fromHex("18181C") },

@@ -39,10 +39,10 @@ World.Environment = {
 	DebrisMaxSize = 70,
 	VoidFloorY = -420, -- a huge dim stone plate far below the plots: the void reads as having a bottom, which sells the height
 	VoidFloorSize = 6000,
-	VoidFloorTone = 0.5, -- blend of Void Mist toward Void Deep, so it stays darker than any tile
+	VoidFloorTone = 0.85, -- blend of Void Mist toward Void Deep, so it stays darker than any tile
 	BandTweenSeconds = 2.5,
 	PlayerLightRange = 26, -- a subtle light that follows the player, so the character reads against the void
-	PlayerLightBrightness = 2.2,
+	PlayerLightBrightness = 1, -- low: brighter washed the hub out under bloom
 	PlayerRimTransparency = 0.45, -- the teal outline around the local character
 }
 
