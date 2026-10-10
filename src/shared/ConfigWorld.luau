@@ -57,13 +57,13 @@ World.Beacon = {
 	CoreSize = 1.2, -- the one glowing element
 	-- The light beam (PropBuilder.BeaconBeam): camera-facing Beams from the lantern's top, grown while the beacon rises.
 	ColumnHeight = 320, -- tall enough to be seen from anywhere on the largest plot
-	BeamCoreWidth = 2.2, -- bright gold core
-	BeamGlowWidth = 5.5, -- amber glow around it (a wider, fainter layer reads as a muddy brown slab, so there is none)
+	BeamCoreWidth = 1.2, -- bright gold core
+	BeamGlowWidth = 3, -- amber glow around it (a wider, fainter layer reads as a muddy brown slab, so there is none)
 	BeamGlowTransparency = 0.5,
 	BeamSparkleWidth = 5, -- scrolling star texture: light visibly streaming up
 	BeamSparkleLength = 7, -- studs per texture repeat
 	BeamSparkleSpeed = 1.6, -- texture repeats per second, upward
-	BeamBrightness = 3, -- above 1 so the core blooms
+	BeamBrightness = 2, -- above 1 so the core blooms
 	BeamFadeFrom = 0.8, -- share of the height after which the beam fades out to the sky
 	LightRange = 24,
 	LightBrightness = 3,

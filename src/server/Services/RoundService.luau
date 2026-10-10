@@ -138,6 +138,11 @@ local function collapseTiles(state: State, generation: number): { { Key: string 
 				TileCrumble.Crumble(part, dropAt - warnAt, function()
 					return stillCurrent(state, generation)
 				end)
+				task.delay(dropAt - warnAt, function()
+					if stillCurrent(state, generation) then
+						GiftService.RemoveOver(state, part)
+					end
+				end)
 			end
 		end)
 	end

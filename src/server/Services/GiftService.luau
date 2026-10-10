@@ -101,6 +101,18 @@ function GiftService.PlaceGolden(state: State, order: { { Key: string } }, count
 	return placed
 end
 
+-- A tile fell: every gift standing on it goes with it (nothing is left floating over the void).
+function GiftService.RemoveOver(state: State, tile: BasePart)
+	local half = tile.Size / 2
+	for id, gift in state.Gifts do
+		local offset = tile.CFrame:PointToObjectSpace(gift.Part.Position)
+		if math.abs(offset.X) <= half.X and math.abs(offset.Z) <= half.Z and offset.Y > 0 then
+			state.Gifts[id] = nil
+			gift.Part:Destroy()
+		end
+	end
+end
+
 -- Pickup reach for this player right now: Magnet, plus the slide bonus.
 function GiftService.Reach(player: Player): number
 	local profile = DataService.GetProfile(player)
