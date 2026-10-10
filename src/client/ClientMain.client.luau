@@ -8,6 +8,7 @@ local ORDER = {
 	"MovementController",
 	"PoseController",
 	"VFXController",
+	"CameraController",
 	"FeedbackController",
 	"SoundController",
 	"HUDController",

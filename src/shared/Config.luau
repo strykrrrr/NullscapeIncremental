@@ -112,10 +112,30 @@ Config.Gifts = {
 	BounceVelocity = 90, -- upward launch speed from a bounce pad (TileGeometry plans jumps with it)
 }
 
--- Screen feedback (FeedbackController).
-Config.Feedback = {
-	ShakeDegrees = 1.2, -- camera shake at its start, fading to nothing
-	CollapseShakeSeconds = 0.8,
+-- Camera feel (CameraController). Shake uses "trauma" (0-1) that decays; the shake is trauma^2 x the maxima, so small
+-- hits stay subtle and big moments really kick. Angles in degrees, times in seconds.
+Config.Camera = {
+	ShakeMaxAngle = 2.4, -- degrees of pitch / yaw at full trauma
+	ShakeMaxRoll = 3,
+	ShakeDecay = 1.6, -- trauma lost per second
+	ShakeFrequency = 18, -- noise speed: higher is a tighter rattle
+	Trauma = {
+		Pickup = 0.08,
+		Golden = 0.35,
+		Land = 0.5, -- at LandSpeed or faster; scaled below it
+		CollapseStart = 0.75,
+		TileDrop = 0.12, -- a tile falling near you
+		Bank = 0.6,
+		Fell = 0.5,
+	},
+	LandSpeed = 90, -- downward studs/s that count as a full-strength landing
+	LandMinSpeed = 35, -- softer landings don't shake
+	TiltMax = 6, -- degrees the camera rolls into a turn at full turn rate
+	TiltTurnRate = 4, -- rad/s of heading change that counts as a full turn
+	TiltSmoothing = 8,
+	PickupFovPunch = 1.2, -- degrees added on each pickup (the FOV eases back)
+	Blur = { Collapse = 14, Bank = 10, Fell = 18, Seconds = 0.45 }, -- full-screen blur pulse size, fading out
+	DepthOfField = { FarIntensity = 0.35, FocusDistance = 30, InFocusRadius = 70, NearIntensity = 0 }, -- the void softens with distance
 }
 
 -- Sounds (SoundController). Licensed library or engine sounds only; swap ids here. Pickup pitch climbs while you chain

@@ -70,6 +70,7 @@ only through public functions or handlers they register.
 | `HUDController` | Depth/quota panel, currencies, message row, round summary, nearest-gift marker |
 | `ShopController` | the three upgrades and Ignite |
 | `FeedbackController` | gift bob, pickup pops, tile warnings, slide dust, Surge meter, the fall overlay |
+| `CameraController` | camera feel: trauma shake, turn tilt, landing kicks, pickup FOV punch, blur pulses, depth of field |
 | `SoundController` | sound effects from `Config.Sounds` (chained pickup pitch, golden, collapse, bank, fall) |
 | `VFXController` / `VFXLibrary` | pooled effects |
 | `EnvironmentController` | fog tint by Depth, the player light |
