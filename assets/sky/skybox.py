@@ -17,14 +17,15 @@ CLOUD_LIT = np.array([92, 78, 160]) / 255
 CLOUD_DARK = np.array([22, 18, 48]) / 255
 ABYSS = np.array([4, 5, 14]) / 255
 
-# Face -> (forward, right, up) in Roblox axes (Y up, camera looks down -Z).
+# Roblox's slot name -> (forward, right, up) in Roblox axes (Y up, camera looks down -Z). Measured in Studio with
+# direction-coloured test faces: Lf is the +X side and Rt the -X side, and Up/Dn have image-up along -Z/+Z.
 FACES = {
     "Ft": ((0, 0, -1), (1, 0, 0), (0, 1, 0)),
     "Bk": ((0, 0, 1), (-1, 0, 0), (0, 1, 0)),
-    "Lf": ((-1, 0, 0), (0, 0, -1), (0, 1, 0)),
-    "Rt": ((1, 0, 0), (0, 0, 1), (0, 1, 0)),
-    "Up": ((0, 1, 0), (1, 0, 0), (0, 0, 1)),
-    "Dn": ((0, -1, 0), (1, 0, 0), (0, 0, -1)),
+    "Lf": ((1, 0, 0), (0, 0, 1), (0, 1, 0)),
+    "Rt": ((-1, 0, 0), (0, 0, -1), (0, 1, 0)),
+    "Up": ((0, 1, 0), (1, 0, 0), (0, 0, -1)),
+    "Dn": ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
 }
 
 
