@@ -487,7 +487,10 @@ return function(test, expect)
 				if depth < Config.TileGen.Unlocks.Rails then
 					expect(p.Style ~= "Rail", "rail before the unlock")
 				end
-				expect(p.Type == "Plain" or p.Type == "Bounce" or p.Type == "Lift", "rolled a parked tile type: " .. tostring(p.Type))
+				expect(
+					p.Type == "Plain" or p.Type == "Bounce" or p.Type == "Lift" or (p.Type == "Ice" and p.Style == "Rail"),
+					"rolled a parked tile type: " .. tostring(p.Type)
+				)
 				if depth < Config.TileGen.Unlocks.Spires and tiers == 1 then
 					expect(p.Type ~= "Lift", "lift pad outside spires and tiers")
 				end

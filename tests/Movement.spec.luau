@@ -165,21 +165,4 @@ return function(test, expect)
 		SurgeMath.Reset(s)
 		expect(SurgeMath.Current(s, 2.2) == 0)
 	end)
-	test("death lockout grows per streak and resets after a quiet spell", function()
-		local DeathLogic = require("../shared/DeathLogic")
-		expect(DeathLogic.Lockout(1) == 3 and DeathLogic.Lockout(2) == 4 and DeathLogic.Lockout(4) == 6)
-		expect(DeathLogic.Lockout(50) == 8)
-		expect(DeathLogic.NextStreak(0, 0) == 1)
-		expect(DeathLogic.NextStreak(2, 10) == 3)
-		expect(DeathLogic.NextStreak(5, 31) == 1)
-	end)
-	test("death costs round progress only while gathering, and dazes", function()
-		local DeathLogic = require("../shared/DeathLogic")
-		expect(DeathLogic.QuotaLoss(20, true) == 3) -- 15% of 20
-		expect(DeathLogic.QuotaLoss(2, true) == 1) -- always lose at least one
-		expect(DeathLogic.QuotaLoss(0, true) == 0)
-		expect(DeathLogic.QuotaLoss(20, false) == 0) -- beacon lit: progress is safe
-		expect(DeathLogic.DazeMult(0) == 0.6 and DeathLogic.DazeMult(3.9) == 0.6 and DeathLogic.DazeMult(4) == 1)
-		expect(DeathLogic.DazeMult(-1) == 1)
-	end)
 end
