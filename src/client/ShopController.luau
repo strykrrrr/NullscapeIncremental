@@ -74,7 +74,11 @@ local function refresh()
 	igniteButton.Visible, igniteLabel.Visible = canIgnite, canIgnite
 	if canIgnite then
 		local embers = EconomyMath.EmbersFor(BigNum.fromString(stats.RunGifts or "0;0"))
-		igniteLabel.Text = string.format("Reset Depth, Gifts and upgrades for +%d Embers (each +%d%% gift value, forever)", embers, Config.Ignite.EmberBonus * 100)
+		igniteLabel.Text = string.format(
+			"Reset Depth, Gifts and upgrades for +%d Embers (each +%d%% gift value, forever)",
+			embers,
+			Config.Ignite.EmberBonus * 100
+		)
 		igniteButton.Text = if embers > 0 then "IGNITE" else "IGNITE (no Embers yet)"
 	end
 end
@@ -139,9 +143,15 @@ function ShopController.Start()
 	end, "Secondary")
 	igniteButton.TextColor3 = Palette.EmberCore
 
-	local toggle = UIKit.Button(gui, "UPGRADES (U)", UDim2.new(1, -UIKit.Layout.Margin, 1, -UIKit.Layout.BottomClear - 10), UDim2.fromOffset(150, 44), function()
-		setOpen(not panel.Visible)
-	end)
+	local toggle = UIKit.Button(
+		gui,
+		"UPGRADES (U)",
+		UDim2.new(1, -UIKit.Layout.Margin, 1, -UIKit.Layout.BottomClear - 10),
+		UDim2.fromOffset(150, 44),
+		function()
+			setOpen(not panel.Visible)
+		end
+	)
 	toggle.AnchorPoint = Vector2.new(1, 1)
 
 	UIScaler.Attach(gui)

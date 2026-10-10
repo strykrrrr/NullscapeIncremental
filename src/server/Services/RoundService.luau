@@ -76,7 +76,11 @@ local function begin(state: State)
 	state.RoundStart = os.clock()
 	SurgeMath.Reset(rt(state.Player).Surge)
 	PlotState.TeleportToSpawn(state)
-	StateSync:FireClient(state.Player, "RoundIntro", { Depth = depth, Total = placed, Quota = state.Round.Quota, Seconds = Config.Round.IntroSeconds })
+	StateSync:FireClient(
+		state.Player,
+		"RoundIntro",
+		{ Depth = depth, Total = placed, Quota = state.Round.Quota, Seconds = Config.Round.IntroSeconds }
+	)
 	syncRound(state)
 	task.delay(Config.Round.IntroSeconds, function()
 		if stillCurrent(state, generation) and RoundLogic.StartGathering(state.Round) then

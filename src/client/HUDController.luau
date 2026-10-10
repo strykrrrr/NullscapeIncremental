@@ -138,7 +138,8 @@ local function showSummary(info)
 		summaryTitle.Text = string.format("DEPTH %d CLEARED", info.Depth)
 		summaryTitle.TextColor3 = Palette.Gold
 		local gold = if BigNum.sign(info.Gold) > 0 then string.format("   +%s Gold", fmt(info.Gold)) else ""
-		summaryBody.Text = string.format("+%s Gifts%s in %ds\nGolden gifts %d / %d", fmt(info.Gifts), gold, info.Seconds, info.Golden, info.GoldenTotal)
+		summaryBody.Text =
+			string.format("+%s Gifts%s in %ds\nGolden gifts %d / %d", fmt(info.Gifts), gold, info.Seconds, info.Golden, info.GoldenTotal)
 	else
 		summaryTitle.Text = "THE PLOT FELL"
 		summaryTitle.TextColor3 = Palette.SignalRed

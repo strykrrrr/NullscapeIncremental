@@ -319,7 +319,9 @@ local function onFell(info)
 	fellUntil = os.clock() + info.Seconds
 	local phase = ClientState.Round and ClientState.Round.Phase
 	deathTitle.Text = if phase == "Failed" then "THE PLOT FELL - TRY AGAIN" else "YOU FELL"
-	deathBody.Text = if phase == "Failed" then "The Gold you were carrying is lost. Same Depth next round." else "Back to the hub - nothing lost."
+	deathBody.Text = if phase == "Failed"
+		then "The Gold you were carrying is lost. Same Depth next round."
+		else "Back to the hub - nothing lost."
 	deathFrame.Visible = true
 end
 

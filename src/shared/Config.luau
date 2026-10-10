@@ -65,7 +65,15 @@ Config.Economy = {
 Config.Upgrades = {
 	{ Id = "GiftValue", Name = "Gift Value", Desc = "Every gift pays x1.25 per level", BaseCost = 15, Scale = 1.55, Softcap = 200 },
 	{ Id = "Stride", Name = "Stride", Desc = "+4% top speed per level", BaseCost = 40, Scale = 1.9, Softcap = 200, MaxLevel = 15 },
-	{ Id = "Magnet", Name = "Magnet", Desc = "+0.5 studs pickup reach per level", BaseCost = 60, Scale = 2.1, Softcap = 200, MaxLevel = 10 },
+	{
+		Id = "Magnet",
+		Name = "Magnet",
+		Desc = "+0.5 studs pickup reach per level",
+		BaseCost = 60,
+		Scale = 2.1,
+		Softcap = 200,
+		MaxLevel = 10,
+	},
 }
 Config.UpgradeEffects = {
 	GiftValueMult = 1.25,

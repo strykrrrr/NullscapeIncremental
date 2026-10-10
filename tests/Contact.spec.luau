@@ -44,5 +44,4 @@ return function(test, expect)
 		expect(ContactMath.PadLaunch("Lift") == Config.Vertical.PadVelocity)
 		expect(ContactMath.PadLaunch("Plain") == nil and ContactMath.PadLaunch(nil) == nil)
 	end)
-
 end

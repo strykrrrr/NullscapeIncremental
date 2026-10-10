@@ -116,10 +116,16 @@ end
 local function tileUnder(state: State, position: Vector3): (Part?, string?, number?)
 	local origin = state.Origin.Position
 	local feet = position.Y - origin.Y - STAND_HEIGHT
-	local piece, surface = TileGeometry.PieceAt(state.Plot, position.X - origin.X, position.Z - origin.Z, feet + STEP_UP_REACH, function(candidate)
-		local part = state.TileParts[candidate.Key]
-		return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
-	end)
+	local piece, surface = TileGeometry.PieceAt(
+		state.Plot,
+		position.X - origin.X,
+		position.Z - origin.Z,
+		feet + STEP_UP_REACH,
+		function(candidate)
+			local part = state.TileParts[candidate.Key]
+			return part ~= nil and part.Parent ~= nil and part:GetAttribute("Solid") == true
+		end
+	)
 	if not piece then
 		return nil, nil, nil
 	end
