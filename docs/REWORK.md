@@ -32,8 +32,8 @@ Later: Ignite (one prestige layer).
 | Collapse | Starts at quota. Tiles fall from the far edges inward over 25 s; tiles shake 1.5 s before they drop. The hub never falls. |
 | Golden gifts | 3 + Depth/5 (cap 8) appear on the outermost tiles at collapse. Worth Gold, held "at risk" until you bank. |
 | Bank | Touch the beacon during collapse: bank gifts + at-risk Gold, Depth +1, next plot. |
-| Fall | Fall into the void: respawn on the hub, lose at-risk Gold, keep Gifts. During collapse a fall ends the round (no Depth gain). |
-| Gift value | `1 x 1.15^Depth x upgrades`. Big numbers are `BigNum`. |
+| Fall | Gathering: quick respawn on the hub (1 s, no growing wait, no daze), keep everything. Collapse: the round ends with no Depth gain and at-risk Gold is lost. Respawn is never inside beacon range, and the beacon only counts a touch you walked into (play-test item 2: death banked for free). |
+| Gift value | Each gift pays a whole number: `max(1, round(1.15^Depth x upgrades))`, never decimals. Big numbers are `BigNum`. |
 | Upgrades (Gifts) | Gift Value (x1.25/level), Stride (+4% top speed/level, cap 15), Magnet (+0.5 stud reach/level, cap 10). Shop opens between rounds and from the hub. |
 | Round length target | 45-90 s at every Depth. If a round runs longer, gift count is wrong, not the player. |
 
