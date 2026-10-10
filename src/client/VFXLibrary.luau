@@ -56,6 +56,12 @@ local function emitter(layer): ParticleEmitter
 	e.Rotation = range(layer.Rotation or { 0, 0 })
 	e.RotSpeed = range(layer.RotSpeed or { 0, 0 })
 	e.EmissionDirection = Enum.NormalId.Top
+	local flipbook = Config.VFX.Flipbooks[layer.Texture]
+	if flipbook then
+		-- A sprite sheet (the anime-style impact, slash): play its frames once over each particle's life.
+		e.FlipbookLayout = Enum.ParticleFlipbookLayout[flipbook.Layout]
+		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	end
 	if layer.Orientation then
 		e.Orientation = Enum.ParticleOrientation[layer.Orientation]
 	end

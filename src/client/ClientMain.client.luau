@@ -9,6 +9,7 @@ local ORDER = {
 	"PoseController",
 	"VFXController",
 	"FeedbackController",
+	"SoundController",
 	"HUDController",
 	"ShopController",
 	"EnvironmentController",

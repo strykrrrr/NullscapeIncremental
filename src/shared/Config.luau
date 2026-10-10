@@ -112,6 +112,23 @@ Config.Gifts = {
 	BounceVelocity = 90, -- upward launch speed from a bounce pad (TileGeometry plans jumps with it)
 }
 
+-- Screen feedback (FeedbackController).
+Config.Feedback = {
+	ShakeDegrees = 1.2, -- camera shake at its start, fading to nothing
+	CollapseShakeSeconds = 0.8,
+}
+
+-- Sounds (SoundController). Licensed library or engine sounds only; swap ids here. Pickup pitch climbs while you chain
+-- gifts (each within ChainWindow of the last), so a clean sweep sounds like a rising run.
+Config.Sounds = {
+	Pickup = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.35, Pitch = 1, PitchStep = 0.04, PitchMax = 1.6 },
+	ChainWindow = 1.2,
+	Golden = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.6, Pitch = 0.75 },
+	CollapseStart = { Id = "rbxassetid://9118665419", Volume = 0.8, Pitch = 0.9 }, -- Pro Sound Effects: deep rock grind
+	Bank = { Id = "rbxassetid://9047103106", Volume = 0.6, Pitch = 1 }, -- APM: short positive sting
+	Fell = { Id = "rbxassetid://9126047550", Volume = 0.5, Pitch = 0.8 }, -- Pro Sound Effects: air whoosh
+}
+
 -- Fresh data for a new player. BigNum values are stored as "mantissa;exponent" strings.
 function Config.NewData()
 	local currencies = {}

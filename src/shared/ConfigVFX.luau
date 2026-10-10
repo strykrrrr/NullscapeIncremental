@@ -19,10 +19,19 @@ local VFX = {}
 -- sparks are SoftDot particles stretched with Squash.
 VFX.Textures = {
 	SoftDot = "rbxasset://textures/particles/explosion01_implosion_main.dds",
-	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
-	Star = "rbxasset://textures/particles/sparkles_main.dds",
+	Ring = "rbxassetid://134872523844226", -- our own: a crisp bright shockwave ring
+	Star = "rbxassetid://100210718258986", -- our own: a four-point sparkle
 	Puff = "rbxasset://textures/particles/smoke_main.dds",
 	Shard = "rbxasset://textures/particles/SquareParticle.png",
+	Impact = "rbxassetid://86299637531098", -- our own 4x4 flipbook: an anime impact burst
+	Slash = "rbxassetid://107961504145263", -- our own 4x4 flipbook: a crescent slash
+	Swirl = "rbxassetid://82140409213736", -- our own: a soft spiral
+}
+
+-- Textures that are sprite sheets: VFXLibrary plays their frames once per particle.
+VFX.Flipbooks = {
+	Impact = { Layout = "Grid4x4" },
+	Slash = { Layout = "Grid4x4" },
 }
 
 VFX.Budget = {
@@ -58,7 +67,7 @@ VFX.Effects.GiftPickup = {
 		{
 			Name = "Ring",
 			Texture = "Ring",
-			Color = "GiftCream",
+			Color = "GiftCyan",
 			Count = 1,
 			Lifetime = { 0.2, 0.2 },
 			Speed = { 0, 0 },
@@ -88,10 +97,25 @@ VFX.Effects.GiftPickup = {
 -- Golden gift pickup (Action): white flash and a gold light pulse, gold ring, ten spinning stars, soft gold glow.
 VFX.Effects.GoldenPickup = {
 	Life = 0.5,
-	Max = 14,
+	Max = 16,
 	AllAround = true,
 	Light = { Color = "Gold", Brightness = 4, Range = 14, Seconds = 0.35 },
 	Layers = {
+		{
+			Name = "Impact",
+			Texture = "Impact",
+			Color = "Gold",
+			Count = 1,
+			Lifetime = { 0.35, 0.35 },
+			Speed = { 0, 0 },
+			Size = { 2, 5, 6 },
+			Alpha = 0,
+			Hold = 0.7,
+			Spread = 0,
+			LightEmission = 1,
+			Brightness = 2,
+			Rotation = { 0, 360 },
+		},
 		{
 			Name = "Flash",
 			Texture = "SoftDot",
@@ -152,11 +176,26 @@ VFX.Effects.GoldenPickup = {
 -- all around the hub and rise. Area = the box the embers start in, centred on the hub top.
 VFX.Effects.CollapseStart = {
 	Life = 1.6,
-	Max = 60,
+	Max = 62,
 	Area = { 70, 1, 70 }, -- studs (X, Y, Z)
 	Light = { Color = "EmberCore", Brightness = 6, Range = 40, Seconds = 1 },
 	Camera = { FovPunch = 2 },
 	Layers = {
+		{
+			Name = "Impact",
+			Texture = "Impact",
+			Color = "EmberCore",
+			Count = 1,
+			Lifetime = { 0.6, 0.6 },
+			Speed = { 0, 0 },
+			Size = { 8, 22, 28 },
+			Alpha = 0,
+			Hold = 0.7,
+			Spread = 0,
+			LightEmission = 1,
+			Brightness = 2,
+			Rotation = { 0, 360 },
+		},
 		{
 			Name = "Core",
 			Texture = "SoftDot",
@@ -312,10 +351,25 @@ VFX.TileFadeSeconds = 1.2 -- a dropped tile fades out over this long as it falls
 -- fountain out and fall. 3 degree FOV punch for plot members. The Gold counting into the HUD is the existing UI.
 VFX.Effects.Bank = {
 	Life = 1.3,
-	Max = 40,
+	Max = 42,
 	Light = { Color = "Gold", Brightness = 10, Range = 30, Seconds = 0.3 }, -- short, so the stone stays neutral
 	Camera = { FovPunch = 3 },
 	Layers = {
+		{
+			Name = "Impact",
+			Texture = "Impact",
+			Color = "Gold",
+			Count = 1,
+			Lifetime = { 0.5, 0.5 },
+			Speed = { 0, 0 },
+			Size = { 6, 16, 20 },
+			Alpha = 0,
+			Hold = 0.7,
+			Spread = 0,
+			LightEmission = 1,
+			Brightness = 2,
+			Rotation = { 0, 360 },
+		},
 		{
 			Name = "Flare",
 			Texture = "SoftDot",

@@ -39,6 +39,7 @@ only through public functions or handlers they register.
 | `PoseMath` | procedural R15 poses |
 | `BigNum` / `Formatter` | big numbers and how they are shown |
 | `VisualStyle` | the palette, materials, tile looks, lighting |
+| `AssetIds` | the art kit mesh ids, sizes and offsets (generated) |
 | `ConfigVFX` / `VFXMath` | effect definitions and budgets |
 
 ## Server
@@ -53,6 +54,7 @@ only through public functions or handlers they register.
 | `GiftService` | placing gifts, collecting with the confirm window, golden placement | RoundService, PlotService |
 | `HazardService` | position trail, speed sanity, falls, beacon touches | PlotService |
 | `PlotBuilder` / `PropBuilder` / `PartUtil` / `TileCrumble` | building tiles, gifts and the beacon; tile warnings | RoundService, GiftService |
+| `MeshKit` | MeshParts from the art kit (`AssetIds`), cached templates, block fallback | PropBuilder, PlotBuilder, EnvironmentService |
 | `EnvironmentService` | lighting and the void | Main |
 | `VFXService` | the only way the server shows an effect | RoundService, GiftService |
 | `DebugService` | Studio-only commands | Main |
@@ -68,6 +70,7 @@ only through public functions or handlers they register.
 | `HUDController` | Depth/quota panel, currencies, message row, round summary, nearest-gift marker |
 | `ShopController` | the three upgrades and Ignite |
 | `FeedbackController` | gift bob, pickup pops, tile warnings, slide dust, Surge meter, the fall overlay |
+| `SoundController` | sound effects from `Config.Sounds` (chained pickup pitch, golden, collapse, bank, fall) |
 | `VFXController` / `VFXLibrary` | pooled effects |
 | `EnvironmentController` | fog tint by Depth, the player light |
 | `PlotLocator` / `UIKit` / `UIScaler` | helpers |

@@ -331,6 +331,30 @@ local function refreshFell()
 	end
 end
 
+-- ===== Camera shake (the collapse starting) =====
+
+local shakeUntil, shakeSeconds = 0, 1
+
+local function shake(seconds: number)
+	if reduced() then
+		return
+	end
+	shakeSeconds = seconds
+	shakeUntil = os.clock() + seconds
+end
+
+-- Runs right after the camera script each frame, so the offset never accumulates.
+local function applyShake()
+	local left = shakeUntil - os.clock()
+	local camera = Workspace.CurrentCamera
+	if left <= 0 or not camera then
+		return
+	end
+	local strength = Config.Feedback.ShakeDegrees * (left / shakeSeconds)
+	local rx, ry = (math.random() - 0.5) * strength, (math.random() - 0.5) * strength
+	camera.CFrame *= CFrame.Angles(math.rad(rx), math.rad(ry), 0)
+end
+
 -- ===== Screen flash =====
 
 local function flashScreen(color: Color3)
@@ -427,6 +451,10 @@ function FeedbackController.Start()
 		VFXController.Play(if golden then "GoldenPickup" else "GiftPickup", CFrame.new(position), { Own = true })
 	end)
 	ClientState.SlideFx:Connect(slideDust)
+	ClientState.CollapseStarted:Connect(function()
+		shake(Config.Feedback.CollapseShakeSeconds)
+	end)
+	RunService:BindToRenderStep("CollapseShake", Enum.RenderPriority.Camera.Value + 1, applyShake)
 	ClientState.Fell:Connect(function(info)
 		onFell(info)
 		flashScreen(Palette.SignalRed)
