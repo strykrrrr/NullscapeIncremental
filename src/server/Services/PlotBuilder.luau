@@ -4,7 +4,7 @@
 -- Around it, welded and non-colliding for decoration or colliding for floor:
 --   * Pads, the hub and arms: a dark body, a lighter 45 degree chamfer trim, and a coloured top inset that carries the
 --     tile type. Pads and the hub get four chamfers (6 parts with the body and inset); arms get the two long edges.
---   * Ramps and beams are tilted slabs; steps are solid treads; rails add two side rails.
+--   * Ramps and beams are tilted slabs; steps are solid treads in one tone; rails add two side rails.
 --   * Launchers (bounce / lift) are flat discs sitting on a tile, with a chevron pointing at the tile they launch you to.
 --   * Pads and the hub stand on a rough, stepped taper going down into the void.
 --   * A spire gets a stone core column up the middle of its tiers, welded to its base tier; its upper tiers have no
@@ -126,7 +126,7 @@ local function chamfers(piece, origin: CFrame, host: Part, look, longEdgesOnly: 
 		part.CFrame = origin * CFrame.new(piece.X + x, top - CHAMFER / 2, piece.Z + z) * CFrame.Angles(0, yaw, 0)
 		part.Anchored = true
 		part.Color = look.Trim
-		part.Material = mat
+		PartUtil.SetMaterial(part, mat)
 		floor(host, part, host:GetAttribute("TileType"))
 	end
 	local alongX = piece.Axis == "X"
@@ -144,7 +144,7 @@ local function chamfers(piece, origin: CFrame, host: Part, look, longEdgesOnly: 
 end
 
 local function buildFlat(piece, origin: CFrame, parent: Instance): Part
-	local look = VisualStyle.TileLook[piece.Type] or VisualStyle.TileLook.Plain
+	local look = if piece.Kind == "Hub" then VisualStyle.HubLook else VisualStyle.TileLook[piece.Type] or VisualStyle.TileLook.Plain
 	local top = piece.TopA
 	local body = newPart(
 		"Tile_" .. piece.Key,
@@ -273,7 +273,7 @@ local function buildSteps(piece, origin: CFrame, parent: Instance): Part
 			if i == 1 then "Tile_" .. piece.Key else "Step",
 			size,
 			origin * CFrame.new(x, base + height / 2, z),
-			if i % 2 == 0 then Palette.StoneBase else Palette.StoneLight,
+			Palette.StoneBase, -- one tone: the treads read from their edges, not from stripes
 			VisualStyle.Materials.Stone,
 			parent
 		)

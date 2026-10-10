@@ -27,6 +27,14 @@ VisualStyle.Palette = {
 -- How each tile type looks (see the style guide, "Shape language"): a dark body, a lighter chamfered trim, and a coloured
 -- top inset that carries the type. Launchers (Bounce, Lift) are discs sitting on a tile.
 VisualStyle.TileBody = VisualStyle.Palette.StoneShadow
+-- The spawn hub's top: darker than a plain tile, because the player's light is on it most of the time and a pale hub
+-- would compete with the gifts. Its emblem carries its identity.
+VisualStyle.HubLook = {
+	Inset = VisualStyle.Palette.StoneBase:Lerp(VisualStyle.Palette.StoneShadow, 0.5),
+	InsetMaterial = "Stone",
+	Trim = VisualStyle.Palette.StoneLight,
+	TrimMaterial = "Stone",
+}
 VisualStyle.TileLook = {
 	Plain = {
 		Inset = VisualStyle.Palette.StoneBase,
@@ -34,7 +42,14 @@ VisualStyle.TileLook = {
 		Trim = VisualStyle.Palette.StoneLight,
 		TrimMaterial = "Stone",
 	},
-	Rich = { Inset = VisualStyle.Palette.Amber, InsetMaterial = "Painted", Trim = VisualStyle.Palette.StoneLight, TrimMaterial = "Stone" },
+	-- Reward tiles: the top is stone tinted toward the reward colour and the full colour is only the thin edge trim, so a
+	-- big slab never outshines the gifts on it (style guide: the brightest, warmest thing must be a reward).
+	Rich = {
+		Inset = VisualStyle.Palette.Amber:Lerp(VisualStyle.Palette.StoneBase, 0.55),
+		InsetMaterial = "Stone",
+		Trim = VisualStyle.Palette.Amber,
+		TrimMaterial = "Painted",
+	},
 	Brittle = {
 		Inset = VisualStyle.Palette.StoneShadow,
 		InsetMaterial = "Stone",
@@ -48,7 +63,12 @@ VisualStyle.TileLook = {
 		Trim = VisualStyle.Palette.StoneLight,
 		TrimMaterial = "Stone",
 	},
-	Gilded = { Inset = VisualStyle.Palette.Gold, InsetMaterial = "Metal", Trim = VisualStyle.Palette.StoneLight, TrimMaterial = "Stone" },
+	Gilded = {
+		Inset = VisualStyle.Palette.Gold:Lerp(VisualStyle.Palette.StoneBase, 0.5),
+		InsetMaterial = "Stone",
+		Trim = VisualStyle.Palette.Gold,
+		TrimMaterial = "Metal",
+	},
 	Bounce = {
 		Inset = VisualStyle.Palette.FrostTeal,
 		InsetMaterial = "Painted",
@@ -66,18 +86,25 @@ VisualStyle.VariantColors = {
 }
 
 VisualStyle.Materials = {
-	Stone = Enum.Material.Slate, -- swap for the VoidStone MaterialVariant once it exists
+	Stone = Enum.Material.Slate, -- textured with a MaterialVariant (MaterialVariants below)
 	Painted = Enum.Material.SmoothPlastic,
 	Metal = Enum.Material.Metal,
-	Glass = Enum.Material.Glass,
-	Emissive = Enum.Material.Neon,
+	Glass = Enum.Material.Glass, -- untextured: see-through shells
+	Emissive = Enum.Material.Neon, -- untextured: light sources
 	Shield = Enum.Material.ForceField,
+}
+
+-- The MaterialVariant each base material is drawn with (PartUtil.SetMaterial applies it), so every opaque surface
+-- has a texture at one texel density (512 px per 16 studs). Declared in default.project.json (MaterialService);
+-- textures drawn by tools/art/voidstone.py and tools/art/painted.py.
+VisualStyle.MaterialVariants = {
+	[Enum.Material.Slate] = "VoidStone",
+	[Enum.Material.SmoothPlastic] = "VoidPaint",
+	[Enum.Material.Metal] = "VoidGilt",
 }
 
 VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
-	Ambient = Color3.fromRGB(110, 124, 168), -- raised so the play area and the player read; the void stays dark through the atmosphere
-	OutdoorAmbient = Color3.fromRGB(150, 166, 214),
 	Brightness = 3,
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
@@ -87,13 +114,26 @@ VisualStyle.Lighting = {
 	ColorCorrection = { Contrast = 0.08, Saturation = 0.05 },
 }
 
--- Depth bands change only the void and fog colours, never meaning colours.
+-- The world colour grade (style guide "Colour grade"): fog, void, ambient light and a whisper of tint all share one hue,
+-- so stone, sky and fog read as one mood. Each Depth band only picks the hue; saturation and value come from here, so
+-- every band stays dark and muted (darker and less saturated than a neon-blue look) and the meaning colours (amber
+-- reward, teal player, red danger, plum curse) read the same in all of them. Values are HSV saturation and value.
+VisualStyle.Grade = {
+	Fog = { Saturation = 0.45, Value = 0.28 },
+	Void = { Saturation = 0.5, Value = 0.11 },
+	-- Ambient is what the play area is lit by: muted, so tile tops take the band's hue without recolouring a gift.
+	Ambient = { Saturation = 0.12, Value = 0.66 },
+	OutdoorAmbient = { Saturation = 0.1, Value = 0.84 },
+	Tint = { Saturation = 0.02, Value = 1 },
+}
+
+-- Depth bands (every 25 Depth): the band's hue in degrees; Dim scales the fog and void value (Abyss is darker).
 VisualStyle.DepthBands = {
-	{ MinDepth = 1, Name = "Shallows", Fog = Color3.fromHex("1E2A44"), Void = Color3.fromHex("141B30") },
-	{ MinDepth = 25, Name = "Tide", Fog = Color3.fromHex("1C3B44"), Void = Color3.fromHex("0C1E22") },
-	{ MinDepth = 50, Name = "Dusk", Fog = Color3.fromHex("33294A"), Void = Color3.fromHex("161226") },
-	{ MinDepth = 75, Name = "Ash", Fog = Color3.fromHex("3A3A40"), Void = Color3.fromHex("18181C") },
-	{ MinDepth = 100, Name = "Abyss", Fog = Color3.fromHex("141A2C"), Void = Color3.fromHex("06080F") },
+	{ MinDepth = 1, Name = "Shallows", Hue = 225, Dim = 1 }, -- navy
+	{ MinDepth = 25, Name = "Drift", Hue = 190, Dim = 1 }, -- dusk teal
+	{ MinDepth = 50, Name = "Hollow", Hue = 285, Dim = 1 }, -- plum
+	{ MinDepth = 75, Name = "Cinder", Hue = 18, Dim = 1.2 }, -- ember (muted, so amber rewards still stand out)
+	{ MinDepth = 100, Name = "Abyss", Hue = 228, Dim = 0.7 }, -- near-black navy
 }
 
 function VisualStyle.GetDepthBand(depth: number)
@@ -104,6 +144,25 @@ function VisualStyle.GetDepthBand(depth: number)
 		end
 	end
 	return current
+end
+
+local function graded(hue: number, target, dim: number): Color3
+	return Color3.fromHSV(hue / 360, target.Saturation, target.Value * dim)
+end
+
+-- What a band sets, per instance: { Atmosphere = props, Lighting = props, ColorCorrection = props }. The server applies
+-- it (EnvironmentService) and the client tweens to it when the Depth band changes (EnvironmentController).
+function VisualStyle.BandLook(depth: number)
+	local band = VisualStyle.GetDepthBand(depth)
+	local grade = VisualStyle.Grade
+	return {
+		Atmosphere = { Color = graded(band.Hue, grade.Fog, band.Dim), Decay = graded(band.Hue, grade.Void, band.Dim) },
+		Lighting = {
+			Ambient = graded(band.Hue, grade.Ambient, 1),
+			OutdoorAmbient = graded(band.Hue, grade.OutdoorAmbient, 1),
+		},
+		ColorCorrection = { TintColor = graded(band.Hue, grade.Tint, 1) },
+	}
 end
 
 return VisualStyle

@@ -244,7 +244,7 @@ function PropBuilder.SetMineArmed(mine: Part, armed: boolean)
 	local core = mine:FindFirstChild("Core") :: Part?
 	if core then
 		core.Color = if armed then Palette.SignalRed else Palette.StoneShadow
-		core.Material = if armed then Materials.Emissive else Materials.Painted
+		PartUtil.SetMaterial(core, if armed then Materials.Emissive else Materials.Painted)
 	end
 end
 

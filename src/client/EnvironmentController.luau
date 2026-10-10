@@ -1,5 +1,5 @@
--- EnvironmentController: tints the fog and the void to the player's Depth band (Shallows, Tide, Dusk, Ash, Abyss).
--- Only the void and fog colours change, never the colours that carry meaning (see VisualStyle.DepthBands).
+-- EnvironmentController: tweens the world colour grade (fog, void, ambient light, tint) to the player's Depth band
+-- (Shallows, Drift, Hollow, Cinder, Abyss; VisualStyle.BandLook). Meaning colours never change (see VisualStyle.Grade).
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -21,12 +21,18 @@ local function applyBand(depth: number)
 		return
 	end
 	currentBand = band
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if not atmosphere then
-		return
-	end
+	local look = VisualStyle.BandLook(depth)
 	local info = TweenInfo.new(Config.Environment.BandTweenSeconds, Enum.EasingStyle.Sine)
-	TweenService:Create(atmosphere, info, { Color = band.Fog, Decay = band.Void }):Play()
+	local targets: { [string]: Instance? } = {
+		Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere"),
+		Lighting = Lighting,
+		ColorCorrection = Lighting:FindFirstChildOfClass("ColorCorrectionEffect"),
+	}
+	for key, instance in targets do
+		if instance then
+			TweenService:Create(instance, info, look[key]):Play()
+		end
+	end
 end
 
 -- A soft, cool light on the player: the play area is lit and the void is not, but the character always reads clearly.

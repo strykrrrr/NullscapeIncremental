@@ -1,7 +1,7 @@
 -- ScreenshotRig: Studio-only scene setup for visual verification (the roblox-visual-verify skill). In EDIT mode it builds
 -- plots from fixed seeds with the real TileGen and PlotBuilder, lights them like the game (EnvironmentService), places a
--- stand-in character and gifts, and returns the named camera presets (plot_topdown, plot_34, player_height, hub_close, and
--- spire_view on plots with a spire) so
+-- stand-in character, gifts and the beacon (raised, its beam off), and returns the named camera presets (plot_topdown,
+-- plot_34, player_height, hub_close, gift_close, and spire_view on plots with a spire) so
 -- every before/after capture uses the same scene and cameras. It reports the Studio viewport size with every setup and
 -- check, and warns when it differs from the baseline's (a wider window shows a plot smaller, so the comparison would be
 -- unfair). Teardown removes everything and restores Lighting.
@@ -39,7 +39,9 @@ local LIGHTING_PROPS = {
 }
 local EYE = 5 -- eye height above the surface (a default character is ~5 studs)
 local FOLLOW_BACK, FOLLOW_UP = 14, 4 -- player_height: the camera sits behind and above the character, like gameplay
-local HUB_CLOSE = 12
+local SIDE_STEP = 5 -- the character stands this far to the side of the hub's centre line, so the camera clears the beacon
+local HUB_CLOSE, HUB_CLOSE_UP, HUB_CLOSE_AIM = 16, 9, 6 -- hub_close frames the hub top and the whole raised beacon
+local GIFT_CLOSE = 8 -- gift_close: this far from the normal gift nearest the hub, a little above it
 local SPIRE_VIEW_BACK, SPIRE_VIEW_UP = 70, 18 -- spire_view: this far from the spire's core, toward the hub, and above its middle
 local GIFTS_PER_TILE = 2
 local GOLDEN_EVERY = 7 -- every Nth gift placed is golden
@@ -138,7 +140,8 @@ local function placeCharacter(parent: Instance, feet: Vector3, facing: Vector3)
 	dressLikeThePlayer(model, torso)
 end
 
-local function placeGifts(model: Model, parts: { [string]: Part }, seed: number)
+local function placeGifts(model: Model, parts: { [string]: Part }, seed: number): { Part }
+	local gifts = {}
 	local rng = Random.new(seed)
 	local keys = {}
 	for key in parts do
@@ -154,10 +157,30 @@ local function placeGifts(model: Model, parts: { [string]: Part }, seed: number)
 				local golden = n % GOLDEN_EVERY == 0
 				local spot = PlotBuilder.GiftSpot(tile, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5)
 				local gift = PropBuilder.Gift(if golden then "Golden" else "Normal", spot, true, golden)
+				gift:SetAttribute("Golden", golden)
 				gift.Parent = model
+				table.insert(gifts, gift)
 			end
 		end
 	end
+	return gifts
+end
+
+-- gift_close: the normal gift nearest the hub, seen from the hub's side and a little above.
+local function giftClose(gifts: { Part }, hubTop: Vector3): Camera?
+	local best, bestDistance = nil, math.huge
+	for _, gift in gifts do
+		local d = (gift.Position - hubTop).Magnitude
+		if not gift:GetAttribute("Golden") and d < bestDistance then
+			best, bestDistance = gift, d
+		end
+	end
+	if not best then
+		return nil
+	end
+	local toHub = Vector3.new(hubTop.X - best.Position.X, 0, hubTop.Z - best.Position.Z)
+	toHub = if toHub.Magnitude > 1 then toHub.Unit else Vector3.new(1, 0, 0)
+	return camera(best.Position + toHub * GIFT_CLOSE + Vector3.new(0, GIFT_CLOSE * 0.4, 0), best.Position)
 end
 
 -- Camera presets for one built plot, plus where the character stands and which way it faces (at the hub's edge, toward
@@ -181,7 +204,8 @@ local function presetsFor(plot, origin: Vector3): ({ [string]: Camera }, Vector3
 	away = if away.Magnitude > 5 then away.Unit else Vector3.new(1, 0, 1).Unit
 	local farPoint = origin + Vector3.new(far.X, far.TopA, far.Z)
 	local facing = Vector3.new(farPoint.X - hubTop.X, 0, farPoint.Z - hubTop.Z).Unit
-	local feet = hubTop + facing * (plot.Hub.SizeX / 2 - 3)
+	local side = facing:Cross(Vector3.yAxis)
+	local feet = hubTop + facing * (plot.Hub.SizeX / 2 - 3) + side * SIDE_STEP
 	local distance = span * 0.9 + 40
 	local cameras = {
 		plot_topdown = camera(centre + Vector3.new(0, span * 1.4 + 60, 0.5), centre),
@@ -191,7 +215,7 @@ local function presetsFor(plot, origin: Vector3): ({ [string]: Camera }, Vector3
 			feet - facing * FOLLOW_BACK + Vector3.new(0, EYE + FOLLOW_UP, 0),
 			Vector3.new(farPoint.X, hubTop.Y + EYE, farPoint.Z)
 		),
-		hub_close = camera(hubTop + away * HUB_CLOSE + Vector3.new(0, HUB_CLOSE * 0.6, 0), hubTop),
+		hub_close = camera(hubTop + away * HUB_CLOSE + Vector3.new(0, HUB_CLOSE_UP, 0), hubTop + Vector3.new(0, HUB_CLOSE_AIM, 0)),
 	}
 	-- spire_view: the first spire seen from the hub's side, framed on the middle of its climb.
 	local spire = plot.Spires and plot.Spires[1]
@@ -257,8 +281,11 @@ function ScreenshotRig.Setup(specs: { PlotSpec }, baseline: { number }?): { [str
 		model.Name = name
 		model.Parent = folder
 		local parts = PlotBuilder.Build(plot, model, CFrame.new(origin))
-		placeGifts(model, parts, spec.Seed)
+		local gifts = placeGifts(model, parts, spec.Seed)
 		local cameras, feet, facing = presetsFor(plot, origin)
+		local hubTop = origin + Vector3.new(plot.Hub.X, plot.Hub.TopA, plot.Hub.Z)
+		cameras.gift_close = giftClose(gifts, hubTop)
+		PropBuilder.Beacon(model, hubTop, nil, false)
 		placeCharacter(model, feet, facing)
 		local islands, count = {}, 0
 		for _, p in plot.Pieces do
@@ -276,6 +303,12 @@ function ScreenshotRig.Setup(specs: { PlotSpec }, baseline: { number }?): { [str
 	end
 	local viewport, warning = ScreenshotRig.CheckViewport(baseline)
 	return { Plots = out, Viewport = viewport, Warning = warning }
+end
+
+-- Re-grades the rigged scene to the colour band of `depth` (VisualStyle.BandLook), as a player at that Depth sees it.
+function ScreenshotRig.SetDepth(depth: number)
+	assertStudio()
+	EnvironmentService.ApplyLighting(depth)
 end
 
 -- Removes the rig's plots and scenery and puts Lighting back exactly as it was. Safe to call when nothing is rigged.

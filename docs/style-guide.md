@@ -146,9 +146,9 @@ The whole game uses six materials. A small, fixed material set is what stops ass
 
 | Material | Used for | Settings |
 | --- | --- | --- |
-| VoidStone (custom MaterialVariant on Slate) | Tiles, altars, beacon base, islands | Low-contrast, soft hand-painted look; StudsPerTile 16 so it never shows obvious repeats |
-| SmoothPlastic | Gifts, enemy bodies, UI props, ribbons | Matte; colours from the palette only |
-| Metal | Golden gifts, gilded trims, beacon fittings | Gold or Stone Light colour, never chrome-grey |
+| VoidStone (custom MaterialVariant on Slate) | Tiles, altars, beacon base, islands | Low-contrast, soft chiselled facets, painted blotches, rare faint cracks; StudsPerTile 16, Organic pattern so it never shows obvious repeats |
+| SmoothPlastic, drawn as VoidPaint | Gifts, enemy bodies, UI props, ribbons | Matte, very faint painted brush strokes; colours from the palette only |
+| Metal, drawn as VoidGilt | Golden gifts, gilded trims, beacon fittings | Soft sheen bands and fine brushed streaks; Gold or Stone Light colour, never chrome-grey |
 | Glass | Ice tiles, the beacon lantern shell | Transparency 0.25–0.4, Reflectance ≤ 0.1 |
 | Neon | Small emissive cores only | See neon rules |
 | ForceField | Shields only | Frost Teal |
@@ -156,6 +156,8 @@ The whole game uses six materials. A small, fixed material set is what stops ass
 **Banned:** default textured materials (Grass, Brick, Wood, Concrete, DiamondPlate, CorrodedMetal, Foil, Fabric). They are the main reason Roblox games look like free models.
 
 **Max 3 materials per asset.** If an asset needs a fourth, simplify the design.
+
+**Every opaque surface is textured, at one fidelity.** Flat untextured parts are what make a build read as placeholder. Stone, painted and metal surfaces all use our own MaterialVariants (512 px per 16 studs, so every surface has the same texel density); their colour maps are near-white, so the part colour from the palette still sets the colour. Only Glass, Neon and ForceField stay untextured. Textures are drawn in code (`tools/art/`), declared in `default.project.json` and applied through `PartUtil.SetMaterial`.
 
 **Neon rules**
 
@@ -168,13 +170,13 @@ The whole game uses six materials. A small, fixed material set is what stops ass
 | Setting | Value |
 | --- | --- |
 | Technology | Future |
-| Ambient / OutdoorAmbient | (40, 46, 64) / (70, 80, 110) — raise if the character reads too dark |
-| Brightness | 1.5 |
+| Ambient / OutdoorAmbient | From the colour grade (below): the band's hue at saturation 0.12 / 0.10, value 0.66 / 0.84 |
+| Brightness | 3 |
 | EnvironmentDiffuseScale / SpecularScale | 0.4 / 0.3 |
 | ClockTime | 0 (moonlit, key light from a custom moon direction) |
-| Atmosphere | Density 0.35, Offset 0.1, Color Void Mist, Decay Void Deep, Haze 1.5, Glare 0 |
+| Atmosphere | Density 0.38, Offset 0.2, Haze 1.8, Glare 0; Color and Decay from the colour grade |
 | Bloom | Intensity 0.6, Size 24, Threshold 1.6 |
-| ColorCorrection | Contrast 0.08, Saturation 0.05, Tint very slight blue |
+| ColorCorrection | Contrast 0.08, Saturation 0.05, Tint from the colour grade (the band's hue at saturation 0.02) |
 | Sky | Our own skybox: soft blue gradient, faint distant islands, no stars brighter than gifts |
 
 **Readability of the player:** the player character must always read clearly against the void. The play area is lit; the void stays dark. A subtle light that follows the player is allowed.
@@ -186,15 +188,28 @@ The whole game uses six materials. A small, fixed material set is what stops ass
 - Enemies: no lights; their red eye is Neon.
 - Budget: at most 12 dynamic lights per plot at once; extra golden gifts during a collapse skip their light.
 
-**Depth bands** (every 25 Depth, only void colours and fog change)
+**Colour grade** (`VisualStyle.Grade`, `VisualStyle.BandLook`)
 
-| Depth | Band name | Fog / void tint |
-| --- | --- | --- |
-| 1–24 | Shallows | Cool blue (default) |
-| 25–49 | Tide | Blue-green |
-| 50–74 | Dusk | Desaturated violet |
-| 75–99 | Ash | Warm grey |
-| 100+ | Abyss | Near-black blue, stronger fog; cycles through earlier tints each 100 |
+The whole world is graded to one hue, so stone, fog, sky and void read as one mood: our navy, darker and less saturated than a neon-blue look, with warm amber as the accent. Saturated colour stays under about 3% of the frame and only carries meaning (amber reward, teal player, red danger, plum curse). The grade fixes saturation and value; a Depth band only picks the hue.
+
+| Part of the grade | Saturation | Value | Note |
+| --- | --- | --- | --- |
+| Fog (Atmosphere Color) | 0.45 | 0.28 | times the band's Dim |
+| Void (Atmosphere Decay) | 0.5 | 0.11 | times the band's Dim |
+| Ambient / OutdoorAmbient | 0.12 / 0.10 | 0.66 / 0.84 | kept muted so lit gifts and meaning colours do not shift between bands |
+| ColorCorrection tint | 0.02 | 1 | a whisper only |
+
+Target when measured on a capture (`tools/art/measure.py`): void saturation about 0.45–0.55, accents under 3%. Not met yet: the void renders near-fully saturated until our own skybox replaces the engine's empty night sky (models pass, step 2).
+
+**Depth bands** (every 25 Depth; only the grade's hue changes, never a meaning colour)
+
+| Depth | Band name | Hue | Look |
+| --- | --- | --- | --- |
+| 1–24 | Shallows | 225° | Navy (default) |
+| 25–49 | Drift | 190° | Dusk teal |
+| 50–74 | Hollow | 285° | Plum |
+| 75–99 | Cinder | 18° | Ember, muted so amber rewards still stand out (Dim 1.2) |
+| 100+ | Abyss | 228° | Near-black navy (Dim 0.7) |
 
 Tween band changes over 3 seconds between rounds so the shift feels like descending.
 

@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-06",
+  "branch": "models-pass",
+  "step": "1: materials and world grade",
+  "viewport": [2554, 1152],
+  "scene": "ScreenshotRig seed 7, width 5, depth 12; beacon raised (light on, beam off); character 5 studs to the side of the hub's centre line",
+  "cameras": {
+    "plot_34": { "position": [261.416, 330.647, -90.528], "lookAt": [-25.881, 54, 8.963] },
+    "player_height": { "position": [-4.782, 63, 1.769], "lookAt": [78.744, 59, 127.933] },
+    "hub_close": { "position": [15.119, 63, -5.236], "lookAt": [0, 60, 0] },
+    "gift_close": { "position": [17.758, 51.7, -6.739], "lookAt": [25.238, 48.5, -9.578] },
+    "steps": { "position": [-16.1, 52, -60.5], "lookAt": [-10.1, 44, -76.5] }
+  },
+  "before": "main's assets (asset changes stashed), the models-pass rig",
+  "after": "VoidStone / VoidPaint / VoidGilt, darker hub top, reward tiles tinted with full colour on the trim, one-tone steps, colour grade (band 1 unless named)",
+  "bands": "band1..5 = SetDepth 1, 25, 50, 75, 100 at player_height",
+  "measure": "python tools/art/measure.py <shot>: accents 2.8% before, about 1.6% after; void saturation about 1.0 in every band (engine night sky, fixed in step 2)",
+  "review": "fresh reviewer: after better than before; hub top fixed, gold surfaces partly (trim reads two colours under lights, top a little muddy), stripes fixed but steps lost readability; critical: Hollow and Cinder do not read as their hue; void too saturated; debris not graded per band; beacon shaft pale"
+}
