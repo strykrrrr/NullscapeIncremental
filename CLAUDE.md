@@ -2,7 +2,8 @@
 
 Roblox incremental game inspired by Nullscape (fan game).
 
-**The game is being reworked. Read `docs/REWORK.md` first: it beats every other design doc.** Then the Obsidian vault note
+**New session? Read `docs/START_HERE.md` first** (who does what, the rules, your task card in `docs/TASKS.md`).
+**The game is being reworked. `docs/REWORK.md` is the spec: it beats every other design doc.** Then the Obsidian vault note
 "Nullscape Incremental" (`C:\Users\teres\OneDrive\Documents\Obsidian Vault`) for branches, state and rules. Never work in
 a folder another session uses; one branch and worktree per session. Older docs (`docs/design-plan.md`,
 `docs/style-guide.md`, HANDOFF) describe the pre-rework game and are reference only.
