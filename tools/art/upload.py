@@ -1,6 +1,6 @@
-"""Uploads an FBX to Roblox as a Model asset through Open Cloud and prints the new asset id.
+"""Uploads an FBX (as a Model) or a PNG (as a Decal) to Roblox through Open Cloud and prints the new asset id.
 Reads ROBLOX_API_KEY from the environment (or the Windows user environment) and never prints or logs it.
-Usage: py tools/art/upload.py <file.fbx> <displayName> <userId>"""
+Usage: py tools/art/upload.py <file.fbx|file.png> <displayName> <userId>"""
 import json
 import os
 import sys
@@ -37,8 +37,9 @@ def main():
 
 def run(key):
     path, name, user = sys.argv[1], sys.argv[2], sys.argv[3]
+    is_png = path.lower().endswith(".png")
     request = {
-        "assetType": "Model",
+        "assetType": "Decal" if is_png else "Model",
         "displayName": name,
         "description": "Nullscape Incremental art kit",
         "creationContext": {"creator": {"userId": user}},
@@ -49,7 +50,7 @@ def run(key):
     body = (
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\n\r\n{json.dumps(request)}\r\n"
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{os.path.basename(path)}\"\r\n"
-        "Content-Type: model/fbx\r\n\r\n"
+        f"Content-Type: {'image/png' if is_png else 'model/fbx'}\r\n\r\n"
     ).encode() + content + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(
         "https://apis.roblox.com/assets/v1/assets",
