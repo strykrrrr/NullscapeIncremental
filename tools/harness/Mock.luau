@@ -195,18 +195,15 @@ function Color3Methods.Lerp(self, other, alpha)
 	local function mix(a, b)
 		return (a or 0) + ((b or 0) - (a or 0)) * alpha
 	end
-	return setmetatable(
-		{
-			_type = "Color3",
-			lerp = alpha,
-			from = self,
-			to = other,
-			R = mix(self.R, other.R),
-			G = mix(self.G, other.G),
-			B = mix(self.B, other.B),
-		},
-		Color3Meta
-	)
+	return setmetatable({
+		_type = "Color3",
+		lerp = alpha,
+		from = self,
+		to = other,
+		R = mix(self.R, other.R),
+		G = mix(self.G, other.G),
+		B = mix(self.B, other.B),
+	}, Color3Meta)
 end
 function Color3.fromHex(hex: string)
 	local r, g, b = tonumber(hex:sub(1, 2), 16) or 0, tonumber(hex:sub(3, 4), 16) or 0, tonumber(hex:sub(5, 6), 16) or 0
