@@ -70,7 +70,7 @@ local function meshGift(meshes, kind: string, look, position: Vector3, size: num
 	body.Anchored, body.CanCollide, body.CanTouch, body.CanQuery, body.CastShadow = true, false, false, false, false
 	local ribbon = meshes.Ribbon:Clone()
 	ribbon.Name = "Ribbon"
-	ribbon.Size = cfg.RibbonScale * size
+	ribbon.Size = Vector3.new(cfg.RibbonWidth, cfg.RibbonHeight, cfg.RibbonWidth) * size
 	ribbon.CFrame = body.CFrame * CFrame.new(0, cfg.RibbonLift * size, 0)
 	ribbon.Color = if kind == "Prism" then Palette.Text else Palette.Amber
 	PartUtil.SetMaterial(ribbon, Materials.Painted)
@@ -88,7 +88,7 @@ function PropBuilder.Gift(kind: string, position: Vector3, detail: boolean, ligh
 	if meshes then
 		local body = meshGift(meshes, kind, look, position, size)
 		if kind == "Golden" then
-			local top = (cfg.Mesh.RibbonLift + cfg.Mesh.RibbonScale.Y / 2) * size
+			local top = (cfg.Mesh.RibbonLift + cfg.Mesh.RibbonHeight / 2) * size
 			decor(
 				body :: any,
 				"Knot",

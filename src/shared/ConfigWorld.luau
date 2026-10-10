@@ -21,7 +21,7 @@ World.Props = {
 		DetailLimit = 60, -- gifts waiting beyond this many spawn as a plain cube (plot part budget)
 		LightLimit = 12, -- golden gifts with a light, per plot
 		-- The Blender gift: the ribbon mesh's size and lift as shares of the box size (measured from the exported model).
-		Mesh = { RibbonScale = Vector3.new(1.04, 1.454, 1.04), RibbonLift = 0.207 },
+		Mesh = { RibbonWidth = 1.04, RibbonHeight = 1.454, RibbonLift = 0.207 },
 		LightRange = 8,
 		BobAmplitude = 0.3, -- client-side hover: slow bob and spin
 		BobSpeed = 2.2,
