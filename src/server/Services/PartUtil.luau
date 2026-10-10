@@ -21,7 +21,7 @@ end
 
 -- Welds `decor` to `host` so it moves, falls and is destroyed with it. `collide` keeps floor parts solid and queryable;
 -- decoration is switched off for collision, queries, touches and (when tiny) shadows, per the style guide.
-function PartUtil.Attach(host: Part, decor: Part, collide: boolean)
+function PartUtil.Attach(host: Part, decor: BasePart, collide: boolean)
 	decor.Anchored = false
 	decor.CanCollide = collide
 	decor.CanQuery = collide

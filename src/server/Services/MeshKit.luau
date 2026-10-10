@@ -2,7 +2,7 @@
 -- AssetService:CreateMeshPartAsync and cached as a template; every request clones it, sized from the kit. If a mesh
 -- cannot be loaded (no access, offline Studio) a plain block of the same size stands in, so the game still runs.
 -- It never colours or places anything: PropBuilder does that.
--- Called by PropBuilder.
+-- Called by PropBuilder, PlotBuilder and TileDressing.
 
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,6 +53,15 @@ function MeshKit.Part(prop: string, part: string, scale: number?): (BasePart, Ve
 	clone.Size = def.Size * s
 	clone.Name = part
 	return clone, def.Offset * s
+end
+
+-- Like Part, but stretched to `size` (each axis on its own: rails get longer, rocks deeper). The offset stretches with it.
+function MeshKit.PartSized(prop: string, part: string, size: Vector3): (BasePart, Vector3)
+	local def = AssetIds.Props[prop][part]
+	local clone = template(def.Mesh, def.Size):Clone()
+	clone.Size = size
+	clone.Name = part
+	return clone, def.Offset * size / def.Size
 end
 
 -- Loads every mesh up front (yields), so the first round does not stall while gifts are built.

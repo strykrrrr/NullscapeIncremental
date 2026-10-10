@@ -154,7 +154,7 @@ World.TileGen = {
 	SlopeRiseMax = 5,
 	GiftSlopeMax = 0.2, -- ramps no steeper than this (rise / length) still carry gifts
 	StepRiser = 0.9, -- steps rise at most this much each (the controller can step up 1 stud)
-	Chamfer = 1, -- bevel size on a tile top edge, and the thickness of the coloured top inset
+	Chamfer = 1, -- width of the trim band on a tile's open edge (the kit rail is this wide); inset depth on slopes
 
 	-- Beams and rails: narrow walkways across gaps too wide to jump.
 	BridgeMinGap = 10,
@@ -169,6 +169,7 @@ World.TileGen = {
 	SpireTiers = { 16, 14, 11, 9 }, -- pad sizes from the base up
 	SpireCore = 10.5, -- each tier's inner edge is this far from the spire's centre line (keeps tiers clear of each other)
 	SpireCoreWidth = 12, -- the stone column up the middle that makes a spire read as one tower (tiers sit SpireCore from its axis)
+	SpireCoreDrop = 60, -- the column reaches this far below the base tier's slab
 	SpireCapRise = 6, -- the column rises this far above the top tier...
 	SpireCapWidth = 15, -- ...and ends in a wider cap this big
 	SpireCapHeight = 2,
@@ -181,6 +182,12 @@ World.TileGen = {
 	-- Geometry
 	Thickness = 3, -- every tile is a 3 stud slab (all server maths uses this)
 	PillarDepth = 240, -- how far the tapered pillar under each pad reaches (well past the fog, so height reads)
+	PillarWidth = 0.6, -- the pillar's top width, as a share of the pad's smaller side
+	InsetHeight = 0.2, -- the coloured walkway layer on top of the body
+	UndersideDepth = 0.7, -- the rough rock under a flat tile hangs this share of the tile's smaller side below it...
+	UndersideSpread = 0.98, -- ...and is this share of the tile's footprint, so it tucks under the trim
+	EdgeSnap = 0.05, -- two pieces closer than this (studs) at an edge, and at the same height, count as joined
+	EdgeOverlap = 1, -- ...when they share at least this much of the edge
 	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
 	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Rails = 15, Spires = 20 },
 }

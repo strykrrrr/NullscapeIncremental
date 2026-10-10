@@ -1,0 +1,11 @@
+{
+ "models": {"Gift": 112216208087214, "GoldenGift": 108723510574844, "Beacon": 121476411013575, "HubCrest": 99405171380429, "Debris": 133620606730159, "TileKit": 85683557176483},
+ "meshes": {
+  "Gift.Body": 84264158417043, "Gift.Bow": 115744297667384, "Gift.Ribbon": 127120328500276,
+  "GoldenGift.Bands": 124966355586033, "GoldenGift.Body": 99732680241271, "GoldenGift.Gem": 78574902648157,
+  "Beacon.Base": 134005883001201, "Beacon.Cage": 85685934531640, "Beacon.Collar": 103148321794901, "Beacon.Core": 103780451314896, "Beacon.Pillar": 120002348975038,
+  "HubCrest.Ring": 110302367975040,
+  "Debris.Rock1": 73657475273664, "Debris.Rock2": 131514167277007, "Debris.Rock3": 87400218491378,
+  "TileKit.CornerCap": 100104448132592, "TileKit.CornerGem": 131876360055886, "TileKit.PillarRock": 102454941810745, "TileKit.TrimRail": 108237151968594, "TileKit.Underside": 96453052170935
+ }
+}

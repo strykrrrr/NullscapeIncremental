@@ -2,11 +2,10 @@
 --
 -- One Part per piece carries the attributes the rest of the game reads (Solid, TileType, Tier, Protected, GiftSpot).
 -- Around it, welded and non-colliding for decoration or colliding for floor:
---   * Pads, the hub and arms: a dark body, a lighter 45 degree chamfer trim, and a coloured top inset that carries the
---     tile type. Pads and the hub get four chamfers (6 parts with the body and inset); arms get the two long edges.
+--   * Flat pieces (pads, the hub, arms): a dark body and a coloured top inset that carries the tile type, dressed by
+--     TileDressing with the art kit's trim rails on open edges, corner caps, a rough underside and (pads, hub) a pillar.
 --   * Ramps and beams are tilted slabs; steps are solid treads; rails add two side rails.
 --   * Launchers (bounce / lift) are flat discs sitting on a tile, with a chevron pointing at the tile they launch you to.
---   * Pads and the hub stand on a rough, stepped taper going down into the void.
 --   * A spire gets a stone core column up the middle of its tiers, welded to its base tier; its upper tiers have no
 --     pillar, a bracket from the core holds each one.
 -- It also owns where a gift sits on a built tile (GiftSpot), since it writes the surface attributes that answer it.
@@ -19,14 +18,13 @@ local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
 local MeshKit = require(script.Parent.MeshKit)
 local PartUtil = require(script.Parent.PartUtil)
+local TileDressing = require(script.Parent.TileDressing)
 
 local PlotBuilder = {}
 
 local Palette = VisualStyle.Palette
 local THICK = Config.TileGen.Thickness
 local CHAMFER = Config.TileGen.Chamfer
-local PILLAR_WIDTHS = { 0.6, 0.45, 0.3, 0.16 } -- shares of the pad width, top to bottom: tapers to a rough point
-local PILLAR_TWIST = math.rad(17) -- each segment is turned a little, so the pillar looks hand-cut
 local DISC_HEIGHT = 0.6
 local CHEVRON_ARM = 3.2 -- each bar of a launcher's chevron (light on the pad, so the direction reads at a distance)
 local CHEVRON_WIDTH = 0.9
@@ -113,60 +111,38 @@ local function boxInFrame(
 	)
 end
 
--- ===== Flat pieces: body + chamfer trim + coloured inset =====
+-- ===== Flat pieces: body + coloured inset, dressed with the art kit =====
 
--- Wedges rise toward +Z, so each chamfer is turned to face its high side toward the middle of the tile.
-local function chamfers(piece, origin: CFrame, host: Part, look, longEdgesOnly: boolean)
-	local top = piece.TopA
-	local halfX, halfZ = piece.SizeX / 2, piece.SizeZ / 2
-	local mat = material(look.TrimMaterial)
-	local function wedge(name: string, length: number, x: number, z: number, yaw: number)
-		local part = Instance.new("WedgePart")
-		part.Name = name
-		part.Size = Vector3.new(length, CHAMFER, CHAMFER)
-		part.CFrame = origin * CFrame.new(piece.X + x, top - CHAMFER / 2, piece.Z + z) * CFrame.Angles(0, yaw, 0)
-		part.Anchored = true
-		part.Color = look.Trim
-		part.Material = mat
-		floor(host, part, host:GetAttribute("TileType"))
-	end
-	local alongX = piece.Axis == "X"
-	local northSouth = not longEdgesOnly or alongX -- the +/-Z edges are the long ones when the piece runs along X
-	local eastWest = not longEdgesOnly or not alongX
-	if northSouth then
-		wedge("ChamferSouth", piece.SizeX, 0, halfZ - CHAMFER / 2, math.pi)
-		wedge("ChamferNorth", piece.SizeX, 0, -halfZ + CHAMFER / 2, 0)
-	end
-	if eastWest then
-		local length = piece.SizeZ - (if northSouth then 2 * CHAMFER else 0)
-		wedge("ChamferEast", length, halfX - CHAMFER / 2, 0, -math.pi / 2)
-		wedge("ChamferWest", length, -halfX + CHAMFER / 2, 0, math.pi / 2)
-	end
-end
-
-local function buildFlat(piece, origin: CFrame, parent: Instance): Part
+-- The inset covers the top, minus the trim band on each open edge (where TileDressing puts a rail).
+local function buildFlat(piece, origin: CFrame, parent: Instance, open: TileDressing.OpenEdges): Part
 	local look = VisualStyle.TileLook[piece.Type] or VisualStyle.TileLook.Plain
-	local top = piece.TopA
+	local top, inset = piece.TopA, Config.TileGen.InsetHeight
 	local body = newPart(
 		"Tile_" .. piece.Key,
-		Vector3.new(piece.SizeX, THICK - CHAMFER, piece.SizeZ),
-		origin * CFrame.new(piece.X, top - CHAMFER - (THICK - CHAMFER) / 2, piece.Z),
+		Vector3.new(piece.SizeX, THICK - inset, piece.SizeZ),
+		origin * CFrame.new(piece.X, top - inset - (THICK - inset) / 2, piece.Z),
 		VisualStyle.TileBody,
 		VisualStyle.Materials.Stone,
 		parent
 	)
 	body:SetAttribute("TileType", piece.Type)
-	local inset = newPart(
+	local function band(name: string): number
+		return if open[name] then CHAMFER else 0
+	end
+	local west, east, north, south = band("West"), band("East"), band("North"), band("South")
+	local layer = newPart(
 		"Inset",
-		Vector3.new(piece.SizeX - 2 * CHAMFER, CHAMFER, piece.SizeZ - 2 * CHAMFER),
-		origin * CFrame.new(piece.X, top - CHAMFER / 2, piece.Z),
+		Vector3.new(piece.SizeX - west - east, inset, piece.SizeZ - north - south),
+		origin * CFrame.new(piece.X + (west - east) / 2, top - inset / 2, piece.Z + (north - south) / 2),
 		look.Inset,
 		material(look.InsetMaterial),
 		parent
 	)
-	inset.Transparency = look.InsetTransparency or 0
-	floor(body, inset, piece.Type)
-	chamfers(piece, origin, body, look, piece.Kind == "Arm" or piece.Kind == "Bridge")
+	layer.Transparency = look.InsetTransparency or 0
+	floor(body, layer, piece.Type)
+	TileDressing.Trim(piece, body, origin, open, look)
+	local standsAlone = piece.Kind == "Hub" or (piece.Kind == "Pad" and piece.Group == piece.Island)
+	TileDressing.Underside(piece, body, origin, standsAlone) -- upper spire tiers hang off the core: no pillar
 	return body
 end
 
@@ -288,26 +264,7 @@ local function buildSteps(piece, origin: CFrame, parent: Instance): Part
 	return first
 end
 
--- ===== Pillar and hub emblem =====
-
--- A rough pillar going down into the void: three blocks, each narrower and turned a little more than the one above.
-local function buildPillar(piece, host: Part, origin: CFrame)
-	local base = math.min(piece.SizeX, piece.SizeZ)
-	local segment = Config.TileGen.PillarDepth / #PILLAR_WIDTHS
-	local top = piece.TopA - THICK
-	for i, share in PILLAR_WIDTHS do
-		local width = base * share
-		local part = newPart(
-			"Pillar",
-			Vector3.new(width, segment, width),
-			origin * CFrame.new(piece.X, top - segment * (i - 0.5), piece.Z) * CFrame.Angles(0, PILLAR_TWIST * i, 0),
-			if i == 1 then Palette.StoneBase else Palette.StoneShadow,
-			VisualStyle.Materials.Stone,
-			host
-		)
-		attach(host, part, false)
-	end
-end
+-- ===== Hub emblem =====
 
 -- The hub is larger and raised, with an emblem: a teal inlay square and the kit's violet rune ring where the beacon rises.
 -- Anchored: the hub never falls, so nothing here needs welding.
@@ -345,7 +302,7 @@ end
 local function buildSpireCore(spire, base: Part, origin: CFrame, parent: Instance)
 	local cfg = Config.TileGen
 	local top = spire.Top + cfg.SpireCapRise
-	local bottom = (base:GetAttribute("SurfaceY") :: number) - origin.Position.Y - THICK - cfg.PillarDepth / #PILLAR_WIDTHS
+	local bottom = (base:GetAttribute("SurfaceY") :: number) - origin.Position.Y - THICK - cfg.SpireCoreDrop
 	local core = newPart(
 		"SpireCore",
 		Vector3.new(cfg.SpireCoreWidth, top - bottom, cfg.SpireCoreWidth),
@@ -392,12 +349,12 @@ end
 
 -- ===== Entry point =====
 
-local function buildPiece(piece, origin: CFrame, parent: Instance): Part
+local function buildPiece(piece, origin: CFrame, parent: Instance, pieces): Part
 	local part
 	if piece.Kind == "Launcher" then
 		part = buildLauncher(piece, origin, parent)
 	elseif piece.TopA == piece.TopB then
-		part = buildFlat(piece, origin, parent)
+		part = buildFlat(piece, origin, parent, TileDressing.OpenEdges(piece, pieces))
 	elseif piece.Style == "Steps" then
 		part = buildSteps(piece, origin, parent)
 	else
@@ -415,9 +372,6 @@ local function buildPiece(piece, origin: CFrame, parent: Instance): Part
 	part:SetAttribute("PieceKind", piece.Kind)
 	part:SetAttribute("GiftSpot", piece.Gifts)
 	part:SetAttribute("Protected", piece.Kind == "Hub") -- the hub never falls, and no enemy or altar goes on it
-	if piece.Kind == "Hub" or (piece.Kind == "Pad" and piece.Group == piece.Island) then -- upper spire tiers hang off the core
-		buildPillar(piece, part, origin)
-	end
 	if piece.Kind == "Hub" then
 		buildHubEmblem(piece, part, origin)
 	end
@@ -440,7 +394,7 @@ end
 function PlotBuilder.Build(plot, model: Model, origin: CFrame): { [string]: Part }
 	local parts = {}
 	for _, piece in plot.Pieces do
-		parts[piece.Key] = buildPiece(piece, origin, model)
+		parts[piece.Key] = buildPiece(piece, origin, model, plot.Pieces)
 	end
 	local groupOf = {}
 	for _, piece in plot.Pieces do

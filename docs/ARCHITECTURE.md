@@ -54,7 +54,8 @@ only through public functions or handlers they register.
 | `GiftService` | placing gifts, collecting with the confirm window, golden placement | RoundService, PlotService |
 | `HazardService` | position trail, speed sanity, falls, beacon touches | PlotService |
 | `PlotBuilder` / `PropBuilder` / `PartUtil` / `TileCrumble` | building tiles, gifts and the beacon; tile warnings | RoundService, GiftService |
-| `MeshKit` | MeshParts from the art kit (`AssetIds`), cached templates, block fallback | PropBuilder, PlotBuilder, EnvironmentService |
+| `TileDressing` | art-kit trim rails, corner caps, undersides and pillars on flat tiles; which edges are open | PlotBuilder |
+| `MeshKit` | MeshParts from the art kit (`AssetIds`), cached templates, block fallback; `PartSized` stretches per axis | PropBuilder, PlotBuilder, TileDressing, EnvironmentService |
 | `EnvironmentService` | lighting and the void | Main |
 | `VFXService` | the only way the server shows an effect | RoundService, GiftService |
 | `DebugService` | Studio-only commands | Main |
