@@ -1,6 +1,11 @@
 # Project guide for Claude Code
 
-Roblox incremental game inspired by Nullscape (fan game). Design: `docs/design-plan.md`. Art direction: `docs/style-guide.md`. Read both before large changes.
+Roblox incremental game inspired by Nullscape (fan game).
+
+**The game is being reworked. Read `docs/REWORK.md` first: it beats every other design doc.** Then the Obsidian vault note
+"Nullscape Incremental" (`C:\Users\teres\OneDrive\Documents\Obsidian Vault`) for branches, state and rules. Never work in
+a folder another session uses; one branch and worktree per session. Older docs (`docs/design-plan.md`,
+`docs/style-guide.md`, HANDOFF) describe the pre-rework game and are reference only.
 
 ## Project facts
 - Rojo project: files in `src/` are the source of truth. Never edit scripts directly in Studio; edit files and let Rojo sync.
