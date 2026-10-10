@@ -1,6 +1,6 @@
 """Regenerates src/shared/AssetIds.luau from assets/blender/out/manifest.json (sizes and offsets from kit.py) and
 assets/blender/out/mesh_ids.json (model ids from tools/art/upload.py, mesh ids read in Studio with
-InsertService:LoadAsset). Usage: python3 tools/art/assetids.py"""
+InsertService:LoadAsset; sky images likewise from the uploaded decals). Usage: python3 tools/art/assetids.py"""
 import json
 import os
 
@@ -32,6 +32,8 @@ def main():
             mesh = ids["meshes"][f"{prop}.{part}"]
             lines.append(f'\t\t{part} = {{ Mesh = "rbxassetid://{mesh}", Size = {vec(d["Size"])}, Offset = {vec(d["Offset"])} }},')
         lines.append("\t},")
+    lines += ["}", "", "-- The void skybox (assets/sky/skybox.py), one image per Sky slot.", "AssetIds.Sky = {"]
+    lines += [f'\t{face} = "rbxassetid://{image}",' for face, image in ids.get("sky", {}).items()]
     lines += ["}", "", "return AssetIds", ""]
     with open(os.path.join(ROOT, "src", "shared", "AssetIds.luau"), "w") as f:
         f.write("\n".join(lines))

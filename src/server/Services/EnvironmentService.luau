@@ -1,5 +1,6 @@
 -- EnvironmentService: the void the game floats in. Removes the template's Baseplate, SpawnLocation and default sky
--- (players spawn on their plot's hub), applies VisualStyle.Lighting, and scatters faint floating debris for depth.
+-- (players spawn on their plot's hub), applies VisualStyle.Lighting with the kit's void skybox (a cloud sea far below,
+-- a glowing horizon; assets/sky/skybox.py), and scatters faint floating debris for depth.
 -- Depth-band fog tints are client-side (EnvironmentController), since each player can be at a different Depth.
 
 local Lighting = game:GetService("Lighting")
@@ -7,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared.AssetIds)
 local Config = require(Shared.Config)
 local VisualStyle = require(Shared.VisualStyle)
 local MeshKit = require(script.Parent.MeshKit)
@@ -78,14 +80,14 @@ function EnvironmentService.ApplyLighting()
 	correction.Saturation = style.ColorCorrection.Saturation
 	correction.TintColor = style.ColorCorrection.TintColor or Color3.new(1, 1, 1)
 
-	-- A sky with no textures, stars or sun: the dark gradient comes from the atmosphere's colour and decay.
-	if Lighting:FindFirstChild("VoidSky") then
-		return
-	end
-	local sky = Instance.new("Sky")
+	-- The kit skybox; no sun, moon or engine stars (the skybox has its own).
+	local sky = (Lighting:FindFirstChild("VoidSky") or Instance.new("Sky")) :: Sky
 	sky.Name = "VoidSky"
 	sky.StarCount = 0
 	sky.CelestialBodiesShown = false
+	for face, image in AssetIds.Sky do
+		(sky :: any)["Skybox" .. face] = image
+	end
 	sky.Parent = Lighting
 end
 
@@ -116,26 +118,9 @@ function EnvironmentService.ScatterDebris(parent: Instance)
 	folder.Parent = parent
 end
 
-function EnvironmentService.BuildVoidFloor(parent: Instance)
-	local cfg = Config.Environment
-	local floor = Instance.new("Part")
-	floor.Name = "VoidFloor"
-	floor.Anchored = true
-	floor.CanCollide = false
-	floor.CanTouch = false
-	floor.CanQuery = false
-	floor.CastShadow = false
-	floor.Size = Vector3.new(cfg.VoidFloorSize, 4, cfg.VoidFloorSize)
-	floor.Position = Vector3.new(0, cfg.VoidFloorY, 0)
-	floor.Color = VisualStyle.Palette.VoidMist:Lerp(VisualStyle.Palette.VoidDeep, cfg.VoidFloorTone)
-	floor.Material = VisualStyle.Materials.Stone
-	floor.Parent = parent
-end
-
 function EnvironmentService.Start()
 	removeTemplateScenery()
 	EnvironmentService.ApplyLighting()
-	EnvironmentService.BuildVoidFloor(Workspace)
 	task.spawn(function()
 		MeshKit.Preload() -- the kit meshes load once (this yields); rounds then build without stalling
 		EnvironmentService.ScatterDebris(Workspace)

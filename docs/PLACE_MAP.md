@@ -16,7 +16,7 @@ losing the place file loses very little (see "Studio-only assets" at the end).
 | --- | --- |
 | `Camera`, `Terrain` | Defaults, empty terrain. **[Studio-only]** (nothing to preserve) |
 | *(at runtime)* `Plots/<name>_Plot` | One Model per player plot, built by `RoundService` / `PlotBuilder` (about 140 parts at Depth 1). |
-| *(at runtime)* `VoidFloor`, `VoidDebris` | Created by `EnvironmentService`. |
+| *(at runtime)* `VoidDebris` | Created by `EnvironmentService`. |
 
 ## ReplicatedStorage
 

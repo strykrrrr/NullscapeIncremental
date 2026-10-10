@@ -60,4 +60,14 @@ AssetIds.Props = {
 	},
 }
 
+-- The void skybox (assets/sky/skybox.py), one image per Sky slot.
+AssetIds.Sky = {
+	Ft = "rbxassetid://128461210400504",
+	Bk = "rbxassetid://119114893599329",
+	Lf = "rbxassetid://72174225866517",
+	Rt = "rbxassetid://71286203095739",
+	Up = "rbxassetid://134379895078209",
+	Dn = "rbxassetid://73026600930039",
+}
+
 return AssetIds
