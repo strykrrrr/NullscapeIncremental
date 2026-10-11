@@ -65,7 +65,8 @@ def _set_x(bone, x_degrees, z_degrees=0.0):
 
 
 def solve(clip):
-    """Keys clip.HEIGHT on the root and solves every clip.STANCE frame. Returns the worst ankle miss in studs."""
+    """Keys clip.HEIGHT on the root and solves every clip.STANCE frame (one (side, toe y, pitch, hip_out) tuple, or a
+    list of them when both feet are down). Returns the worst ankle miss in studs."""
     import bpy
 
     armature = bpy.data.objects[ARMATURE]
@@ -76,9 +77,10 @@ def solve(clip):
         root.location[1] = height
         root.keyframe_insert("location", index=1, frame=frame, group="LowerTorso")
     worst = 0.0
-    for frame, (side, toe_y, pitch, hip_out) in sorted(clip.STANCE.items()):
+    for frame, feet in sorted(clip.STANCE.items()):
         scene.frame_set(frame)
-        worst = max(worst, _solve_leg(armature, side, _ankle_target(toe_y, pitch), pitch, hip_out, frame))
+        for side, toe_y, pitch, hip_out in feet if isinstance(feet, list) else [feet]:  # one foot or both
+            worst = max(worst, _solve_leg(armature, side, _ankle_target(toe_y, pitch), pitch, hip_out, frame))
     _smooth(bpy.data.actions[clip.ACTION])
     return worst
 
