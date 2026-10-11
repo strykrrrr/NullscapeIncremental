@@ -47,7 +47,8 @@ OVERLAP = {"UpperTorso": 1, "Head": 2, "RightUpperArm": 1, "RightLowerArm": 2, "
 KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 KEYS[1] = run._pose(1)
 # Root height on every frame, fitted in Blender (lowest part of the body on the floor).
-HEIGHT = {f: 0.0 for f in range(1, 25)}
-HEIGHT[1] = -0.16
+HEIGHT = {1: -0.16, 2: -0.049, 3: -0.126, 4: -0.158, 5: -0.273, 6: -0.385, 7: -0.575, 8: -0.689, 9: -0.692, 10: -0.696,
+          11: -0.699, 12: -0.702, 13: -0.704, 14: -0.705, 15: -0.704, 16: -0.702, 17: -0.698, 18: -0.694, 19: -0.689,
+          20: -0.684, 21: -0.68, 22: -0.677, 23: -0.675, 24: -0.674}
 for _f in KEYS:
     KEYS[_f]["height"] = HEIGHT[_f]
