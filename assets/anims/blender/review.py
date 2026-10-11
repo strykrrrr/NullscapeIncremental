@@ -32,6 +32,43 @@ def block(clip, review_dir=None, label=None):
     return results
 
 
+OVERLAP_BONES = ("Head", "LeftLowerArm", "RightLowerArm")
+
+
+def build(clip, overlap=1):
+    """Rebuilds clip.ACTION from scratch: blocking keys, Bezier polish, cyclic curves for a loop, and the head and
+    forearms trailing the body by `overlap` frames. Returns the skill's final audit."""
+    import bpy
+
+    old = bpy.data.actions.get(clip.ACTION)
+    if old:
+        bpy.data.actions.remove(old)
+    errors = {f: r["errors"] for f, r in block(clip).items() if not r["ok"]}
+    if errors:
+        return {"ok": False, "errors": errors}
+    animation_tools.polish_curves(ARMATURE, clip.ACTION)
+    curves = animation_tools._action_fcurves(bpy.data.actions[clip.ACTION])
+    looping = getattr(clip, "LOOP", None) is not None
+    for curve in curves:
+        if looping and not any(m.type == "CYCLES" for m in curve.modifiers):
+            curve.modifiers.new("CYCLES")
+        if overlap and "rotation" in curve.data_path and any(f'"{b}"' in curve.data_path for b in OVERLAP_BONES):
+            for point in curve.keyframe_points:
+                for attr in ("co", "handle_left", "handle_right"):
+                    getattr(point, attr).x += overlap
+        curve.update()
+    start, end = clip.LOOP if looping else (min(clip.KEYS), max(clip.KEYS))
+    return animation_tools.audit_action(
+        ARMATURE,
+        clip.ACTION,
+        loop_start=start,
+        loop_end=end,
+        loop_required=looping,
+        contacts_required=False,  # in-place locomotion: the stance foot travels back with the ground by design
+        audit_stage="FINAL",
+    )
+
+
 def strip(frames, out_path, side=True, size=320):
     """Renders `frames` from one fixed orthographic camera (side or three-quarter front) and saves them side by side,
     so height changes between frames stay readable. Review-only objects live in the export-excluded Review collection."""
@@ -49,9 +86,10 @@ def strip(frames, out_path, side=True, size=320):
         cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
         coll.objects.link(cam)
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 6.2
-    cam.location = Vector((9, 0, 4.0)) if side else Vector((6.5, 7.5, 5.0))
-    direction = Vector((0, 0, 4.0)) - cam.location
+    cam.data.ortho_scale = 6.4
+    target = Vector((0, 0, 4.5))
+    cam.location = target + (Vector((9, 0, 0)) if side else Vector((6.8, 8.8, 2.2)))
+    direction = target - cam.location
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     old = (scene.camera, scene.render.resolution_x, scene.render.resolution_y, scene.render.filepath)
     scene.camera = cam
