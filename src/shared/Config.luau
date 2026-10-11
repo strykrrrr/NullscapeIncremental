@@ -138,6 +138,45 @@ Config.Camera = {
 	TiltTurnRate = 4, -- rad/s of heading change that counts as a full turn
 	TiltSmoothing = 8,
 	PickupFovPunch = 1.2, -- degrees added on each pickup (the FOV eases back)
+	-- Framing (CameraMath.Framing): the camera shows you the move.
+	Frame = {
+		Distance = 11, -- studs behind the character at a walk
+		Height = 2.6, -- pivot above the root
+		Shoulder = 1.6, -- over the right shoulder
+		Fov = 70,
+		SpeedFrom = 14, -- from this speed...
+		SpeedTo = 38, -- ...to this, the camera pulls back and widens
+		SpeedDistance = 4,
+		SpeedFov = 16,
+		FlowStateAt = 0.95, -- flow meter share for flow state
+		FlowStateFov = 5,
+		Slide = { Distance = -3, Height = -1.4, Fov = 6 },
+		WallRun = { Side = 4, Distance = 1.5, Tilt = 9 },
+		WallClimb = { Distance = 2, Pitch = 12 },
+		Skydive = { After = 0.55, Ramp = 0.6, Height = 9, Distance = 6, Pitch = -38, Fov = 8 },
+	},
+	-- Follow: how quickly each part of the framing catches up (1/s; higher is snappier).
+	Follow = {
+		Horizontal = 18, -- the pivot trails the character a touch
+		Vertical = 9, -- softer vertically, so jumps and landings don't jerk the view
+		Framing = 5, -- distance / side / height changes blend in
+		Fov = 7,
+		Tilt = 6,
+		AutoYaw = 1.6, -- at speed, with no camera input for AutoYawDelay seconds, the view swings behind your run
+		AutoYawDelay = 1.2,
+		AutoYawSpeed = 18, -- ...only above this speed
+	},
+	Orbit = {
+		MouseSensitivity = 0.0035, -- radians per pixel (times the player's Roblox mouse sensitivity)
+		TouchSensitivity = 0.007,
+		GamepadSpeed = 3.2, -- radians/s at full stick
+		PitchMin = -70, -- degrees
+		PitchMax = 50,
+		ZoomMin = 6,
+		ZoomMax = 22,
+		ZoomStep = 1.5,
+	},
+	CollisionRadius = 0.6, -- the camera keeps this far from walls
 	Blur = { Collapse = 14, Bank = 10, Fell = 18, Seconds = 0.45 }, -- full-screen blur pulse size, fading out
 	DepthOfField = { FarIntensity = 0.35, FocusDistance = 30, InFocusRadius = 70, NearIntensity = 0 }, -- the void softens with distance
 }

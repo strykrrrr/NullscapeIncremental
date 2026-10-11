@@ -58,6 +58,7 @@ MovementController.Snapshot = {
 	Top = Config.Movement.MaxSpeed,
 	Yaw = 0,
 	Flow = 0, -- flow meter share, 0..1
+	AirTime = 0, -- seconds since leaving the ground (0 while grounded)
 	Move = "None",
 	MoveTime = 0,
 	WallSide = 0,
@@ -208,6 +209,7 @@ local function bind(character: Model)
 	vx, vz = 0, 0
 	local yaw = 0
 	local lastMove = "None"
+	local airStart: number? = nil
 	sliding = false
 	jumpBufferedUntil = 0
 	FlowMath.Fall(flow)
@@ -344,6 +346,12 @@ local function bind(character: Model)
 		snap.Speed, snap.VY, snap.Grounded, snap.Sliding, snap.Top = speed, state.VY, state.Grounded, sliding, top
 		snap.Yaw = yaw
 		snap.Flow = flow.Value / Config.Flow.Max
+		if state.Grounded then
+			airStart = nil
+		else
+			airStart = airStart or now
+		end
+		snap.AirTime = if airStart then now - airStart else 0
 		snap.Move, snap.MoveTime, snap.WallSide = moves.Move, now - moves.Started, moves.WallSide
 		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
 		if sliding and now - lastSlideFx > 0.04 then
@@ -352,14 +360,6 @@ local function bind(character: Model)
 		end
 		root.AssemblyLinearVelocity = Vector3.new(vx, state.VY, vz)
 		root.AssemblyAngularVelocity = Vector3.zero
-
-		-- Camera FOV opens up with speed so going fast feels fast (and slowing down is felt too).
-		local camera = Workspace.CurrentCamera
-		if camera and not ClientState.Settings.ReduceEffects then
-			local fovTop = Config.Movement.MaxSpeed + Config.Surge.Cap
-			local target = 70 + 14 * math.clamp((speed - 10) / (fovTop - 10), 0, 1) + (if sliding then 6 else 0)
-			camera.FieldOfView += (target - camera.FieldOfView) * math.min(1, dt * 6)
-		end
 	end)
 end
 

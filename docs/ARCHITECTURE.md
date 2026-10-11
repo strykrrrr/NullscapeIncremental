@@ -35,7 +35,7 @@ only through public functions or handlers they register.
 | `UpgradeMath` | upgrade cost curves and bulk buying |
 | `ContactMath` | the server's position trail, path distance, what can be collected, pad launch speeds |
 | `EdgeMath` | which stretches of a flat tile's edges face the void (rails and corner caps go only there) |
-| `CameraMath` | camera kick spring, shake curve, landing strength (pure maths for CameraController) |
+| `CameraMath` | camera framing per move, frame-rate independent smoothing, kick spring, shake curve (pure maths for CameraController) |
 | `ParkourMath` | parkour rules: wall slide, vault / mantle / wall classification, wall run, wall jump, roll or stumble |
 | `FlowMath` | the flow meter: move gains, chains, drain, stumble, fall, tiers and their Spark multiplier |
 | `DistrictGen` | seeded rooftop districts: roofs, links (jump, wall run, drop, climb, turns), vaults, Sparks, dive edge, collapse order |
@@ -79,7 +79,7 @@ only through public functions or handlers they register.
 | `HUDController` | Depth/quota panel, currencies, message row, round summary, nearest-gift marker |
 | `ShopController` | the three upgrades and Ignite |
 | `FeedbackController` | gift bob, pickup pops, tile warnings, slide dust, Surge meter, the fall overlay |
-| `CameraController` | camera feel: trauma shake, turn tilt, landing kicks, pickup FOV punch, blur pulses, depth of field |
+| `CameraController` | the game's own third-person camera: orbit input, framing per move (CameraMath), follow, collision, shake, kicks, tilt, FOV, blur |
 | `SoundController` | sound effects from `Config.Sounds` (chained pickup pitch, golden, collapse, bank, fall) |
 | `VFXController` / `VFXLibrary` | pooled effects |
 | `EnvironmentController` | fog tint by Depth, the player light |

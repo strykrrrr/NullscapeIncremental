@@ -28,4 +28,35 @@ return function(test, expect)
 		expect(CameraMath.Decay(0.1, 1.6, 1, 0.3) == 0.3)
 		expect(CameraMath.LandStrength(20, 35, 90) == 0 and CameraMath.LandStrength(90, 35, 90) == 1)
 	end)
+
+	test("camera framing: pulls back and widens with speed, low in slides, out to the side on wall runs, above in a skydive", function()
+		local Config = require("../shared/Config")
+		local f = Config.Camera.Frame
+		local still = CameraMath.Framing({ Speed = 0, Top = 24, Flow = 0 })
+		local fast = CameraMath.Framing({ Speed = 40, Top = 38, Flow = 1 })
+		expect(fast.Distance > still.Distance and fast.Fov > still.Fov + f.SpeedFov, "speed and flow state")
+		local slide = CameraMath.Framing({ Speed = 30, Top = 24, Flow = 0, Sliding = true })
+		expect(slide.Height < still.Height and slide.Distance < CameraMath.Framing({ Speed = 30, Top = 24, Flow = 0 }).Distance)
+		local right = CameraMath.Framing({ Speed = 30, Top = 24, Flow = 0, Move = "WallRun", WallSide = 1 })
+		local left = CameraMath.Framing({ Speed = 30, Top = 24, Flow = 0, Move = "WallRun", WallSide = -1 })
+		expect(right.Side < 0 and left.Side > 0, "swings away from the wall")
+		expect(right.Tilt < 0 and left.Tilt > 0)
+		local dive = CameraMath.Framing({ Speed = 20, Top = 24, Flow = 0, Falling = true, AirTime = 3 })
+		expect(dive.Pitch <= f.Skydive.Pitch + 1e-9 and dive.Height > still.Height + 5, "above, looking down")
+		local short = CameraMath.Framing({ Speed = 20, Top = 24, Flow = 0, Falling = true, AirTime = 0.2 })
+		expect(short.Pitch == 0, "a normal jump does not swing the camera")
+	end)
+
+	test("camera smoothing is frame-rate independent", function()
+		local a, b = 0, 0
+		for _ = 1, 60 do
+			a = CameraMath.Approach(a, 10, 5, 1 / 60)
+		end
+		for _ = 1, 240 do
+			b = CameraMath.Approach(b, 10, 5, 1 / 240)
+		end
+		expect(math.abs(a - b) < 1e-9, ("60 fps %.6f vs 240 fps %.6f"):format(a, b))
+		local ang = CameraMath.ApproachAngle(3, -3, 1000, 1)
+		expect(math.abs(ang - -3) < 1e-6 or math.abs(ang - (-3 + 2 * math.pi)) < 1e-6, "short way round: " .. ang)
+	end)
 end

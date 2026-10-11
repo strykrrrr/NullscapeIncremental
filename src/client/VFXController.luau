@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local VFXMath = require(Shared.VFXMath)
 local ClientState = require(script.Parent.ClientState)
+local CameraController = require(script.Parent.CameraController)
 local VFXLibrary = require(script.Parent.VFXLibrary)
 local PlayVFX = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PlayVFX") :: RemoteEvent
 
@@ -88,12 +89,9 @@ local function pulseLight(holder: BasePart, light)
 	end
 end
 
--- A short FOV kick; MovementController eases the FOV back to its speed target every frame.
+-- A short FOV kick; the camera eases it back.
 local function punchCamera(degrees: number)
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.FieldOfView = math.min(camera.FieldOfView + degrees, 120)
-	end
+	CameraController.PunchFov(degrees)
 end
 
 local function cameraDistance(position: Vector3): number
