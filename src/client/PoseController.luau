@@ -110,6 +110,9 @@ local function bind(character: Model)
 	local lastYaw: number? = nil
 	local slideStart: number? = nil
 	local slideEnd: number? = nil
+	local airStart: number? = nil -- when we left the ground (nil while grounded)
+	local landAt: number? = nil -- when we last touched down
+	local landStrength, lastVY = 0, 0
 	local accumulator, frame = 0, 0
 	local stateName = ""
 	local target: PoseMath.Pose? = nil
