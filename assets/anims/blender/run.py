@@ -17,6 +17,8 @@ against each other and the chest pitches with each step.
 v11 (user: needs more polish; matched against the reference video frame by frame): the reference drives the arms
 from a twisting chest, so the back swing now lifts the upper arm to ~90 behind (nearly level), the forward arm
 reaches ~55, the shoulders twist ~28 against the hips, and the body leans ~25 with the head lifted to look ahead.
+v12 (user's Forsaken reference: the run must read from the camera behind the player): elbows held ~18 degrees out from
+the body, the forward arm pumps higher (~68), and the shoulders twist harder against the hips (~36 / 13 at the stride).
 
 Legs are written in world terms: thigh angle forward of straight down, knee bend, ankle relative to the shin
 (+ points the toes). Arms: upper arm angle forward of straight down in the world, elbow bend, wrist.
@@ -35,14 +37,14 @@ KEY_POSES = {
         "R_leg": (38, 18, -10), "L_leg": (-34, 40, 30),
         # (upper arm angle in the world, elbow bend, wrist). The elbow keeps working through the whole swing: it
         # opens almost straight at the back of the swing and closes to ~115 at the front, and the hand flicks with it.
-        "R_arm": (-88, 52, -12), "L_arm": (55, 104, 8),
-        "pelvis_yaw": 10, "chest_yaw": -28, "pelvis_roll": 0, "chest_roll": -4, "chest_lean": 10, "head_pitch": 18,
+        "R_arm": (-92, 52, -12), "L_arm": (68, 108, 8),
+        "pelvis_yaw": 13, "chest_yaw": -36, "pelvis_roll": 0, "chest_roll": -4, "chest_lean": 10, "head_pitch": 18,
     },
     3: {  # DOWN: weight drops onto the right foot, left foot lifts off behind
         "height": -0.24, "lean": 17,
         "R_leg": (16, 44, -4), "L_leg": (-18, 100, 20),
-        "R_arm": (-70, 48, -8), "L_arm": (42, 102, 6),
-        "pelvis_yaw": 6, "chest_yaw": -18, "pelvis_roll": 5, "chest_roll": -2, "chest_lean": 13, "head_pitch": 22,
+        "R_arm": (-74, 48, -8), "L_arm": (54, 104, 6),
+        "pelvis_yaw": 8, "chest_yaw": -24, "pelvis_roll": 5, "chest_roll": -2, "chest_lean": 13, "head_pitch": 22,
     },
     6: {  # UP: right leg pushes long behind on its toe, left knee drives, hands close to the body
         "height": -0.15, "lean": 15,
@@ -53,8 +55,8 @@ KEY_POSES = {
     8: {  # FLIGHT: top of the short airborne moment; the back heel folds up off the floor, the front leg unfolds
         "height": 0.0, "lean": 14,
         "R_leg": (-24, 82, 28), "L_leg": (40, 34, 4),
-        "R_arm": (48, 102, 10), "L_arm": (-82, 54, -12),
-        "pelvis_yaw": -9, "chest_yaw": 24, "pelvis_roll": 0, "chest_roll": 3, "chest_lean": 9, "head_pitch": 17,
+        "R_arm": (60, 106, 10), "L_arm": (-86, 54, -12),
+        "pelvis_yaw": -12, "chest_yaw": 32, "pelvis_roll": 0, "chest_roll": 3, "chest_lean": 9, "head_pitch": 17,
     },
 }
 
@@ -73,8 +75,8 @@ def _pose(frame):
         "head_roll": -(k["pelvis_roll"] + k["chest_roll"]),
         "head_yaw": -(k["pelvis_yaw"] + k["chest_yaw"]),  # the head keeps facing the run
         "head_pitch": k["head_pitch"],
-        "R_shoulder_out": 6,
-        "L_shoulder_out": 6,
+        "R_shoulder_out": 18,  # elbows out from the body: the arm pump reads from behind
+        "L_shoulder_out": 18,
     }
     for side in ("R", "L"):
         thigh, knee, ankle = k[side + "_leg"]

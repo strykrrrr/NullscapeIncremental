@@ -13,6 +13,8 @@ Frames 17-29 mirror them on the other foot. The hips bob once per step: lowest j
 (v1 dipped again at UP, two bobs per step, which read as a jittery tempo). Legs are (thigh angle in the world, knee bend,
 foot pitch in the world, + = toes down) so the swinging foot's toes can be kept up off the floor; arms are (upper arm
 angle in the world, elbow, wrist). Heights stay small: with legs this short a walk barely bobs.
+v2 (2026-10-11, from the user's Forsaken reference): the arms hang ~16 degrees out from the sides instead of 5, so the
+walk reads wide and relaxed from the game camera behind the player.
 """
 
 from poses import mirror
@@ -71,8 +73,8 @@ def _pose(frame):
         "head_yaw": -(k["pelvis_yaw"] + k["chest_yaw"]),
         "head_roll": -(k["pelvis_roll"] + k["chest_roll"]),
         "head_pitch": k["head_pitch"],
-        "R_shoulder_out": 5,
-        "L_shoulder_out": 5,
+        "R_shoulder_out": 16,  # arms hang a little away from the body so the silhouette reads from behind
+        "L_shoulder_out": 16,
     }
     for side in ("R", "L"):
         thigh, knee, ankle = k[side + "_leg"]
