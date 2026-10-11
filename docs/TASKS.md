@@ -19,6 +19,8 @@ Landing and pickup shake, turn tilt, speed FOV, blur pulses on the big moments (
 `Config.Camera`). Built and running; needs tuning by feel, so the user plays and says what is too much or too little.
 
 ### T5 · VFX Studio pass (assist, needs the user's PC and Studio; one session at a time)
+2026-10-10 lead pass in code: white cores shrunk so bank / golden / collapse read gold and ember, flat ground shockwave
+on collapse. Still open for a hands-on pass in the plugin (the user sits at the PC for it).
 - **Goal:** rebuild the pickup, golden pickup, collapse and bank effects in the VFX Studio plugin, then port the final
   numbers into `src/shared/ConfigVFX.luau` (effects stay code-driven).
 - **Done when:** the user approves a screen recording of each effect.

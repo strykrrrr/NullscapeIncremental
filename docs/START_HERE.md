@@ -29,7 +29,9 @@ If you are not sure which one you are: you are an **assist**. Ask the user.
 4. **Only what your task card says.** No new systems, remotes or currencies; parked systems stay parked (`docs/REWORK.md`).
 5. **Studio:** nothing made by hand in Studio counts. Code lives in `src/`; art comes from scripts (`assets/blender`) and
    ids in `src/shared/AssetIds.luau`. Never leave test objects in `Workspace`. After Rojo connects, click **Accept**
-   and check the Studio source actually changed before you trust a play-test.
+   and check the Studio source actually changed before you trust a play-test. If the Rojo panel will not connect (it
+   can draw blank), run `tools\studio-sync.ps1` on the PC and load the printed `rbxasset://` name with
+   `tools/studio-sync.luau` in Studio's Edit data model: it replaces the game's code with `src/` exactly.
 6. **Secrets:** `ROBLOX_API_KEY` is an environment variable. Never print it, log it, or put it in a file or a command.
 7. **Checks before you push:** `tools/check.sh --tests` (StyLua, Selene, sizes, unit tests). On the user's PC run
    `C:\Users\teres\Downloads\rw-sync.ps1` in the lead folder only; assists run `bash tools/check.sh --tests` in theirs.
