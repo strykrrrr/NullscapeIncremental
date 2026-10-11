@@ -56,11 +56,14 @@ def mirror(pose):
 
 def from_world(k, shoulder_out=5):
     """A key pose written in world terms -> body terms for to_bones. Legs are (thigh angle forward of straight down,
-    knee bend, foot pitch in the world, + = toes down); arms are (upper arm angle forward of straight down, elbow,
-    wrist), optionally with a fourth value lifting the arm out sideways. The head counters the body's yaw and roll so
+    knee bend, foot pitch in the world, + = toes down), optionally with a fourth value spreading the leg out
+    sideways; arms are (upper arm angle forward of straight down, elbow, wrist), optionally with a fourth value lifting
+    the arm out sideways. With "relative": True the leg and arm angles are measured from the body instead of the world
+    (for poses that turn the body far from upright: skydiving, rolling). The head counters the body's yaw and roll so
     it keeps facing ahead. Missing torso values default to 0."""
     g = k.get
     lean = g("lean", 0)
+    relative = g("relative", False)
     pose = {
         "height": g("height", 0),
         "sway": g("sway", 0),
@@ -75,12 +78,13 @@ def from_world(k, shoulder_out=5):
         "head_pitch": g("head_pitch", 0),
     }
     for side in ("R", "L"):
-        thigh, knee, pitch = k[side + "_leg"]
-        pose[side + "_hip"] = thigh + lean
+        thigh, knee, pitch, *spread = k[side + "_leg"]
+        pose[side + "_hip"] = thigh if relative else thigh + lean
+        pose[side + "_hip_out"] = spread[0] if spread else 0
         pose[side + "_knee"] = knee
-        pose[side + "_ankle"] = pitch + (thigh - knee)
+        pose[side + "_ankle"] = pitch if relative else pitch + (thigh - knee)
         upper, elbow, wrist, *out = k[side + "_arm"]
-        pose[side + "_shoulder"] = upper + lean + pose["chest_lean"]
+        pose[side + "_shoulder"] = upper if relative else upper + lean + pose["chest_lean"]
         pose[side + "_shoulder_out"] = out[0] if out else shoulder_out
         pose[side + "_elbow"] = elbow
         pose[side + "_wrist"] = wrist
