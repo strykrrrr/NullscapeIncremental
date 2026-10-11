@@ -186,7 +186,7 @@ end
 -- edge, so touching the obstacle's top never ends it early; a deep platform (its top runs on past Vault.MaxDepth) is
 -- vaulted onto instead, landing on its top just past the edge. The body climbs before it reaches the near edge and
 -- stays up until past the far edge (ParkourMath.VaultY), so it never passes through the obstacle. Horizontal speed is
--- kept and Vault.Boost added at the end; it lasts at least Vault.Seconds, longer when the obstacle is deep.
+-- kept (the landing is at least as far as full speed carries you in Vault.Seconds) and Vault.Boost added at the end.
 local function startVault(
 	ctx: Ctx,
 	state: CharacterController.State,
@@ -201,7 +201,10 @@ local function startVault(
 	local edge = Vector3.new(hit.Position.X, feet.Y, hit.Position.Z)
 	local depth = topDepth(ctx, edge, dir, feet.Y + top)
 	local onto = depth >= cfg.Vault.MaxDepth
-	local land = edge + dir * (if onto then cfg.BodyRadius + 1 else depth + cfg.BodyRadius + 0.3)
+	-- Land past the obstacle, and never closer than full speed would carry you in the vault's time: a vault keeps all
+	-- your speed (then adds Vault.Boost), so it is never slower than jumping over.
+	local reach = math.max(speed * cfg.Vault.Seconds - (Vector3.new(state.X, feet.Y, state.Z) - edge).Magnitude, 0)
+	local land = edge + dir * math.max(if onto then cfg.BodyRadius + 1 else depth + cfg.BodyRadius + 0.3, reach)
 	local below = Workspace:Raycast(Vector3.new(land.X, feet.Y + top + 1, land.Z), -UP * (top + 12), ctx.Params)
 	local toY = if solid(below) then (below :: RaycastResult).Position.Y + stand else state.Y
 	ctx.VaultFrom = Vector3.new(state.X, state.Y, state.Z)
@@ -215,7 +218,7 @@ local function startVault(
 	ctx.VaultUp = math.clamp((toEdge - cfg.BodyRadius) / math.max(distance, 1e-3), cfg.Vault.MinRise, 0.5)
 	ctx.VaultDown = math.clamp(overEnd / math.max(distance, 1e-3), ctx.VaultUp, 1)
 	begin(ctx, "Vault", now)
-	ctx.MoveLength = math.max(cfg.Vault.Seconds, distance / math.max(speed, 1))
+	ctx.MoveLength = distance / math.max(speed, cfg.Vault.MinSpeed) -- the body crosses at its own speed
 	state.VY = 0
 	state.Grounded, state.Coyote = false, 0
 end

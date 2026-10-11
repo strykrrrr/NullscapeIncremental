@@ -4,6 +4,11 @@ KeyframeSequence saved as .rbxmx, ready for tools/art/upload.py to publish as an
 An .rbxanim is zlib-compressed JSON: {"t": length, "kfs": [{"t": time, "kf": {part: [cframe12, easing style,
 easing direction]}}]}. Each part's CFrame is its Motor6D Transform for that keyframe; the KeyframeSequence nests the
 Poses in the R15 joint tree under HumanoidRootPart. Pure file conversion: no network, no Roblox key.
+
+The Blender rig's legs are longer than a Roblox R15 avatar's (hip to sole 2.19 studs against 2.0, measured in Studio:
+thigh 0.82, shin 0.93, ankle to sole 0.25), so the same hip drop would push the avatar's shorter legs into the floor
+in every crouch. The root (LowerTorso) translation is therefore scaled by LEG_SCALE, which keeps planted feet on the
+floor in game.
 Usage: py tools/anim/rbxanim_to_rbxmx.py <in.rbxanim> <out.rbxmx> <Name> [--loop] [--priority Movement|Action|Idle|Core]
 """
 import json
@@ -26,6 +31,7 @@ EASING_STYLE = {"Linear": 0, "Constant": 1, "Elastic": 2, "Cubic": 3, "Bounce": 
 EASING_DIRECTION = {"In": 0, "Out": 1, "InOut": 2}
 CFRAME_FIELDS = ("X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22")
 IDENTITY = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+LEG_SCALE = 2.0 / 2.19  # Roblox R15 hip height / the Blender rig's hip height above the sole
 
 
 class Writer:
@@ -55,6 +61,8 @@ def cframe(name, values):
 
 def pose(writer, part, frame):
     values, style, direction = frame.get(part) or (IDENTITY, "Linear", "In")
+    if part == "LowerTorso":
+        values = [v * LEG_SCALE for v in values[:3]] + list(values[3:])
     writer.open("Pose", [
         string("Name", part),
         cframe("CFrame", values),
