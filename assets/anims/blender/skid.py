@@ -34,5 +34,5 @@ KEYS[1] = run._pose(1)
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
 # Lead foot far forward on its heel, trailing foot under the hips. (side, toe y, pitch, hip_out, foot x)
-_PLANT = [("Right", 2.0, -30, 0, 0.55), ("Left", 0.2, 15, 0, -0.55)]
+_PLANT = [("Right", 1.8, -30, 0, 0.55), ("Left", 0.2, 15, 0, -0.55)]
 STANCE = {f: list(_PLANT) for f in range(3, 15)}
