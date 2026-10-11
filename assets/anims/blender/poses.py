@@ -9,7 +9,9 @@ Axis facts for the Cautioned-imported R15 (measured on AnimRig, model faces Blen
   the toes down, tilts the torso back and the head up;
 - local Y is the twist (UpperTorso +Y brings the right shoulder forward); local Z lifts a right limb outward, a left
   limb inward. Mirroring a pose swaps left/right and negates Y and Z;
-- LowerTorso (the Root joint) location Y is up.
+- LowerTorso (the Root joint) location Y is up;
+- the upper arm bones run diagonally from inside the torso to the elbow, so their local X is tilted ~33 degrees;
+  arm swing and lift are built about the world axes instead (see `_world_quat`), or the arms flap outwards.
 """
 
 import math
@@ -21,6 +23,19 @@ def _quat(x, y, z):
     from mathutils import Euler
 
     return list(Euler((math.radians(x), math.radians(y), math.radians(z)), "XYZ").to_quaternion())
+
+
+def _world_quat(rest, swing, out_y):
+    """Rotation about world X (swing) after world Y (lift), expressed in a bone's local space."""
+    from mathutils import Quaternion
+
+    world = Quaternion((1, 0, 0), math.radians(swing)) @ Quaternion((0, 1, 0), math.radians(out_y))
+    return list(rest.inverted() @ world @ rest)
+
+
+def rest_rotations(armature):
+    """{bone name: rest orientation in armature space}, for to_bones."""
+    return {b.name: b.matrix_local.to_quaternion() for b in armature.data.bones}
 
 
 def mirror(pose):
@@ -39,7 +54,7 @@ def mirror(pose):
     return out
 
 
-def to_bones(pose):
+def to_bones(pose, rest):
     """Body-terms pose -> {bone: {"rotation_quaternion": ..., "location": ...}} for apply_pose.
 
     Body terms (degrees; studs for height): height, lean (pelvis forward), pelvis_yaw, chest_lean, chest_yaw,
@@ -62,7 +77,9 @@ def to_bones(pose):
         bones[side + "LowerLeg"] = {"rotation_quaternion": _quat(g(p + "knee", 0), 0, 0)}
         bones[side + "Foot"] = {"rotation_quaternion": _quat(g(p + "ankle", 0), 0, 0)}
         bones[side + "UpperArm"] = {
-            "rotation_quaternion": _quat(-g(p + "shoulder", 0), 0, out * g(p + "shoulder_out", 0))
+            "rotation_quaternion": _world_quat(
+                rest[side + "UpperArm"], g(p + "shoulder", 0), -out * g(p + "shoulder_out", 0)
+            )
         }
         bones[side + "LowerArm"] = {"rotation_quaternion": _quat(-g(p + "elbow", 0), 0, 0)}
     return bones

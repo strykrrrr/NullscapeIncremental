@@ -9,6 +9,9 @@ ARMATURE = "__AnimRig_Armature"
 
 def block(clip, review_dir=None, label=None):
     """Keys every pose in clip.KEYS with constant interpolation; renders each key if review_dir is given."""
+    import bpy
+
+    rest = poses.rest_rotations(bpy.data.objects[ARMATURE])
     results = {}
     for frame, pose in sorted(clip.KEYS.items()):
         payload = {
@@ -16,7 +19,7 @@ def block(clip, review_dir=None, label=None):
             "frame": frame,
             "interpolation": "CONSTANT",
             "action": clip.ACTION,
-            "bones": poses.to_bones(pose),
+            "bones": poses.to_bones(pose, rest),
         }
         if review_dir:
             payload.update(
@@ -25,7 +28,7 @@ def block(clip, review_dir=None, label=None):
                 review_front_direction=[0, 1, 0],
             )
         r = animation_tools.apply_pose(payload)
-        results[frame] = {"ok": r.get("ok"), "errors": r.get("errors"), "artifacts": r.get("artifacts")}
+        results[frame] = {"ok": not r.get("errors"), "errors": r.get("errors"), "artifacts": r.get("artifacts")}
     return results
 
 
