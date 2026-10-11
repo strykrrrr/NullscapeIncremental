@@ -171,18 +171,23 @@ Feel.Pose = {
 }
 
 -- Character clips: animations made in Blender (assets/anims/blender, uploaded with tools/anim + tools/art/upload.py).
--- PoseController plays them through ClipPlayer, picked by ClipMath; states without a clip (slide, wall run, vault,
--- mantle, stumble, dead) keep the procedural poses in PoseMath, which are also the fallback if a clip cannot load.
+-- PoseController plays them through ClipPlayer, picked by ClipMath; states without a clip (mantle, wall climb,
+-- stumble, dead) keep the procedural poses in PoseMath, which are also the fallback if a clip cannot load.
 Feel.Clips = {
 	Ids = {
 		Idle = "rbxassetid://118585108645446",
-		Walk = "rbxassetid://131728920092197",
-		Run = "rbxassetid://93103876643813",
+		Walk = "rbxassetid://70941369499513",
+		Run = "rbxassetid://84902189238460",
 		Jump = "rbxassetid://115913077676493",
 		Fall = "rbxassetid://139381336825438",
 		Land = "rbxassetid://103593178101896",
 		Skydive = "rbxassetid://96326388247968",
 		Roll = "rbxassetid://105246223827765",
+		Slide = "rbxassetid://79836471490530",
+		WallRunR = "rbxassetid://83900302846239",
+		WallRunL = "rbxassetid://97060294438529",
+		WallFlip = "rbxassetid://114968959968279",
+		Vault = "rbxassetid://103168282430633",
 	},
 	FadeSeconds = 0.15, -- crossfade between clips...
 	ImpactFadeSeconds = 0.05, -- ...but a landing or a roll hits at once

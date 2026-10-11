@@ -42,7 +42,7 @@ only through public functions or handlers they register.
 | `BoonMath` | boons: one slot per move, take / level / replace, rarity-weighted offers |
 | `TileGen` / `TileGeometry` / `TilePieces` / `TilePlacement` | deterministic plot layouts and reachability |
 | `MovementMath` / `CharacterController` / `SurgeMath` | the custom character controller, slide and Surge |
-| `PoseMath` | the pose state machine and procedural R15 poses (slide, wall run, vault, mantle, stumble, dead; fallback for clips) |
+| `PoseMath` | the pose state machine and procedural R15 poses (mantle, wall climb, stumble, dead; fallback for clips) |
 | `ClipMath` | which Blender-made character clip shows for a pose state, its playback speed and fade |
 | `BigNum` / `Formatter` | big numbers and how they are shown |
 | `VisualStyle` | the palette, materials, tile looks, lighting |

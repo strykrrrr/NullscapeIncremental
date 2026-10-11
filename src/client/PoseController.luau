@@ -1,7 +1,7 @@
 -- PoseController: animates the R15 rig. Reads how the body is moving from MovementController, picks a pose state
 -- (PoseMath.State) and shows it: a character clip made in Blender when the state has one (ClipMath picks it, ClipPlayer
--- plays it: idle, walk, run, jump, fall, land, skydive, roll), otherwise a procedural pose (PoseMath: slide, wall run,
--- vault, mantle, stumble, dead, and any clip that has not loaded). Roblox's default animations are disabled because we
+-- plays it: idle, walk, run, jump, fall, land, skydive, roll, slide, wall run, wall flip, vault), otherwise a procedural
+-- pose (PoseMath: mantle, wall climb, stumble, dead, and any clip that has not loaded). Roblox's default animations are disabled because we
 -- move the body ourselves. Procedural poses drive the joints directly: Motor6Ds on classic rigs, AnimationConstraints on
 -- rigs with Roblox's newer avatar joints (same names, same Transform).
 --
