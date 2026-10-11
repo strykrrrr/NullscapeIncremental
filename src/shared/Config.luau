@@ -180,7 +180,8 @@ end
 
 local ConfigWorld = require(script.Parent.ConfigWorld)
 local ConfigFeel = require(script.Parent.ConfigFeel)
-for _, part in { ConfigWorld, ConfigFeel } do
+local ConfigRun = require(script.Parent.ConfigRun)
+for _, part in { ConfigWorld, ConfigFeel, ConfigRun } do
 	for key, value in part do
 		Config[key] = value
 	end
