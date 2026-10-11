@@ -53,8 +53,14 @@ the base; skill raises the multiplier.
   silhouette, strong anticipation and follow-through, moves hit key poses held on twos (anime style), locomotion smooth.
   Pipeline: clips are authored as data, previewed on a dummy in Studio, approved by the user, uploaded as Animation assets.
 
+Reference (user's movement clip, 2026-10-10; ideas only, nothing copied): skydive with the camera above and behind,
+spread pose with a slow roll, white speed streaks and burst rings; crouched hero landing into a run; low forward-lean
+run with a dark smoky afterimage at speed; running straight up tall walls then a ledge pull-up; one-hand side vault;
+wall runs on curved pillars with the camera hugging close; spinning flip off a wall.
+
 ## Moves (all unlocked from the first second)
-Run (momentum, lean), jump, slide, **wall run** (along a wall at speed, slowly sinking, jump off it), **vault** (hop a
+Run (momentum, lean), jump, slide, **wall climb** (run straight up a tall wall for a moment, then pull up or kick
+off), **wall flip** (jump off a wall with a spin), **wall run** (along a wall at speed, slowly sinking, jump off it), **vault** (hop a
 waist-high obstacle without losing speed), **mantle** (grab a ledge at chest height and pull up), **drop-roll** (press
 slide just before landing: no speed loss, flow bonus; a hard landing without it stumbles), **skydive** (long falls: steer,
 then land with the roll). Movement is client-predicted and server-checked as today (`MovementController`, `ContactMath`).
