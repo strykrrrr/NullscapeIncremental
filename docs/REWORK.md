@@ -41,6 +41,18 @@ stopping. Sparks are worth `base x flow multiplier`. Flow drains when you stop, 
 get spotted by an Eraser or fall. A skilled run must be worth about 10x a sloppy one at the same depth. Upgrades raise
 the base; skill raises the multiplier.
 
+## Signature feel (user, 2026-10-10: each system must be uniquely good, not generic)
+- **Movement, momentum is the currency:** speed builds in tiers as you chain moves (run, sprint, flow) and is kept
+  through vaults, wall runs, rolls and slide-jumps; every move is an exit into the next (wall kick into slide, slide jump
+  into long jump); tight air control, forgiving edge assist; nothing stops you dead except a failed landing.
+- **Camera, it shows you the move:** pulls back and widens with speed, drops low and close in slides, swings to the side
+  in wall runs so you see the wall and the gap, frames the skydive from above; flow state adds a soft speed blur and tint.
+- **Lighting, the Hush drains the colour:** late dusk, a low warm key against cool violet shadows; erased areas lose
+  colour, so the only warm light is Sparks, lamps and the player (with a rim light). Warm = safe, grey = erased.
+- **Animation, athletic and punchy:** our own keyframed clips (never catalog animations): low forward freerunner
+  silhouette, strong anticipation and follow-through, moves hit key poses held on twos (anime style), locomotion smooth.
+  Pipeline: clips are authored as data, previewed on a dummy in Studio, approved by the user, uploaded as Animation assets.
+
 ## Moves (all unlocked from the first second)
 Run (momentum, lean), jump, slide, **wall run** (along a wall at speed, slowly sinking, jump off it), **vault** (hop a
 waist-high obstacle without losing speed), **mantle** (grab a ledge at chest height and pull up), **drop-roll** (press
