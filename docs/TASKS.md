@@ -14,15 +14,9 @@ commit, and leave everything else alone. Format per card: goal, files, out of sc
 - **Out of scope:** everything else.
 - **Done when:** the user approves by ear in a play-test.
 
-### T3 · Camera feel (lead, in progress)
-Landing and pickup shake, turn tilt, speed FOV, blur pulses on the big moments (`CameraController`).
-
-### T4 · Environment pass (lead, in progress)
-Done: kit skybox (`assets/sky/skybox.py`: cloud sea far below, horizon glow, faint stars) replaces the flat void floor.
-Next: tune Atmosphere density/haze against the skybox in a play-test; distant island silhouettes; drifting motes
-near the player. To change the sky: edit `skybox.py`, run it, upload the PNGs with `tools/art/upload.py` (Decal),
-read each decal's image id in Studio (`InsertService:LoadAsset(id)` -> Decal.Texture), put them under `"sky"` in
-`assets/blender/out/mesh_ids.json`, run `python3 tools/art/assetids.py`.
+### T3 · Camera feel (lead, waiting on the user's play-test)
+Landing and pickup shake, turn tilt, speed FOV, blur pulses on the big moments (`CameraController`, numbers in
+`Config.Camera`). Built and running; needs tuning by feel, so the user plays and says what is too much or too little.
 
 ### T5 · VFX Studio pass (assist, needs the user's PC and Studio; one session at a time)
 - **Goal:** rebuild the pickup, golden pickup, collapse and bank effects in the VFX Studio plugin, then port the final
@@ -34,3 +28,11 @@ read each decal's image id in Studio (`InsertService:LoadAsset(id)` -> Decal.Tex
 - Art kit v1: gifts, golden gift, beacon, hub crest, debris (lead, 2026-10-10)
 - T2 tile kit in game: trim rails on open edges, corner caps with violet gems, rock undersides and pillars
   (`TileDressing`); `tools/art/assetids.py` regenerates `AssetIds.luau` (lead, 2026-10-10)
+- Clipping fix: rails and caps only on the open stretches of an edge (`EdgeMath`, tested), none through overlapping
+  arms or launcher discs; a row of rocks under long pieces (lead, 2026-10-10)
+- T4 environment: kit skybox (cloud sea, horizon glow), daytime clock and a thin atmosphere so the sky shows, far
+  island silhouettes (persistent streaming), drifting motes around the player (lead, 2026-10-10).
+  To change the sky: edit `assets/sky/skybox.py`, run it, upload the PNGs with `tools/art/upload.py` (Decal), read each
+  decal's image id in Studio (`InsertService:LoadAsset(id)` -> Decal.Texture), put them under `"sky"` in
+  `assets/blender/out/mesh_ids.json`, run `python3 tools/art/assetids.py`. Note: Roblox darkens skyboxes at night, and
+  an Atmosphere denser than ~0.1 paints over everything below the horizon.
