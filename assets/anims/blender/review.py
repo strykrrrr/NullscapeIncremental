@@ -35,6 +35,24 @@ def block(clip, review_dir=None, label=None):
 OVERLAP_BONES = ("Head", "LeftLowerArm", "RightLowerArm")
 
 
+def _delay(curve, frames, loop):
+    """Shifts a curve's keys later by `frames`. On a loop the shifted keys wrap: the loop's first and last frames get
+    explicit keys again (the audit and the exporter need them) and the key pushed past the end is dropped."""
+    for point in curve.keyframe_points:
+        for attr in ("co", "handle_left", "handle_right"):
+            getattr(point, attr).x += frames
+    if not loop:
+        return
+    start, end = loop
+    edge = curve.evaluate(start)  # the cycles modifier wraps the shifted curve
+    for point in [p for p in curve.keyframe_points if p.co.x > end]:
+        curve.keyframe_points.remove(point)
+    for frame in (start, end):
+        point = curve.keyframe_points.insert(frame, edge)
+        point.interpolation = "BEZIER"
+        point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+
+
 def build(clip, overlap=1):
     """Rebuilds clip.ACTION from scratch: blocking keys, Bezier polish, cyclic curves for a loop, and the head and
     forearms trailing the body by `overlap` frames. Returns the skill's final audit."""
@@ -53,9 +71,7 @@ def build(clip, overlap=1):
         if looping and not any(m.type == "CYCLES" for m in curve.modifiers):
             curve.modifiers.new("CYCLES")
         if overlap and "rotation" in curve.data_path and any(f'"{b}"' in curve.data_path for b in OVERLAP_BONES):
-            for point in curve.keyframe_points:
-                for attr in ("co", "handle_left", "handle_right"):
-                    getattr(point, attr).x += overlap
+            _delay(curve, overlap, clip.LOOP if looping else None)
         curve.update()
     start, end = clip.LOOP if looping else (min(clip.KEYS), max(clip.KEYS))
     return animation_tools.audit_action(
