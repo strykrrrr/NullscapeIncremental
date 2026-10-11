@@ -60,7 +60,7 @@ def from_world(k, shoulder_out=5):
     sideways; arms are (upper arm angle forward of straight down, elbow, wrist), optionally with a fourth value lifting
     the arm out sideways. With "relative": True the leg and arm angles are measured from the body instead of the world
     (for poses that turn the body far from upright: skydiving, rolling). The head counters the body's yaw and roll so
-    it keeps facing ahead. Missing torso values default to 0."""
+    it keeps facing ahead, unless head_yaw / head_roll are given. Missing torso values default to 0."""
     g = k.get
     lean = g("lean", 0)
     relative = g("relative", False)
@@ -73,8 +73,8 @@ def from_world(k, shoulder_out=5):
         "chest_yaw": g("chest_yaw", 0),
         "pelvis_roll": g("pelvis_roll", 0),
         "chest_roll": g("chest_roll", 0),
-        "head_yaw": -(g("pelvis_yaw", 0) + g("chest_yaw", 0)),
-        "head_roll": -(g("pelvis_roll", 0) + g("chest_roll", 0)),
+        "head_yaw": g("head_yaw", -(g("pelvis_yaw", 0) + g("chest_yaw", 0))),
+        "head_roll": g("head_roll", -(g("pelvis_roll", 0) + g("chest_roll", 0))),
         "head_pitch": g("head_pitch", 0),
     }
     for side in ("R", "L"):
