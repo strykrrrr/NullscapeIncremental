@@ -122,7 +122,7 @@ def build(clip, overlap=1):
         if delays.get(bone) and "rotation" in curve.data_path:
             _delay(curve, delays[bone], clip.LOOP if looping else None)
         curve.update()
-    start, end = clip.LOOP if looping else (min(clip.KEYS), max(clip.KEYS))
+    start, end = clip.LOOP if looping else (None, None)  # a one-shot has no seam to check
     missed = ik.solve(clip) if getattr(clip, "STANCE", None) else 0.0
     _continuous_quaternions(bpy.data.actions[clip.ACTION])  # ik keys are fresh quaternions: line them up too
     audit = animation_tools.audit_action(

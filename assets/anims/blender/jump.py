@@ -18,25 +18,25 @@ FPS = 30
 
 KEY_POSES = {
     1: {  # LAUNCH
-        "height": 0.2, "lean": 10, "chest_lean": 4, "head_pitch": 8,
+        "height": 0.32, "lean": 10, "chest_lean": 4, "head_pitch": 8,
         "R_leg": (-6, 6, 40), "L_leg": (-12, 10, 45),
         "R_arm": (105, 30, 0, 15), "L_arm": (90, 40, 0, 15),
         "pelvis_yaw": 4, "chest_yaw": -6,
     },
     4: {  # RISE
-        "height": 0.15, "lean": 8, "chest_lean": 2, "head_pitch": 6,
+        "height": 0.28, "lean": 8, "chest_lean": 2, "head_pitch": 6,
         "R_leg": (55, 85, 10), "L_leg": (-10, 50, 40),
         "R_arm": (130, 40, 0, 25), "L_arm": (100, 50, 0, 25),
         "pelvis_yaw": 6, "chest_yaw": -8, "pelvis_roll": 2,
     },
     7: {  # TUCK
-        "height": 0.15, "lean": 6, "chest_lean": 2, "head_pitch": 4,
+        "height": 0.2, "lean": 6, "chest_lean": 2, "head_pitch": 4,
         "R_leg": (60, 100, 0), "L_leg": (35, 95, 10),
         "R_arm": (85, 50, 0, 35), "L_arm": (75, 55, 0, 35),
         "pelvis_yaw": 3, "chest_yaw": -4, "pelvis_roll": 1,
     },
     10: {  # TOP
-        "height": 0.1, "lean": 5, "chest_lean": 2, "head_pitch": 0,
+        "height": 0.12, "lean": 5, "chest_lean": 2, "head_pitch": 0,
         "R_leg": (35, 60, 5), "L_leg": (18, 60, 10),
         "R_arm": (55, 40, 0, 42), "L_arm": (40, 38, 0, 46),
         "pelvis_yaw": 1, "chest_yaw": -1, "pelvis_roll": 2, "chest_roll": -2,
