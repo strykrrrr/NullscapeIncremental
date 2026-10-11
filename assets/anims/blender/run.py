@@ -1,17 +1,13 @@
 """Run cycle: 30 fps, 16-frame loop in place (frame 17 repeats frame 1 for the seam check).
 
-Brief (v4, 2026-10-11, after the user's reference video): a fluid, upright athletic run built on running mechanics
-rather than held poses. Per step: contact (foot lands just ahead of the hips, opposite leg trailing, opposite arm
-forward) -> compression (stance knee soaks up the landing, recovering leg passes under the hips with the heel tucked)
--> push-off (stance leg extends behind, the other knee drives forward) -> flight (both feet off the ground, legs in
-opposite phases). The stance foot is down 4 of 8 frames, so there is real airtime. Arms swing from the shoulders with
-the elbows bent ~90 and opening on the back swing; shoulders counter-rotate against the hips; the hips rise and fall
-a little. Leg values are keyed on every frame; the arms and torso follow one smooth sine phase so nothing pops.
-v1-v3 read as stiff, crouched and posed.
+Brief (v5, 2026-10-11, targeted correction of v4 after the user's review): an athletic stride with clear leg
+separation. The front leg lands nearly straight and only softens ~25 degrees; the rear leg extends long behind at
+toe-off and only folds during recovery; the recovering foot lifts behind, passes under the hips and drives the knee
+forward, then unfolds into extension before landing. Modest lean (~16 degrees), subtle hip/shoulder counter-rotation,
+arms swinging evenly forward and back from the shoulders against the legs, hands kept in the direction of travel.
 
-Hip angles are relative to the pelvis and shoulder angles to the chest, so with the body leaning a thigh points
-(hip - lean) degrees forward in the world and an arm (shoulder - lean - chest_lean). Frames 1-8 are the right step;
-frames 9-16 mirror them for the left step.
+Thighs are written as world angles (forward of straight down) so the lean cannot bend them by accident; _pose turns
+them into the rig's hip values (hip = thigh + pelvis lean). Frames 1-8 are the right step; 9-16 mirror them.
 """
 
 import math
@@ -23,44 +19,62 @@ FPS = 30
 LOOP = (1, 17)
 HALF = 8
 
-# The leg that is NOT standing during the right step, frame by frame (frames 1-8): (hip, knee, ankle). It leaves the
-# ground behind, tucks its heel up, passes under the hips at the compression, drives the knee forward at the right
-# foot's push-off, then unfolds to reach for its own landing on frame 9.
-_RECOVER = [(8, 95, 26), (22, 108, 22), (40, 112, 18), (58, 104, 10), (70, 86, 4), (72, 60, 0), (60, 34, -4), (45, 16, -8)]
-# The right leg after its toe-off (frames 6-8): still long behind, heel starting to rise. Frames 1-5 are solved by ik.
-_AFTER_PUSH = {6: (-16, 28, 34), 7: (-10, 52, 28), 8: (-2, 78, 24)}
-# Rough stance values for frames 1-5 (ik.solve replaces them; they only seed the blocking pass).
-_STANCE_SEED = {1: (30, 25, 0), 2: (22, 40, -8), 3: (10, 48, -10), 4: (-6, 30, 6), 5: (-20, 15, 30)}
+# The swinging leg over a whole stride: (thigh angle in the world, knee bend, ankle relative to the shin; + points
+# the toes). Index 0 is the frame after its
+# own toe-off (frame 6 for the right leg); it then lifts behind, folds, passes under the hips, drives the knee,
+# unfolds and paws back slightly before landing on frame 17. The left leg runs the same path 8 frames later.
+SWING = [
+    (-33, 32, 30),  # lifting off, still long behind; foot still pointed from the push
+    (-28, 58, 25),
+    (-18, 86, 15),  # heel coming up behind
+    (-8, 104, 10),
+    (6, 114, 5),  # folded tight, passing under the hips
+    (24, 112, 0),
+    (44, 96, -5),  # knee drive, toes lifting
+    (57, 72, -8),
+    (55, 42, 8),  # unfolding
+    (45, 18, 21),  # reaching, nearly straight; sole about level with the ground
+    (37, 10, 25),  # paws back just before landing
+]
+# Rough right-leg values for its stance frames 1-5, same format (ik.solve replaces them; they only seed blocking).
+STANCE_SEED = [(30, 12, -18), (20, 22, -2), (8, 26, 20), (-10, 20, 44), (-30, 12, 58)]
 
-# Hips: a small rise and fall. Low through the compression, high in flight.
-_BOUNCE = [-0.12, -0.25, -0.3, -0.18, -0.08, 0.04, 0.1, 0.0]
+# Hips: a small rise and fall, never seated. Lowest just after landing, highest in flight.
+BOUNCE = [-0.08, -0.14, -0.16, -0.1, -0.03, 0.05, 0.08, 0.02]
 
 
-def _phase(frame):
-    """0 at frame 1, one full turn over the 16-frame cycle."""
-    return 2 * math.pi * (frame - 1) / (2 * HALF)
+def _cos(frame, lag=0):
+    return math.cos(2 * math.pi * (frame - 1 - lag) / (2 * HALF))
+
+
+def _leg(prefix, thigh, knee, ankle, lean):
+    return {prefix + "hip": thigh + lean, prefix + "knee": knee, prefix + "ankle": ankle}
 
 
 def _pose(frame):
     """Body-terms pose for frames 1-8 (the right step)."""
-    c = math.cos(_phase(frame - 1))  # arms peak a frame after contact, so they lead out of the landing
-    hip, knee, ankle = _STANCE_SEED.get(frame) or _AFTER_PUSH[frame]
-    l_hip, l_knee, l_ankle = _RECOVER[frame - 1]
-    return {
-        "height": _BOUNCE[frame - 1],
-        "lean": 12 + 3 * math.sin(math.pi * (frame - 1) / HALF),  # leans in a little more through the compression
-        "chest_lean": 6,
-        "pelvis_yaw": 10 * c,  # right hip forward with the right leg
-        "chest_yaw": -18 * c,  # shoulders twist the other way
-        "head_yaw": 7 * c,  # the head stays facing the run
-        "head_pitch": 12,
-        "pelvis_roll": 4 * math.sin(math.pi * (frame - 1) / 5) if frame <= 5 else 0,  # settles over the stance leg
-        "R_hip": hip, "R_knee": knee, "R_ankle": ankle,
-        "L_hip": l_hip, "L_knee": l_knee, "L_ankle": l_ankle,
-        # Contralateral swing from the shoulder; the elbow closes on the way forward and opens on the way back.
-        "L_shoulder": 55 * c, "L_elbow": 88 + 18 * c, "L_shoulder_out": 8,
-        "R_shoulder": -55 * c, "R_elbow": 88 - 18 * c, "R_shoulder_out": 8,
+    i = frame - 1
+    lean = 10 + 2 * math.sin(math.pi * i / HALF)
+    chest_lean = 6
+    c = _cos(frame, lag=1)  # the arms and torso peak a frame after contact
+    right = STANCE_SEED[i] if frame <= 5 else SWING[i - 5]
+    left = SWING[i + 3]  # the left leg is 8 frames (half a cycle) behind the right
+    arm_center = lean + chest_lean - 8  # cancels the lean so the swing is even about the vertical
+    pose = {
+        "height": BOUNCE[i],
+        "lean": lean,
+        "chest_lean": chest_lean,
+        "pelvis_yaw": 8 * c,  # right hip forward with the right leg
+        "chest_yaw": -12 * c,  # shoulders counter-rotate
+        "head_yaw": 5 * c,  # head keeps facing the run
+        "head_pitch": 10,
+        "pelvis_roll": 3 * math.sin(math.pi * i / 4) if frame <= 5 else 0,  # settles over the stance leg
+        "L_shoulder": arm_center + 50 * c, "L_elbow": 80 + 20 * c, "L_shoulder_out": 3,
+        "R_shoulder": arm_center - 50 * c, "R_elbow": 80 - 20 * c, "R_shoulder_out": 3,
     }
+    pose.update(_leg("R_", *right, lean))
+    pose.update(_leg("L_", *left, lean))
+    return pose
 
 
 KEYS = {}
@@ -72,11 +86,11 @@ KEYS[2 * HALF + 1] = KEYS[1]
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
 # Stance foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe moves back in a straight line at a
-# constant 0.35 studs/frame (10.5 studs/s at 30 fps: play the clip at run speed / 10.5) from just ahead of the hips to
-# behind them, the heel peeling up for the toe-off. ik.solve fits the standing leg to it on every stance frame.
-STRIDE_SPEED = 0.35
-_TOE_START = 0.8
-_PITCH = [0, 0, 4, 16, 40]
+# constant 0.39 studs/frame (11.6 studs/s at 30 fps: play the clip at run speed / 11.6) from ahead of the hips to
+# behind them; the heel peels up for the toe-off. ik.solve fits the standing leg to it on every stance frame.
+STRIDE_SPEED = 0.39
+_TOE_START = 0.95
+_PITCH = [0, 0, 3, 14, 40]
 STANCE = {}
 for _i, _pitch in enumerate(_PITCH):
     STANCE[1 + _i] = ("Right", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
