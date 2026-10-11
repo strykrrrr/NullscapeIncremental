@@ -1,6 +1,7 @@
 -- EnvironmentService: the void the game floats in. Removes the template's Baseplate, SpawnLocation and default sky
 -- (players spawn on their plot's hub), applies VisualStyle.Lighting with the kit's void skybox (a cloud sea far below,
--- a glowing horizon; assets/sky/skybox.py), and scatters faint floating debris for depth.
+-- a glowing horizon; assets/sky/skybox.py), scatters faint floating debris and rings the horizon with far island
+-- silhouettes for depth.
 -- Depth-band fog tints are client-side (EnvironmentController), since each player can be at a different Depth.
 
 local Lighting = game:GetService("Lighting")
@@ -118,12 +119,47 @@ function EnvironmentService.ScatterDebris(parent: Instance)
 	folder.Parent = parent
 end
 
+local function between(rng: Random, range: { number }): number
+	return range[1] + rng:NextNumber() * (range[2] - range[1])
+end
+
+-- Distant islands ringing the horizon: a wide underside rock on a long pillar, unlit and dark, so they read as
+-- silhouettes against the skybox's glowing horizon. Static, non-colliding, built once.
+function EnvironmentService.BuildFarIslands(parent: Instance)
+	local cfg = Config.Environment
+	local rng = Random.new(cfg.FarIslandSeed)
+	local folder = Instance.new("Folder")
+	folder.Name = "FarIslands"
+	for i = 1, cfg.FarIslandCount do
+		local angle = (i + rng:NextNumber() * 0.6) / cfg.FarIslandCount * math.pi * 2
+		local radius = between(rng, cfg.FarIslandRadius)
+		local width = between(rng, cfg.FarIslandWidth)
+		local top = Vector3.new(math.cos(angle) * radius, between(rng, cfg.FarIslandY), math.sin(angle) * radius)
+		local turn = CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
+		local rock, rockOffset = MeshKit.PartSized("TileKit", "Underside", Vector3.new(width, width * 0.6, width * 0.8))
+		rock.CFrame = CFrame.new(top) * turn * CFrame.new(rockOffset)
+		local pillarWidth = width * 0.35
+		local pillar, pillarOffset =
+			MeshKit.PartSized("TileKit", "PillarRock", Vector3.new(pillarWidth, width * cfg.FarIslandPillar, pillarWidth))
+		pillar.CFrame = CFrame.new(top - Vector3.new(0, width * 0.4, 0)) * turn * CFrame.new(pillarOffset)
+		for _, part in { rock, pillar } do
+			part.Name = "FarIsland"
+			part.Color = VisualStyle.Palette.VoidDeep
+			part.Material = VisualStyle.Materials.Stone
+			part.CastShadow = false
+			part.Parent = folder
+		end
+	end
+	folder.Parent = parent
+end
+
 function EnvironmentService.Start()
 	removeTemplateScenery()
 	EnvironmentService.ApplyLighting()
 	task.spawn(function()
 		MeshKit.Preload() -- the kit meshes load once (this yields); rounds then build without stalling
 		EnvironmentService.ScatterDebris(Workspace)
+		EnvironmentService.BuildFarIslands(Workspace)
 	end)
 end
 

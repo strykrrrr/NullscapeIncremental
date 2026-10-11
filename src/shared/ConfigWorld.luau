@@ -37,6 +37,15 @@ World.Environment = {
 	DebrisMaxY = 260,
 	DebrisMinSize = 10,
 	DebrisMaxSize = 70,
+	-- Far islands: dark rock silhouettes on the horizon (a slab of underside rock on a pillar), so the void has distance.
+	FarIslandCount = 14,
+	FarIslandSeed = 11,
+	FarIslandRadius = { 1700, 2600 }, -- from the lobby centre
+	FarIslandWidth = { 90, 260 },
+	FarIslandY = { -160, 40 }, -- height of each island's top
+	FarIslandPillar = 6, -- pillar length as a multiple of the island's width
+	-- Motes: faint specks drifting around the local player (client only).
+	Motes = { Rate = 18, Lifetime = { 6, 10 }, Size = { 0.12, 0.3 }, Speed = { 0.4, 1.4 }, Box = Vector3.new(90, 40, 90) },
 	BandTweenSeconds = 2.5,
 	PlayerLightRange = 26, -- a subtle light that follows the player, so the character reads against the void
 	PlayerLightBrightness = 1, -- low: brighter washed the hub out under bloom

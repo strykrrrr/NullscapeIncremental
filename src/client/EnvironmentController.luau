@@ -1,4 +1,5 @@
--- EnvironmentController: tints the fog and the void to the player's Depth band (Shallows, Tide, Dusk, Ash, Abyss).
+-- EnvironmentController: tints the fog and the void to the player's Depth band (Shallows, Tide, Dusk, Ash, Abyss),
+-- lights the local character, and fills the air around them with faint drifting motes (Config.Environment.Motes).
 -- Only the void and fog colours change, never the colours that carry meaning (see VisualStyle.DepthBands).
 
 local Lighting = game:GetService("Lighting")
@@ -53,12 +54,58 @@ local function addPlayerLight(character: Model)
 	rim.Parent = character
 end
 
+-- Faint specks drifting in a box around the player, so speed and height read against the empty void. The box is an
+-- invisible massless part welded to the root, so it follows without a per-frame loop and goes away with the character.
+local function addMotes(character: Model)
+	if ClientState.Settings.ReduceEffects then
+		return
+	end
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if not root then
+		return
+	end
+	local cfg = Config.Environment.Motes
+	local volume = Instance.new("Part")
+	volume.Name = "MoteVolume"
+	volume.Size = cfg.Box
+	volume.Transparency = 1
+	volume.Massless = true
+	volume.CanCollide, volume.CanQuery, volume.CanTouch, volume.CastShadow = false, false, false, false
+	volume.CFrame = root.CFrame
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = root, volume
+	weld.Parent = volume
+	local motes = Instance.new("ParticleEmitter")
+	motes.Texture = Config.VFX.Textures.Star
+	motes.Shape = Enum.ParticleEmitterShape.Box
+	motes.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	motes.Rate = cfg.Rate
+	motes.Lifetime = NumberRange.new(cfg.Lifetime[1], cfg.Lifetime[2])
+	motes.Speed = NumberRange.new(cfg.Speed[1], cfg.Speed[2])
+	motes.SpreadAngle = Vector2.new(180, 180)
+	motes.Size = NumberSequence.new(cfg.Size[1], cfg.Size[2])
+	motes.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.35),
+		NumberSequenceKeypoint.new(0.7, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	motes.Color = ColorSequence.new(VisualStyle.Palette.StoneLight, VisualStyle.Palette.Ice)
+	motes.LightEmission = 1
+	motes.Parent = volume
+	volume.Parent = character
+end
+
 function EnvironmentController.Start()
 	local player = Players.LocalPlayer
-	if player.Character then
-		task.spawn(addPlayerLight, player.Character)
+	local function dress(character: Model)
+		task.spawn(addPlayerLight, character)
+		task.spawn(addMotes, character)
 	end
-	player.CharacterAdded:Connect(addPlayerLight)
+	if player.Character then
+		dress(player.Character)
+	end
+	player.CharacterAdded:Connect(dress)
 	ClientState.RoundChanged:Connect(function(round)
 		if round and round.Depth then
 			applyBand(round.Depth)
