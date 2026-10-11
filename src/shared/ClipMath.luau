@@ -46,9 +46,16 @@ function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
 	elseif state == "Roll" then
 		return { Name = "Roll", Seconds = Config.Parkour.Roll.Seconds, Fade = cfg.ImpactFadeSeconds }
 	elseif state == "Slide" then
+		-- Entry (drop into the slide) for its first moments, then the held slide.
+		if (input.SlideTime or 0) < cfg.SlideInSeconds then
+			return { Name = "SlideIn", Seconds = cfg.SlideInSeconds, Fade = cfg.ImpactFadeSeconds }
+		end
 		return { Name = "Slide", Rate = 1, Fade = cfg.ImpactFadeSeconds }
 	elseif state == "SlideExit" then
-		return if input.Speed < 1.5 then { Name = "Idle", Rate = 1, Fade = cfg.FadeSeconds } else locomotion(input.Speed)
+		-- Recovery: plant a foot, hips up, back into a sprint-ready stance over the settle window.
+		return { Name = "SlideOut", Seconds = Config.Pose.SlideExitSettleSeconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Skid" then
+		return { Name = "Skid", Rate = 1, Fade = cfg.ImpactFadeSeconds }
 	elseif state == "WallRun" then
 		local name = if (input.WallSide or 1) >= 0 then "WallRunR" else "WallRunL"
 		return { Name = name, Rate = 1, Fade = cfg.ImpactFadeSeconds }

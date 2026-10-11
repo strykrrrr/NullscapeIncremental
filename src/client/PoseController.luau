@@ -204,6 +204,7 @@ local function bind(character: Model)
 				Move = snap.Move,
 				MoveTime = snap.MoveTime,
 				MoveLength = snap.MoveLength,
+				Skidding = snap.Skidding,
 				WallSide = snap.WallSide,
 			}
 			local newState = PoseMath.State(input)

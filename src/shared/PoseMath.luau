@@ -44,6 +44,7 @@ export type Input = {
 	Move: string?, -- parkour move in progress ("None", "WallRun", "Vault", "Mantle", "Roll", "Stumble")
 	MoveTime: number?, -- seconds since it began
 	MoveLength: number?, -- seconds it lasts, for moves sized to the world (a vault); 0 or nil otherwise
+	Skidding: boolean?, -- braking to a stop from a sprint
 	WallSide: number?, -- 1: the wall is on the right, -1: on the left
 }
 
@@ -391,6 +392,8 @@ function PoseMath.State(input: Input): string
 		return move
 	elseif input.Sliding then
 		return "Slide"
+	elseif input.Skidding and input.Grounded then
+		return "Skid"
 	elseif not input.Grounded then
 		local falling = input.VY < -cfg.SkydiveMinFall and (input.AirTime or 0) >= cfg.SkydiveAfter
 		return if falling then "Skydive" else "Air"

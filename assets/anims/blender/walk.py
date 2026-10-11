@@ -15,6 +15,9 @@ foot pitch in the world, + = toes down) so the swinging foot's toes can be kept 
 angle in the world, elbow, wrist). Heights stay small: with legs this short a walk barely bobs.
 v2 (2026-10-11, from the user's Forsaken reference): the arms hang ~16 degrees out from the sides instead of 5, so the
 walk reads wide and relaxed from the game camera behind the player.
+v3 (user: still stiff, arms and legs need more sway): the arms swing ~40% wider and the forearms follow through
+further behind the upper arms; the hips drift ~0.08 studs over the standing foot and rock more against the shoulders;
+the chest trails the hips by a frame; the free knee lifts higher as it passes.
 """
 
 from poses import mirror
@@ -28,34 +31,35 @@ KEY_POSES = {
     1: {  # CONTACT
         "height": -0.05, "lean": 3, "chest_lean": 1,
         "R_leg": (24, 4, -14), "L_leg": (-20, 18, 30),
-        "R_arm": (-24, 14, -4), "L_arm": (22, 30, 4),
-        "pelvis_yaw": 7, "chest_yaw": -9, "pelvis_roll": 0, "chest_roll": 0, "head_pitch": 2,
+        "R_arm": (-34, 12, -6), "L_arm": (32, 40, 6),
+        "pelvis_yaw": 10, "chest_yaw": -14, "pelvis_roll": 1, "chest_roll": -1, "head_pitch": 2, "sway": 0.0,
     },
     5: {  # DOWN
         "height": -0.09, "lean": 4, "chest_lean": 2,
-        "R_leg": (16, 18, 0), "L_leg": (-14, 48, 40),
-        "R_arm": (-18, 16, -3), "L_arm": (16, 28, 3),
-        "pelvis_yaw": 5, "chest_yaw": -6, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 3,
+        "R_leg": (16, 18, 0), "L_leg": (-14, 52, 40),
+        "R_arm": (-26, 14, -4), "L_arm": (24, 36, 4),
+        "pelvis_yaw": 7, "chest_yaw": -10, "pelvis_roll": -4, "chest_roll": 3, "head_pitch": 3, "sway": 0.06,
     },
     9: {  # PASSING
         "height": -0.035, "lean": 3, "chest_lean": 1,
-        "R_leg": (0, 8, 0), "L_leg": (14, 62, -6),
-        "R_arm": (-2, 18, 0), "L_arm": (2, 22, 0),
-        "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 2,
+        "R_leg": (0, 8, 0), "L_leg": (18, 68, -8),
+        "R_arm": (-4, 20, 0), "L_arm": (4, 26, 0),
+        "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -5, "chest_roll": 3, "head_pitch": 2, "sway": 0.08,
     },
     13: {  # UP
         "height": -0.045, "lean": 3, "chest_lean": 1,
         "R_leg": (-14, 8, 16), "L_leg": (22, 34, -3),
-        "R_arm": (14, 26, 3), "L_arm": (-16, 16, -3),
-        "pelvis_yaw": -4, "chest_yaw": 6, "pelvis_roll": -1, "chest_roll": 1, "head_pitch": 2,
+        "R_arm": (20, 32, 4), "L_arm": (-22, 14, -4),
+        "pelvis_yaw": -6, "chest_yaw": 9, "pelvis_roll": -2, "chest_roll": 1, "head_pitch": 2, "sway": 0.04,
     },
 }
 
 # The arms trail the shoulders a little; the left arm runs a frame behind the right so they never move as a block.
 OVERLAP = {
-    "RightUpperArm": 1, "RightLowerArm": 3, "RightHand": 4,
-    "LeftUpperArm": 2, "LeftLowerArm": 4, "LeftHand": 5,
-    "Head": 2,
+    "UpperTorso": 1,
+    "RightUpperArm": 2, "RightLowerArm": 4, "RightHand": 6,
+    "LeftUpperArm": 3, "LeftLowerArm": 5, "LeftHand": 7,
+    "Head": 3,
 }
 
 
@@ -64,6 +68,7 @@ def _pose(frame):
     lean = k["lean"]
     pose = {
         "height": k["height"],
+        "sway": k["sway"],  # the hips drift over the standing foot
         "lean": lean,
         "chest_lean": k["chest_lean"],
         "pelvis_yaw": k["pelvis_yaw"],
@@ -105,8 +110,8 @@ _PITCH = [-9, -5, -1] + [0] * 8 + [3, 7, 11, 15, 19, 24, 29, 35]  # frames 1-19
 STANCE = {f: [] for f in range(1, 2 * HALF + 2)}
 for _i, _pitch in enumerate(_PITCH):
     _toe = _TOE_AT_CONTACT - STRIDE_SPEED * _i
-    for _side, _start in (("Right", 1), ("Left", 1 + HALF)):
+    for _side, _start, _x in (("Right", 1, 0.5), ("Left", 1 + HALF, -0.5)):
         _f = (_start + _i - 1) % (2 * HALF) + 1
-        STANCE[_f].append((_side, _toe, _pitch, 0))
+        STANCE[_f].append((_side, _toe, _pitch, 0, _x))  # x: the planted foot stays put while the hips sway
 STANCE[2 * HALF + 1] = STANCE[1]
 STANCE = {f: feet for f, feet in STANCE.items() if feet}

@@ -42,6 +42,7 @@ local jumpBufferedUntil = 0 -- a jump pressed shortly before landing still happe
 local jumpHeld = false
 local slideHeld = false
 local sprintHeld = false
+local skidding = false
 local sliding = false
 local body: CharacterController.State? = nil
 local parkour: ParkourController.Ctx? = nil
@@ -63,6 +64,7 @@ MovementController.Snapshot = {
 	Move = "None",
 	MoveTime = 0,
 	MoveLength = 0, -- seconds the move lasts when it has a set length (a vault, sized to the obstacle), else 0
+	Skidding = false, -- braking to a stop from a sprint
 	WallSide = 0,
 }
 
@@ -272,6 +274,10 @@ local function bind(character: Model)
 			vx, vz = pendingBurst.X, pendingBurst.Z
 			pendingBurst = nil
 		end
+		skidding = MovementMath.SkidStep(skidding, input.Magnitude, math.sqrt(vx * vx + vz * vz), state.Grounded, sliding)
+		if skidding then
+			params.Friction = Config.Movement.SkidDecel
+		end
 		if sliding then
 			vx, vz = MovementMath.SlideMove(vx, vz, input.X, input.Z, dt) -- carving, not running
 		else
@@ -358,6 +364,7 @@ local function bind(character: Model)
 		snap.AirTime = if airStart then now - airStart else 0
 		snap.Move, snap.MoveTime, snap.WallSide = moves.Move, now - moves.Started, moves.WallSide
 		snap.MoveLength = moves.MoveLength
+		snap.Skidding = skidding
 		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
 		if sliding and now - lastSlideFx > 0.04 then
 			lastSlideFx = now

@@ -18,6 +18,9 @@ Feel.Movement = {
 	OverspeedTurn = 5, -- radians/s you can steer while carrying that extra speed
 	Friction = 4, -- decel = Friction * FrictionScale studs/s^2 when there is no input...
 	FrictionScale = 22, -- ...88 studs/s^2: a run stops in ~0.27 s, with a short skid you can see
+	SkidMinSpeed = 18, -- letting go of every direction while sprinting at least this fast skids to a stop...
+	SkidDecel = 52, -- ...braking at this many studs/s^2 (~0.45 s from a full sprint) so the skid can be seen
+	SkidEndSpeed = 2, -- ...until slower than this
 	TurnPenalty = 0.08, -- fraction of speed lost on a 90 degree turn
 	AirControl = 0.65,
 	FaceTurnRate = 15, -- radians/s the body turns to face where it moves (on the ground)...
@@ -197,6 +200,7 @@ Feel.Clips = {
 	MinRate = 0.6, -- playback speed limits for walk and run, so the stride never crawls or blurs
 	MaxRate = 1.6,
 	JumpSeconds = 0.5, -- the jump clip plays out over this (the rise is ~0.3 s, plus the hang at the top)
+	SlideInSeconds = 0.18, -- the drop into a slide, before the held slide loop
 }
 
 -- MovementMath reads friction / turn / Momentum multipliers from a stance; the rework has only the balanced one.

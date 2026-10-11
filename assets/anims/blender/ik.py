@@ -17,14 +17,14 @@ ANKLE_ABOVE_SOLE = 0.26
 TOE_AHEAD = 0.5
 
 
-def _ankle_target(toe_y, pitch):
+def _ankle_target(toe_y, pitch, ground=GROUND_Z):
     """Ankle (y, z) for a foot whose toe would sit at `toe_y` if it were flat. Pitched toes-down (+) it pivots on the
     toe (push-off); pitched toes-up (-) it pivots on the heel (heel strike), so the touching edge stays on the floor."""
     p = math.radians(pitch)
     if pitch >= 0:
-        return toe_y - TOE_AHEAD * math.cos(p), GROUND_Z + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(p)
+        return toe_y - TOE_AHEAD * math.cos(p), ground + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(p)
     heel_y = toe_y - 2 * TOE_AHEAD
-    return heel_y + TOE_AHEAD * math.cos(p), GROUND_Z + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(-p)
+    return heel_y + TOE_AHEAD * math.cos(p), ground + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(-p)
 
 
 def _solve_leg(armature, side, target, foot_pitch, hip_out, frame, foot_x=None, iterations=6):
@@ -87,10 +87,11 @@ def solve(clip):
         root.location[1] = height
         root.keyframe_insert("location", index=1, frame=frame, group="LowerTorso")
     worst = 0.0
+    ground = GROUND_Z + getattr(clip, "GROUND_RAISE", 0.0)  # the slide lowers the body: its floor is higher
     for frame, feet in sorted(clip.STANCE.items()):
         scene.frame_set(frame)
         for side, toe_y, pitch, hip_out, *foot_x in feet if isinstance(feet, list) else [feet]:  # one foot or both
-            target = _ankle_target(toe_y, pitch)
+            target = _ankle_target(toe_y, pitch, ground)
             x = foot_x[0] if foot_x else None
             worst = max(worst, _solve_leg(armature, side, target, pitch, hip_out, frame, x))
     _smooth(bpy.data.actions[clip.ACTION])

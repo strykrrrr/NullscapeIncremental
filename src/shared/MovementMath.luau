@@ -35,6 +35,16 @@ function MovementMath.Walking(p: Params, speedMult: number?): Params
 	return p
 end
 
+-- Skid: letting go of every direction while sprinting fast on the ground brakes into a skid (SkidDecel instead of
+-- friction) until nearly stopped. Pressing a direction, sliding or leaving the ground ends it.
+function MovementMath.SkidStep(skidding: boolean, inputMag: number, speed: number, grounded: boolean, sliding: boolean): boolean
+	local m = Config.Movement
+	if sliding or not grounded or inputMag > 0.1 then
+		return false
+	end
+	return if skidding then speed > m.SkidEndSpeed else speed >= m.SkidMinSpeed
+end
+
 -- Parameters for the surface under the player. `tileType` may be nil (air or unknown).
 -- `surge` adds studs/s of top speed (gifts, see SurgeMath), `flowShare` (0..1) raises it with the flow meter.
 -- Sliding has its own mover (SlideStep).
