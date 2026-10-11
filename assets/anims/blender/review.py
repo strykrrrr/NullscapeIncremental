@@ -64,7 +64,7 @@ def _delay(curve, frames, loop):
     for frame in (start, end):
         point = curve.keyframe_points.insert(frame, edge)
         point.interpolation = "BEZIER"
-        point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+        point.handle_left_type = point.handle_right_type = "AUTO"
 
 
 def build(clip, overlap=1):

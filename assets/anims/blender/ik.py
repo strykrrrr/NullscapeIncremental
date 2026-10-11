@@ -89,5 +89,5 @@ def _smooth(action):
     for curve in animation_tools._action_fcurves(action):
         for point in curve.keyframe_points:
             point.interpolation = "BEZIER"
-            point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+            point.handle_left_type = point.handle_right_type = "AUTO"
         curve.update()

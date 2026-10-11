@@ -8,7 +8,9 @@ checked in side view before any smoothing.
   the hips.
 - PUSH (frame 5): the supporting leg extends long behind on the ball of the foot; the free knee drives forward.
 - PEAK (frame 7): both feet clearly off the ground at the highest point, legs split in opposite phases.
-Frames 9-15 mirror them on the other foot. Round 2 (user review): the landing foot ~1.1 studs ahead of the hips with
+Frames 9-15 mirror them on the other foot. v8 (user: goofy, hopping, forearms not swinging): game-ready
+proportions. The pelvis moves only ~0.2 studs, the flight is short and low, the knee bends ~50 at most, and the
+elbow opens to ~30 on the back swing so the forearm and hand travel behind the body. Round 2 (user review): the landing foot ~1.1 studs ahead of the hips with
 a slightly bent knee, the body travelling over the supporting foot in DOWN, PUSH as the last grounded frame (toe on
 the floor), forward hands lowered with the elbows opened to ~80. Modest forward lean; arms swing forward and back beside the body (not
 across the chest) with the elbows bent; red (right) leg forward = red arm back.
@@ -31,27 +33,29 @@ CHEST_LEAN = 5
 # Key poses for the right step. R_ is the right (red) leg, L_ the left (blue).
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.4, "lean": 12,
-        "R_leg": (34, 10, -5), "L_leg": (-26, 72, 25),
-        "R_arm": (-55, 65), "L_arm": (40, 80),  # (upper arm angle in the world, elbow bend)
-        "pelvis_yaw": 18, "chest_yaw": -16,
+        "height": -0.2, "lean": 12,
+        "R_leg": (34, 18, -5), "L_leg": (-26, 72, 25),
+        # (upper arm angle in the world, elbow bend). The elbow opens on the back swing so the whole arm, hand
+        # included, goes behind the body; it folds as the arm comes forward.
+        "R_arm": (-60, 30), "L_arm": (38, 80),
+        "pelvis_yaw": 14, "chest_yaw": -16,
     },
     3: {  # DOWN
-        "height": -0.44, "lean": 16,
-        "R_leg": (28, 65, 0), "L_leg": (8, 108, 10),
-        "R_arm": (-32, 70), "L_arm": (28, 82),
-        "pelvis_yaw": 8, "chest_yaw": -8,
+        "height": -0.2, "lean": 14,
+        "R_leg": (24, 50, 0), "L_leg": (8, 108, 10),
+        "R_arm": (-40, 45), "L_arm": (20, 80),
+        "pelvis_yaw": 6, "chest_yaw": -8,
     },
-    5: {  # PUSH
-        "height": -0.06, "lean": 15,
+    5: {  # PUSH (last grounded frame)
+        "height": -0.08, "lean": 13,
         "R_leg": (-36, 12, 45), "L_leg": (55, 85, -5),
-        "R_arm": (32, 80), "L_arm": (-40, 65),
+        "R_arm": (25, 80), "L_arm": (-45, 40),
         "pelvis_yaw": -8, "chest_yaw": 10,
     },
-    7: {  # PEAK
-        "height": 0.05, "lean": 12,
-        "R_leg": (-24, 72, 25), "L_leg": (48, 32, 10),
-        "R_arm": (40, 80), "L_arm": (-55, 65),
+    7: {  # PEAK (short, low flight)
+        "height": -0.03, "lean": 12,
+        "R_leg": (-24, 72, 25), "L_leg": (44, 30, 10),
+        "R_arm": (38, 80), "L_arm": (-60, 30),
         "pelvis_yaw": -14, "chest_yaw": 16,
     },
 }
@@ -89,16 +93,16 @@ for _f in KEY_POSES:
 KEYS[2 * HALF + 1] = KEYS[1]
 
 # Root height on the supporting frames (the key heights, with the in-betweens), and through the flight.
-HEIGHT = {1: -0.4, 2: -0.44, 3: -0.44, 4: -0.3, 5: -0.06, 6: 0.02, 7: 0.05, 8: -0.2}
+HEIGHT = {1: -0.2, 2: -0.22, 3: -0.2, 4: -0.14, 5: -0.08, 6: -0.04, 7: -0.03, 8: -0.1}
 HEIGHT.update({f + HALF: h for f, h in list(HEIGHT.items())})
 HEIGHT[2 * HALF + 1] = HEIGHT[1]
 
 # Supporting foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe moves back in a straight line at
-# a constant 0.625 studs/frame (18.75 studs/s at 30 fps: play the clip at run speed / 18.75), from well ahead of the hips at
+# a constant 0.5 studs/frame (15 studs/s at 30 fps: play the clip at run speed / 15, ~1.6x at 24 studs/s), from well ahead of the hips at
 # contact to well behind them at push-off, the heel peeling up from frame 4.
-STRIDE_SPEED = 0.625
-_TOE_START = 1.75
-_PITCH = [0, 0, 2, 16, 45]
+STRIDE_SPEED = 0.5
+_TOE_START = 1.3
+_PITCH = [0, 0, 2, 14, 45]
 STANCE = {}
 for _i, _pitch in enumerate(_PITCH):
     STANCE[1 + _i] = ("Right", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
