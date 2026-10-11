@@ -18,6 +18,7 @@ local ParkourController = {}
 
 local cfg = Config.Parkour
 local UP = Vector3.new(0, 1, 0)
+local TIMED = { Vault = cfg.Vault.Seconds, Roll = cfg.Roll.Seconds } -- moves that simply end after their time
 
 export type Ctx = {
 	Character: Model,
@@ -233,10 +234,8 @@ function ParkourController.Before(
 	if ctx.Move == "Mantle" then
 		r.VX, r.VZ, r.Kinematic = vx * 0.5, vz * 0.5, stepMantle(ctx, state, now)
 		return r
-	elseif ctx.Move == "Vault" and now - ctx.Started > cfg.Vault.Seconds then
-		begin(ctx, "None", now)
-	elseif ctx.Move == "Roll" and now - ctx.Started > cfg.Roll.Seconds then
-		begin(ctx, "None", now)
+	elseif TIMED[ctx.Move] and now - ctx.Started > TIMED[ctx.Move] then
+		begin(ctx, "None", now) -- a vault or roll has run its course
 	elseif ctx.Move == "Stumble" then
 		if now - ctx.Started > cfg.Stumble.Seconds then
 			begin(ctx, "None", now)
