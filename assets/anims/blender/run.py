@@ -14,6 +14,9 @@ v1-v8 keyed the supporting leg on every frame to stop foot slide; the dense curv
 v10 (user: the forearm stays stiff): the elbow now opens to ~16 at the back of the swing and closes to ~112 at the
 front, the hands are keyed, and forearm and hand trail the upper arm by 2-3 frames; the hips and shoulders also tilt
 against each other and the chest pitches with each step.
+v11 (user: needs more polish; matched against the reference video frame by frame): the reference drives the arms
+from a twisting chest, so the back swing now lifts the upper arm to ~90 behind (nearly level), the forward arm
+reaches ~55, the shoulders twist ~28 against the hips, and the body leans ~25 with the head lifted to look ahead.
 
 Legs are written in world terms: thigh angle forward of straight down, knee bend, ankle relative to the shin
 (+ points the toes). Arms: upper arm angle forward of straight down in the world, elbow bend, wrist.
@@ -28,30 +31,30 @@ HALF = 10
 
 KEY_POSES = {
     1: {  # STRIDE: right (red) leg forward, left arm forward
-        "height": -0.16, "lean": 12,
+        "height": -0.16, "lean": 14,
         "R_leg": (38, 18, -10), "L_leg": (-34, 40, 30),
         # (upper arm angle in the world, elbow bend, wrist). The elbow keeps working through the whole swing: it
         # opens almost straight at the back of the swing and closes to ~115 at the front, and the hand flicks with it.
-        "R_arm": (-58, 16, -14), "L_arm": (46, 112, 10),
-        "pelvis_yaw": 12, "chest_yaw": -22, "pelvis_roll": 0, "chest_roll": -3, "chest_lean": 6, "head_pitch": 10,
+        "R_arm": (-88, 52, -12), "L_arm": (55, 104, 8),
+        "pelvis_yaw": 10, "chest_yaw": -28, "pelvis_roll": 0, "chest_roll": -4, "chest_lean": 10, "head_pitch": 18,
     },
     3: {  # DOWN: weight drops onto the right foot, left foot lifts off behind
-        "height": -0.24, "lean": 15,
+        "height": -0.24, "lean": 17,
         "R_leg": (16, 44, -4), "L_leg": (-18, 100, 20),
-        "R_arm": (-40, 30, -6), "L_arm": (28, 98, 6),
-        "pelvis_yaw": 6, "chest_yaw": -12, "pelvis_roll": 5, "chest_roll": -2, "chest_lean": 9, "head_pitch": 13,
+        "R_arm": (-70, 48, -8), "L_arm": (42, 102, 6),
+        "pelvis_yaw": 6, "chest_yaw": -18, "pelvis_roll": 5, "chest_roll": -2, "chest_lean": 13, "head_pitch": 22,
     },
     6: {  # UP: right leg pushes long behind on its toe, left knee drives, hands close to the body
-        "height": -0.15, "lean": 13,
+        "height": -0.15, "lean": 15,
         "R_leg": (-26, 14, 40), "L_leg": (52, 96, -6),
-        "R_arm": (8, 70, 4), "L_arm": (-18, 55, -4),
-        "pelvis_yaw": -4, "chest_yaw": 8, "pelvis_roll": 3, "chest_roll": 1, "chest_lean": 6, "head_pitch": 9,
+        "R_arm": (2, 78, 4), "L_arm": (-30, 62, -4),
+        "pelvis_yaw": -4, "chest_yaw": 8, "pelvis_roll": 3, "chest_roll": 1, "chest_lean": 10, "head_pitch": 18,
     },
     8: {  # FLIGHT: top of the short airborne moment; the back heel folds up off the floor, the front leg unfolds
-        "height": 0.0, "lean": 12,
+        "height": 0.0, "lean": 14,
         "R_leg": (-24, 82, 28), "L_leg": (40, 34, 4),
-        "R_arm": (38, 106, 10), "L_arm": (-50, 24, -12),
-        "pelvis_yaw": -10, "chest_yaw": 18, "pelvis_roll": 0, "chest_roll": 3, "chest_lean": 4, "head_pitch": 10,
+        "R_arm": (48, 102, 10), "L_arm": (-82, 54, -12),
+        "pelvis_yaw": -9, "chest_yaw": 24, "pelvis_roll": 0, "chest_roll": 3, "chest_lean": 9, "head_pitch": 17,
     },
 }
 
