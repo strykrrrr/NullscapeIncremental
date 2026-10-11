@@ -7,6 +7,7 @@ import poses
 
 ARMATURE = "__AnimRig_Armature"
 GROUND_Z = 1.81  # bottom of the feet at rest: the review ground line
+OVERLAP_BONES = ("Head", "LeftLowerArm", "RightLowerArm")  # trail the body by `overlap` frames
 
 
 def block(clip, review_dir=None, label=None):
