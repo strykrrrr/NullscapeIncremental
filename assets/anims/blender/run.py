@@ -29,19 +29,19 @@ CHEST_LEAN = 5
 # Key poses for the right step. R_ is the right (red) leg, L_ the left (blue).
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.26,
+        "height": -0.32,
         "R_leg": (34, 10, -5), "L_leg": (-26, 72, 25),
         "R_arm": (-55, 75), "L_arm": (50, 95),  # (upper arm angle in the world, elbow bend)
         "pelvis_yaw": 10, "chest_yaw": -14,
     },
     3: {  # DOWN
-        "height": -0.33,
+        "height": -0.36,
         "R_leg": (28, 65, 0), "L_leg": (8, 108, 10),
         "R_arm": (-35, 80), "L_arm": (32, 95),
         "pelvis_yaw": 5, "chest_yaw": -7,
     },
     5: {  # PUSH
-        "height": -0.18,
+        "height": -0.22,
         "R_leg": (-36, 12, 45), "L_leg": (55, 85, -5),
         "R_arm": (35, 95), "L_arm": (-40, 75),
         "pelvis_yaw": -6, "chest_yaw": 9,
@@ -86,16 +86,16 @@ for _f in KEY_POSES:
 KEYS[2 * HALF + 1] = KEYS[1]
 
 # Root height on the supporting frames (the key heights, with the in-betweens), and through the flight.
-HEIGHT = {1: -0.26, 2: -0.31, 3: -0.33, 4: -0.27, 5: -0.18, 6: -0.02, 7: 0.05, 8: -0.1}
+HEIGHT = {1: -0.32, 2: -0.35, 3: -0.36, 4: -0.3, 5: -0.22, 6: -0.05, 7: 0.04, 8: -0.14}
 HEIGHT.update({f + HALF: h for f, h in list(HEIGHT.items())})
 HEIGHT[2 * HALF + 1] = HEIGHT[1]
 
 # Supporting foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe moves back in a straight line at
-# a constant 0.57 studs/frame (17 studs/s at 30 fps: play the clip at run speed / 17), from well ahead of the hips at
+# a constant 0.6 studs/frame (18 studs/s at 30 fps: play the clip at run speed / 18), from well ahead of the hips at
 # contact to well behind them at push-off, the heel peeling up from frame 4.
-STRIDE_SPEED = 0.57
-_TOE_START = 1.35
-_PITCH = [-5, 0, 2, 16, 50]
+STRIDE_SPEED = 0.6
+_TOE_START = 1.5
+_PITCH = [0, 0, 2, 18, 60]
 STANCE = {}
 for _i, _pitch in enumerate(_PITCH):
     STANCE[1 + _i] = ("Right", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
