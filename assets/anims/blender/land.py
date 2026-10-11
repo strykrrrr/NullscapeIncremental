@@ -51,11 +51,11 @@ KEY_POSES = {
         "R_arm": (16, 34, 6, 14), "L_arm": (12, 36, 6, 14), **_LEGS,
     },
     21: {  # OVERSHOOT
-        "height": 0.0, "lean": 4, "chest_lean": 2, "head_pitch": 4,
+        "height": -0.015, "lean": 4, "chest_lean": 2, "head_pitch": 4,
         "R_arm": (-8, 16, 0, 6), "L_arm": (-2, 18, 0, 6), **_LEGS,
     },
     24: {  # STAND
-        "height": -0.03, "lean": 3, "chest_lean": 1, "head_pitch": 2,
+        "height": -0.05, "lean": 3, "chest_lean": 1, "head_pitch": 2,
         "R_arm": (-4, 14, 0, 5), "L_arm": (4, 16, 0, 5), **_LEGS,
     },
 }
