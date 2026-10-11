@@ -23,7 +23,7 @@ HALF = 16
 
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.03, "lean": 3, "chest_lean": 1,
+        "height": -0.05, "lean": 3, "chest_lean": 1,
         "R_leg": (24, 4, -14), "L_leg": (-20, 18, 30),
         "R_arm": (-24, 14, -4), "L_arm": (22, 30, 4),
         "pelvis_yaw": 7, "chest_yaw": -9, "pelvis_roll": 0, "chest_roll": 0, "head_pitch": 2,
@@ -41,8 +41,8 @@ KEY_POSES = {
         "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 2,
     },
     13: {  # UP
-        "height": -0.06, "lean": 3, "chest_lean": 1,
-        "R_leg": (-14, 8, 16), "L_leg": (26, 22, -12),
+        "height": -0.07, "lean": 3, "chest_lean": 1,
+        "R_leg": (-14, 8, 16), "L_leg": (22, 28, -8),
         "R_arm": (14, 26, 3), "L_arm": (-16, 16, -3),
         "pelvis_yaw": -4, "chest_yaw": 6, "pelvis_roll": -1, "chest_roll": 1, "head_pitch": 2,
     },
@@ -94,10 +94,10 @@ KEYS[2 * HALF + 1] = KEYS[1]
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
 # The planted foot, frame by frame: (side, toe y as if flat, pitch, hip_out). It rolls heel -> flat -> toe while moving
-# back at a constant 0.11 studs/frame (3.3 studs/s at 30 fps: play the clip at walk speed / 3.3). The right foot is down
+# back at a constant 0.08 studs/frame (2.4 studs/s at 30 fps: play the clip at walk speed / 2.4). The right foot is down
 # frames 1-19; frames 17-19 are the double support where the left heel has already struck.
-STRIDE_SPEED = 0.11
-_TOE_AT_CONTACT = 1.0
+STRIDE_SPEED = 0.08
+_TOE_AT_CONTACT = 0.85
 _PITCH = [-14, -8, -2] + [0] * 8 + [3, 7, 11, 15, 19, 24, 29, 35]  # frames 1-19
 STANCE = {f: [] for f in range(1, 2 * HALF + 2)}
 for _i, _pitch in enumerate(_PITCH):
