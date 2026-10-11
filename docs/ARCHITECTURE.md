@@ -91,5 +91,6 @@ only through public functions or handlers they register.
 ## Animation pipeline (character clips)
 Clips are authored in Blender from code in `assets/anims/blender/` (one module per clip, built by `review.build`), exported
 as `.rbxanim` to `assets/anims/export/` (git-ignored), converted to KeyframeSequence `.rbxmx` by
-`tools/anim/rbxanim_to_rbxmx.py`, uploaded as Animation assets by `tools/art/upload.py`, and their ids go in
+`tools/anim/rbxanim_to_rbxmx.py` (which also scales root motion to R15 leg length), uploaded as Animation assets by
+`tools/art/upload.py` (all at once: `tools/anim/publish_all.ps1 <userId>`), and their ids go in
 `Config.Clips.Ids`. A changed clip needs a new upload (Open Cloud cannot update animation content) and a new id.
