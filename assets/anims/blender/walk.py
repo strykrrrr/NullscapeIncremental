@@ -9,8 +9,9 @@ ik.solve on every frame it is down. A relaxed, upright walk with a little swagge
 - PASSING (frame 9): the right leg straightens under the body, which rises to its highest; the left foot passes
   under the hips, clear of the floor; the arms pass the body.
 - UP (frame 13): the right heel peels up, the left leg reaches forward for its own heel strike on frame 17.
-Frames 17-29 mirror them on the other foot. Same conventions as run.py: legs are (thigh angle in the world, knee,
-ankle), arms are (upper arm angle in the world, elbow, wrist).
+Frames 17-29 mirror them on the other foot. Legs are (thigh angle in the world, knee bend,
+foot pitch in the world, + = toes down) so the swinging foot's toes can be kept up off the floor; arms are (upper arm
+angle in the world, elbow, wrist). Heights stay small: with legs this short a walk barely bobs.
 """
 
 from poses import mirror
@@ -22,26 +23,26 @@ HALF = 16
 
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.12, "lean": 3, "chest_lean": 1,
+        "height": -0.03, "lean": 3, "chest_lean": 1,
         "R_leg": (24, 4, -14), "L_leg": (-20, 18, 30),
         "R_arm": (-24, 14, -4), "L_arm": (22, 30, 4),
         "pelvis_yaw": 7, "chest_yaw": -9, "pelvis_roll": 0, "chest_roll": 0, "head_pitch": 2,
     },
     5: {  # DOWN
-        "height": -0.16, "lean": 4, "chest_lean": 2,
-        "R_leg": (16, 18, 0), "L_leg": (-14, 48, 30),
+        "height": -0.09, "lean": 4, "chest_lean": 2,
+        "R_leg": (16, 18, 0), "L_leg": (-14, 48, 40),
         "R_arm": (-18, 16, -3), "L_arm": (16, 28, 3),
         "pelvis_yaw": 5, "chest_yaw": -6, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 3,
     },
     9: {  # PASSING
         "height": -0.03, "lean": 3, "chest_lean": 1,
-        "R_leg": (0, 4, 0), "L_leg": (12, 58, 10),
+        "R_leg": (0, 8, 0), "L_leg": (14, 62, -6),
         "R_arm": (-2, 18, 0), "L_arm": (2, 22, 0),
         "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 2,
     },
     13: {  # UP
-        "height": -0.05, "lean": 3, "chest_lean": 1,
-        "R_leg": (-14, 8, 16), "L_leg": (26, 24, -6),
+        "height": -0.06, "lean": 3, "chest_lean": 1,
+        "R_leg": (-14, 8, 16), "L_leg": (26, 22, -12),
         "R_arm": (14, 26, 3), "L_arm": (-16, 16, -3),
         "pelvis_yaw": -4, "chest_yaw": 6, "pelvis_roll": -1, "chest_roll": 1, "head_pitch": 2,
     },
@@ -76,7 +77,7 @@ def _pose(frame):
         thigh, knee, ankle = k[side + "_leg"]
         pose[side + "_hip"] = thigh + lean
         pose[side + "_knee"] = knee
-        pose[side + "_ankle"] = ankle
+        pose[side + "_ankle"] = ankle + (thigh - knee)  # the key gives the foot's pitch in the world
         upper, elbow, wrist = k[side + "_arm"]
         pose[side + "_shoulder"] = upper + lean + k["chest_lean"]
         pose[side + "_elbow"] = elbow
