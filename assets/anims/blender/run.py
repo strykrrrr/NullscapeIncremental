@@ -24,23 +24,23 @@ HALF = 8
 # own toe-off (frame 6 for the right leg); it then lifts behind, folds, passes under the hips, drives the knee,
 # unfolds and paws back slightly before landing on frame 17. The left leg runs the same path 8 frames later.
 SWING = [
-    (-33, 32, 30),  # lifting off, still long behind; foot still pointed from the push
-    (-28, 58, 25),
-    (-18, 86, 15),  # heel coming up behind
-    (-8, 104, 10),
-    (6, 114, 5),  # folded tight, passing under the hips
-    (24, 112, 0),
-    (44, 96, -5),  # knee drive, toes lifting
-    (57, 72, -8),
-    (55, 42, 8),  # unfolding
-    (45, 18, 21),  # reaching, nearly straight; sole about level with the ground
-    (37, 10, 25),  # paws back just before landing
+    (-34, 26, 30),  # lifting off, still long behind; foot still pointed from the push
+    (-31, 46, 26),
+    (-26, 64, 20),  # heel coming up behind
+    (-20, 82, 14),  # trailing behind as the other foot lands
+    (-4, 106, 8),  # folding as it comes forward
+    (18, 112, 2),  # folded tight, passing under the hips
+    (40, 98, -4),  # knee drive, toes lifting
+    (56, 74, -8),
+    (56, 44, 8),  # unfolding
+    (46, 20, 21),  # reaching, nearly straight; sole about level with the ground
+    (38, 10, 25),  # paws back just before landing
 ]
 # Rough right-leg values for its stance frames 1-5, same format (ik.solve replaces them; they only seed blocking).
 STANCE_SEED = [(30, 12, -18), (20, 22, -2), (8, 26, 20), (-10, 20, 44), (-30, 12, 58)]
 
 # Hips: a small rise and fall, never seated. Lowest just after landing, highest in flight.
-BOUNCE = [-0.08, -0.14, -0.16, -0.1, -0.03, 0.05, 0.08, 0.02]
+BOUNCE = [-0.02, -0.07, -0.09, -0.05, 0.0, 0.06, 0.09, 0.04]
 
 
 def _cos(frame, lag=0):
