@@ -35,6 +35,7 @@ only through public functions or handlers they register.
 | `UpgradeMath` | upgrade cost curves and bulk buying |
 | `ContactMath` | the server's position trail, path distance, what can be collected, pad launch speeds |
 | `EdgeMath` | which stretches of a flat tile's edges face the void (rails and corner caps go only there) |
+| `CameraMath` | camera kick spring, shake curve, landing strength (pure maths for CameraController) |
 | `TileGen` / `TileGeometry` / `TilePieces` / `TilePlacement` | deterministic plot layouts and reachability |
 | `MovementMath` / `CharacterController` / `SurgeMath` | the custom character controller, slide and Surge |
 | `PoseMath` | procedural R15 poses |

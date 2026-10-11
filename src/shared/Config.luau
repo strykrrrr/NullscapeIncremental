@@ -119,10 +119,14 @@ Config.Camera = {
 	ShakeMaxRoll = 3,
 	ShakeDecay = 1.6, -- trauma lost per second
 	ShakeFrequency = 18, -- noise speed: higher is a tighter rattle
+	ShakeMaxOffset = 0.35, -- studs the camera jolts sideways / up at full trauma (rotation alone reads as wobble)
+	CollapseRumble = 0.3, -- trauma held the whole time the plot collapses: the ground is breaking
+	-- Kicks: a damped spring on the camera's pitch. A landing dips the view and it springs back; a jump nods it up.
+	Kick = { Stiffness = 170, Damping = 16, MaxDt = 1 / 30, Land = -180, Jump = 60, Golden = -90 }, -- deg/s impulses (Land peaks near 7 degrees)
 	Trauma = {
 		Pickup = 0.08,
 		Golden = 0.35,
-		Land = 0.5, -- at LandSpeed or faster; scaled below it
+		Land = 0.3, -- at LandSpeed or faster; scaled below it (the kick carries most of a landing)
 		CollapseStart = 0.75,
 		TileDrop = 0.12, -- a tile falling near you
 		Bank = 0.6,

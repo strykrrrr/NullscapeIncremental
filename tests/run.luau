@@ -29,6 +29,7 @@ for _, spec in
 		"./Contact.spec",
 		"./VFX.spec",
 		"./Edge.spec",
+		"./Camera.spec",
 	}
 do
 	require(spec)(test, expect)

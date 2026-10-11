@@ -9,7 +9,7 @@ ANALYZE="${LUAU_ANALYZE:-luau-analyze}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/shared" "$OUT/tests" "$OUT/tools"
-for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/ConfigWorld src/shared/ConfigFeel src/shared/ConfigVFX src/shared/VFXMath src/shared/UpgradeMath src/shared/EconomyMath src/shared/RoundLogic src/shared/GiftLayout src/shared/TileGen src/shared/TileGeometry src/shared/TilePieces src/shared/TilePlacement src/shared/MovementMath src/shared/SurgeMath src/shared/CharacterController src/shared/PoseMath src/shared/ContactMath src/shared/EdgeMath; do
+for f in src/shared/BigNum src/shared/Formatter src/shared/Config src/shared/ConfigWorld src/shared/ConfigFeel src/shared/ConfigVFX src/shared/VFXMath src/shared/UpgradeMath src/shared/EconomyMath src/shared/RoundLogic src/shared/GiftLayout src/shared/TileGen src/shared/TileGeometry src/shared/TilePieces src/shared/TilePlacement src/shared/MovementMath src/shared/SurgeMath src/shared/CharacterController src/shared/PoseMath src/shared/ContactMath src/shared/EdgeMath src/shared/CameraMath; do
 	sed -E 's/require\(script\.Parent\.([A-Za-z]+)\)/require(".\/\1")/' "$f.luau" > "$OUT/shared/$(basename "$f").luau"
 done
 for m in TileGen; do sed -i '1i local Random = require("../tests/RandomShim")' "$OUT/shared/$m.luau"; done
