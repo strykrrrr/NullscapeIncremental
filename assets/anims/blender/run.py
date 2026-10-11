@@ -26,9 +26,9 @@ HALF = 8
 # The leg that is NOT standing during the right step, frame by frame (frames 1-8): (hip, knee, ankle). It leaves the
 # ground behind, tucks its heel up, passes under the hips at the compression, drives the knee forward at the right
 # foot's push-off, then unfolds to reach for its own landing on frame 9.
-_RECOVER = [(-8, 100, 28), (4, 112, 24), (22, 118, 20), (45, 105, 12), (62, 85, 6), (68, 60, 0), (60, 35, -4), (45, 18, -8)]
+_RECOVER = [(8, 95, 26), (22, 108, 22), (40, 112, 18), (58, 104, 10), (70, 86, 4), (72, 60, 0), (60, 34, -4), (45, 16, -8)]
 # The right leg after its toe-off (frames 6-8): still long behind, heel starting to rise. Frames 1-5 are solved by ik.
-_AFTER_PUSH = {6: (-24, 45, 38), 7: (-20, 65, 32), 8: (-14, 85, 28)}
+_AFTER_PUSH = {6: (-16, 28, 34), 7: (-10, 52, 28), 8: (-2, 78, 24)}
 # Rough stance values for frames 1-5 (ik.solve replaces them; they only seed the blocking pass).
 _STANCE_SEED = {1: (30, 25, 0), 2: (22, 40, -8), 3: (10, 48, -10), 4: (-6, 30, 6), 5: (-20, 15, 30)}
 
