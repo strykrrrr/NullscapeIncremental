@@ -20,7 +20,9 @@ GROUND_RAISE = 0.8  # Config.Slide: standing root height 3 minus crouched 2.2
 
 _BASE = {
     "relative": True, "lean": -35, "chest_lean": 8, "pelvis_yaw": 20, "chest_yaw": -10,
-    "R_leg": (118, 4, -20), "L_leg": (88, 110, -10),
+    # Leaning the body back already swings the legs forward: these hip angles are relative to the leaned pelvis, so the
+    # lead thigh lies along the floor (~85 degrees from straight down in the world) and the rear knee points up.
+    "R_leg": (50, 4, -20), "L_leg": (8, 100, -10),
 }
 
 # Heights were fitted in Blender so the lowest part of the body rides on the raised floor.
