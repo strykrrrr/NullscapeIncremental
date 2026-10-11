@@ -84,10 +84,13 @@ def solve(clip):
 
 
 def _smooth(action):
+    """Smooth automatic handles everywhere, but clamped on the legs: unclamped handles overshoot around the densely
+    keyed stance frames and would bend a knee backwards."""
     import animation_tools
 
     for curve in animation_tools._action_fcurves(action):
+        leg = any(f'"{s}{part}"' in curve.data_path for s in ("Left", "Right") for part in ("UpperLeg", "LowerLeg", "Foot"))
         for point in curve.keyframe_points:
             point.interpolation = "BEZIER"
-            point.handle_left_type = point.handle_right_type = "AUTO"
+            point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED" if leg else "AUTO"
         curve.update()
