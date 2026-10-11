@@ -35,11 +35,25 @@ function MovementMath.Walking(p: Params, speedMult: number?): Params
 	return p
 end
 
--- Skid: letting go of every direction while sprinting fast on the ground brakes into a skid (SkidDecel instead of
--- friction) until nearly stopped. Pressing a direction, sliding or leaving the ground ends it.
-function MovementMath.SkidStep(skidding: boolean, inputMag: number, speed: number, grounded: boolean, sliding: boolean): boolean
+-- Skid: letting go of every direction, or pressing back against your heading, while sprinting fast on the ground
+-- brakes into a skid (SkidDecel) until nearly stopped; then you turn. Pressing forward or sideways, sliding or leaving
+-- the ground ends it. (vx, vz): velocity; (ix, iz): input.
+function MovementMath.SkidStep(
+	skidding: boolean,
+	vx: number,
+	vz: number,
+	ix: number,
+	iz: number,
+	grounded: boolean,
+	sliding: boolean
+): boolean
 	local m = Config.Movement
-	if sliding or not grounded or inputMag > 0.1 then
+	local speed, inputMag = length(vx, vz), length(ix, iz)
+	if sliding or not grounded or speed < 1e-3 then
+		return false
+	end
+	local against = inputMag > 0.1 and (vx * ix + vz * iz) / (speed * inputMag) < m.SkidReverse
+	if inputMag > 0.1 and not against then
 		return false
 	end
 	return if skidding then speed > m.SkidEndSpeed else speed >= m.SkidMinSpeed

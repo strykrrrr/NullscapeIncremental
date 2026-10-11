@@ -22,6 +22,31 @@ function ParkourMath.SlideAlong(vx: number, vz: number, nx: number, nz: number):
 	return vx - nx * into, vz - nz * into
 end
 
+-- Root height through a vault at `t` (0..1 of its length): it climbs to `peakY` by `tUp` (the body reaching the
+-- obstacle's near edge), stays at the peak while over the obstacle, and comes down to `toY` from `tDown` (past its far
+-- edge), easing in and out, so the body never dips into the obstacle the way a single arc through both ends did.
+function ParkourMath.VaultY(t: number, fromY: number, peakY: number, toY: number, tUp: number, tDown: number): number
+	local function ease(x: number): number
+		return x * x * (3 - 2 * x)
+	end
+	if t < tUp then
+		return fromY + (peakY - fromY) * ease(t / tUp)
+	elseif t <= tDown then
+		return peakY
+	end
+	return peakY + (toY - peakY) * ease((t - tDown) / math.max(1 - tDown, 1e-3))
+end
+
+-- (vx, vz) with `amount` studs/s added along its heading (a clean roll or vault pays out speed).
+function ParkourMath.Boost(vx: number, vz: number, amount: number): (number, number)
+	local speed = math.sqrt(vx * vx + vz * vz)
+	if speed < 1e-3 then
+		return vx, vz
+	end
+	local boosted = speed + amount
+	return vx / speed * boosted, vz / speed * boosted
+end
+
 -- What an obstacle in front of you is, from its top's height above your feet (math.huge for a wall you can't see the
 -- top of): "Step", "Vault", "Mantle" or "Wall". Anything waist-high taken at speed is a vault: over it when it is
 -- thin, onto it when it is a deep platform (ParkourController measures the depth and decides where to land).

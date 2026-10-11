@@ -36,6 +36,8 @@ export type Ctx = {
 	VaultFrom: Vector3?, -- root positions at the start and end of a vault, its highest root height, and its length
 	VaultTo: Vector3?,
 	VaultPeak: number,
+	VaultUp: number, -- share of the vault spent climbing to the peak...
+	VaultDown: number, -- ...and where the descent starts (past the far edge)
 	MoveLength: number, -- seconds the current move lasts when it has a set length (vault), else 0
 	SlidePressedAt: number,
 }
@@ -70,6 +72,8 @@ function ParkourController.new(character: Model): Ctx
 		VaultFrom = nil,
 		VaultTo = nil,
 		VaultPeak = 0,
+		VaultUp = 0,
+		VaultDown = 1,
 		MoveLength = 0,
 		SlidePressedAt = -math.huge,
 	}
@@ -180,8 +184,9 @@ end
 
 -- A vault carries the body over the whole obstacle along a fixed arc, from where it took off to the floor past the far
 -- edge, so touching the obstacle's top never ends it early; a deep platform (its top runs on past Vault.MaxDepth) is
--- vaulted onto instead, landing on its top just past the edge. Horizontal speed is kept; it lasts at least
--- Vault.Seconds, longer when the obstacle is deep for the speed.
+-- vaulted onto instead, landing on its top just past the edge. The body climbs before it reaches the near edge and
+-- stays up until past the far edge (ParkourMath.VaultY), so it never passes through the obstacle. Horizontal speed is
+-- kept and Vault.Boost added at the end; it lasts at least Vault.Seconds, longer when the obstacle is deep.
 local function startVault(
 	ctx: Ctx,
 	state: CharacterController.State,
@@ -203,7 +208,12 @@ local function startVault(
 	ctx.VaultTo = Vector3.new(land.X, toY, land.Z)
 	-- The legs tuck and one hand goes down on the top, so the root passes low over it (the Vault clip is built for this).
 	ctx.VaultPeak = feet.Y + top + cfg.Vault.Clear + stand * cfg.Vault.PeakStand
-	local distance = (Vector3.new(land.X, 0, land.Z) - Vector3.new(state.X, 0, state.Z)).Magnitude
+	local start = Vector3.new(state.X, 0, state.Z)
+	local distance = (Vector3.new(land.X, 0, land.Z) - start).Magnitude
+	local toEdge = (Vector3.new(edge.X, 0, edge.Z) - start).Magnitude
+	local overEnd = if onto then distance else toEdge + depth + cfg.BodyRadius -- where the body is past the far edge
+	ctx.VaultUp = math.clamp((toEdge - cfg.BodyRadius) / math.max(distance, 1e-3), cfg.Vault.MinRise, 0.5)
+	ctx.VaultDown = math.clamp(overEnd / math.max(distance, 1e-3), ctx.VaultUp, 1)
 	begin(ctx, "Vault", now)
 	ctx.MoveLength = math.max(cfg.Vault.Seconds, distance / math.max(speed, 1))
 	state.VY = 0
@@ -213,10 +223,9 @@ end
 local function stepVault(ctx: Ctx, state: CharacterController.State, now: number): boolean
 	local t = math.clamp((now - ctx.Started) / ctx.MoveLength, 0, 1)
 	local from, to = ctx.VaultFrom :: Vector3, ctx.VaultTo :: Vector3
-	local hump = ctx.VaultPeak - (from.Y + to.Y) / 2 -- a parabola through both ends that peaks mid-way at VaultPeak
 	state.X = from.X + (to.X - from.X) * t
 	state.Z = from.Z + (to.Z - from.Z) * t
-	state.Y = from.Y + (to.Y - from.Y) * t + math.max(hump, 0) * 4 * t * (1 - t)
+	state.Y = ParkourMath.VaultY(t, from.Y, math.max(ctx.VaultPeak, from.Y, to.Y), to.Y, ctx.VaultUp, ctx.VaultDown)
 	state.VY = 0
 	if t >= 1 then
 		begin(ctx, "None", now) -- the body step takes over: grounded if there was floor, else it falls
@@ -346,6 +355,9 @@ function ParkourController.Before(
 		return r
 	elseif ctx.Move == "Vault" then
 		r.Kinematic = stepVault(ctx, state, now)
+		if ctx.Move == "None" then
+			r.VX, r.VZ = ParkourMath.Boost(vx, vz, cfg.Vault.Boost) -- a clean vault pays out speed
+		end
 		return r
 	elseif TIMED[ctx.Move] and now - ctx.Started > TIMED[ctx.Move] then
 		begin(ctx, "None", now) -- a vault or roll has run its course
@@ -394,11 +406,7 @@ function ParkourController.Landed(ctx: Ctx, fallSpeed: number, vx: number, vz: n
 	end
 	if landing == "Roll" then
 		begin(ctx, "Roll", now)
-		local speed = math.sqrt(vx * vx + vz * vz)
-		if speed > 1e-3 then
-			local boosted = speed + cfg.Roll.Boost
-			return vx / speed * boosted, vz / speed * boosted
-		end
+		return ParkourMath.Boost(vx, vz, cfg.Roll.Boost)
 	elseif landing == "Stumble" then
 		begin(ctx, "Stumble", now)
 		return vx * cfg.Stumble.SpeedMult, vz * cfg.Stumble.SpeedMult

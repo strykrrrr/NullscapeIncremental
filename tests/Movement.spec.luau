@@ -201,13 +201,16 @@ return function(test, expect)
 		end
 		expect(math.abs(math.sqrt(vx * vx + vz * vz) - m.WalkSpeed) < 0.5, "walks at walking speed")
 	end)
-	test("letting go at sprint speed skids until nearly stopped; walking never skids", function()
+	test("letting go or pressing back at sprint speed skids until nearly stopped; walking never skids", function()
 		local MovementMath = require("../shared/MovementMath")
 		local m = require("../shared/Config").Movement
-		expect(MovementMath.SkidStep(false, 0, m.SkidMinSpeed, true, false), "skid starts")
-		expect(not MovementMath.SkidStep(false, 0, m.WalkSpeed, true, false), "walking does not skid")
-		expect(MovementMath.SkidStep(true, 0, m.SkidEndSpeed + 1, true, false), "keeps skidding")
-		expect(not MovementMath.SkidStep(true, 1, 20, true, false), "pressing a direction ends it")
-		expect(not MovementMath.SkidStep(true, 0, 20, false, false), "leaving the ground ends it")
+		local v = m.SkidMinSpeed
+		expect(MovementMath.SkidStep(false, v, 0, 0, 0, true, false), "letting go skids")
+		expect(MovementMath.SkidStep(false, v, 0, -1, 0, true, false), "pressing back skids")
+		expect(not MovementMath.SkidStep(false, v, 0, 0, 1, true, false), "pressing sideways turns instead")
+		expect(not MovementMath.SkidStep(false, m.WalkSpeed, 0, 0, 0, true, false), "walking does not skid")
+		expect(MovementMath.SkidStep(true, m.SkidEndSpeed + 1, 0, 0, 0, true, false), "keeps skidding")
+		expect(not MovementMath.SkidStep(true, 20, 0, 1, 0, true, false), "pressing forward ends it")
+		expect(not MovementMath.SkidStep(true, 20, 0, 0, 0, false, false), "leaving the ground ends it")
 	end)
 end

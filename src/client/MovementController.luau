@@ -274,12 +274,14 @@ local function bind(character: Model)
 			vx, vz = pendingBurst.X, pendingBurst.Z
 			pendingBurst = nil
 		end
-		skidding = MovementMath.SkidStep(skidding, input.Magnitude, math.sqrt(vx * vx + vz * vz), state.Grounded, sliding)
+		skidding = MovementMath.SkidStep(skidding, vx, vz, input.X, input.Z, state.Grounded, sliding)
 		if skidding then
 			params.Friction = Config.Movement.SkidDecel
 		end
 		if sliding then
 			vx, vz = MovementMath.SlideMove(vx, vz, input.X, input.Z, dt) -- carving, not running
+		elseif skidding then
+			vx, vz = MovementMath.Step(vx, vz, 0, 0, params, dt) -- braking: the input waits until the skid is over
 		else
 			vx, vz = MovementMath.Step(vx, vz, input.X, input.Z, params, dt)
 		end
