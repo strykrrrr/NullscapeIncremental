@@ -72,6 +72,30 @@ def _delay(curve, frames, loop):
         point.handle_left_type = point.handle_right_type = "AUTO"
 
 
+def _continuous_quaternions(action):
+    """q and -q are the same rotation, but the curves interpolate each component on its own: a key that flips sign
+    against its neighbour makes the bone spin the long way round between them. Flip such keys back."""
+    curves = {}
+    for curve in animation_tools._action_fcurves(action):
+        if curve.data_path.endswith("rotation_quaternion"):
+            curves.setdefault(curve.data_path, {})[curve.array_index] = curve
+    for parts in curves.values():
+        if len(parts) != 4:
+            continue
+        frames = sorted({round(p.co.x) for p in parts[0].keyframe_points})
+        previous = None
+        for frame in frames:
+            points = [next(p for p in parts[i].keyframe_points if round(p.co.x) == frame) for i in range(4)]
+            q = [p.co.y for p in points]
+            if previous and sum(a * b for a, b in zip(q, previous)) < 0:
+                for p in points:
+                    p.co.y = -p.co.y
+                q = [-x for x in q]
+            previous = q
+        for curve in parts.values():
+            curve.update()
+
+
 def build(clip, overlap=1):
     """Rebuilds clip.ACTION from scratch: blocking keys, smooth automatic Bezier handles, cyclic curves for a loop,
     and bones that trail the body (clip.OVERLAP {bone: frames}, default head and forearms by `overlap` frames).
@@ -84,6 +108,7 @@ def build(clip, overlap=1):
     errors = {f: r["errors"] for f, r in block(clip).items() if not r["ok"]}
     if errors:
         return {"ok": False, "errors": errors}
+    _continuous_quaternions(bpy.data.actions[clip.ACTION])
     animation_tools.polish_curves(ARMATURE, clip.ACTION)
     delays = getattr(clip, "OVERLAP", None) or {bone: overlap for bone in OVERLAP_BONES}
     curves = animation_tools._action_fcurves(bpy.data.actions[clip.ACTION])
