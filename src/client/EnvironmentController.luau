@@ -69,7 +69,7 @@ local function addMotes(character: Model)
 	local cfg = Config.Environment.Motes
 	local volume = Instance.new("Part")
 	volume.Name = "MoteVolume"
-	volume.Size = cfg.Box
+	volume.Size = Vector3.new(cfg.Box[1], cfg.Box[2], cfg.Box[3])
 	volume.Transparency = 1
 	volume.Massless = true
 	volume.CanCollide, volume.CanQuery, volume.CanTouch, volume.CastShadow = false, false, false, false

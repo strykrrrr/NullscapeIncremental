@@ -46,7 +46,7 @@ World.Environment = {
 	FarIslandPillar = 3, -- pillar length as a multiple of the island's width
 	FarIslandHaze = 0.3, -- islands are tinted this far toward the horizon colour, so they read as distant
 	-- Motes: faint specks drifting around the local player (client only).
-	Motes = { Rate = 18, Lifetime = { 6, 10 }, Size = { 0.12, 0.3 }, Speed = { 0.4, 1.4 }, Box = Vector3.new(90, 40, 90) },
+	Motes = { Rate = 18, Lifetime = { 6, 10 }, Size = { 0.12, 0.3 }, Speed = { 0.4, 1.4 }, Box = { 90, 40, 90 } },
 	BandTweenSeconds = 2.5,
 	PlayerLightRange = 26, -- a subtle light that follows the player, so the character reads against the void
 	PlayerLightBrightness = 1, -- low: brighter washed the hub out under bloom
