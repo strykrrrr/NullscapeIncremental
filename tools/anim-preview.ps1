@@ -8,7 +8,8 @@ $studio = (Get-Process RobloxStudioBeta | Select-Object -First 1).Path
 $content = Join-Path (Split-Path $studio) "content"
 $work = Join-Path $env:TEMP "anim_preview"
 New-Item -ItemType Directory -Force $work | Out-Null
-py (Join-Path $repo "assets\anims\preview.py") $Clips $Times | Set-Content -Encoding utf8 (Join-Path $work "Preview.lua")
+$lua = (py (Join-Path $repo "assets\anims\preview.py") $Clips $Times) -join "`n"
+[IO.File]::WriteAllText((Join-Path $work "Preview.lua"), $lua) # no BOM: Luau rejects it
 '{"name":"AnimPreview","tree":{"$path":"Preview.lua"}}' | Set-Content -Encoding ascii (Join-Path $work "default.project.json")
 $name = "anim_preview_$(Get-Date -Format yyyyMMddHHmmss).rbxm"
 & C:\Rojo\rojo.exe build (Join-Path $work "default.project.json") -o (Join-Path $content $name) | Out-Null
