@@ -39,8 +39,9 @@ SWING = [
 # Rough right-leg values for its stance frames 1-5, same format (ik.solve replaces them; they only seed blocking).
 STANCE_SEED = [(30, 12, -18), (20, 22, -2), (8, 26, 20), (-10, 20, 44), (-30, 12, 58)]
 
-# Hips: a small rise and fall, never seated. Lowest just after landing, highest in flight.
-BOUNCE = [-0.14, -0.17, -0.18, -0.12, -0.04, 0.04, 0.06, -0.04]
+# Hips: a small rise and fall, never seated. They dip as the foot lands and again to let the leg reach long
+# behind at toe-off, and rise in flight.
+BOUNCE = [-0.1, -0.12, -0.12, -0.1, -0.12, 0.0, 0.04, -0.04]
 
 
 def _cos(frame, lag=0):
@@ -86,11 +87,11 @@ KEYS[2 * HALF + 1] = KEYS[1]
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
 # Stance foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe moves back in a straight line at a
-# constant 0.425 studs/frame (12.75 studs/s at 30 fps: play the clip at run speed / 12.75) from ahead of the hips to
+# constant 0.475 studs/frame (14.25 studs/s at 30 fps: play the clip at run speed / 14.25) from ahead of the hips to
 # behind them; the heel peels up for the toe-off. ik.solve fits the standing leg to it on every stance frame.
-STRIDE_SPEED = 0.425
-_TOE_START = 1.15
-_PITCH = [0, 0, 3, 14, 40]
+STRIDE_SPEED = 0.475
+_TOE_START = 1.05
+_PITCH = [0, 0, 3, 14, 55]
 STANCE = {}
 for _i, _pitch in enumerate(_PITCH):
     STANCE[1 + _i] = ("Right", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
