@@ -16,13 +16,13 @@ KEY_POSES = {
     1: {
         "height": 0.05, "lean": 4, "chest_lean": 2, "head_pitch": -4,
         "R_leg": (22, 42, 8), "L_leg": (0, 24, 14),
-        "R_arm": (40, 35, 0, 46), "L_arm": (24, 30, 0, 52),
+        "R_arm": (16, 35, 0, 58), "L_arm": (4, 30, 0, 64),
         "pelvis_roll": 2, "chest_roll": -2, "pelvis_yaw": 2, "chest_yaw": -3,
     },
     13: {
         "height": 0.05, "lean": 5, "chest_lean": 2, "head_pitch": -6,
         "R_leg": (12, 30, 10), "L_leg": (10, 40, 8),
-        "R_arm": (28, 30, 0, 54), "L_arm": (38, 38, 0, 44),
+        "R_arm": (6, 30, 0, 66), "L_arm": (16, 38, 0, 56),
         "pelvis_roll": -2, "chest_roll": 2, "pelvis_yaw": -2, "chest_yaw": 3,
     },
 }

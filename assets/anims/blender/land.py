@@ -20,7 +20,7 @@ _LEGS = {"R_leg": (0, 0, 0), "L_leg": (0, 0, 0)}  # placeholders: ik.solve fits 
 KEY_POSES = {
     1: {  # IMPACT
         "height": -0.3, "lean": 12, "chest_lean": 4, "head_pitch": 6,
-        "R_arm": (50, 40, 0, 35), "L_arm": (45, 40, 0, 38), **_LEGS,
+        "R_arm": (22, 38, 0, 52), "L_arm": (14, 36, 0, 56), **_LEGS,
     },
     3: {  # ABSORB
         "height": -0.8, "lean": 28, "chest_lean": 8, "head_pitch": 24,

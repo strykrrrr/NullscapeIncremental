@@ -32,13 +32,13 @@ KEY_POSES = {
     7: {  # TUCK
         "height": 0.2, "lean": 6, "chest_lean": 2, "head_pitch": 4,
         "R_leg": (60, 100, 0), "L_leg": (35, 95, 10),
-        "R_arm": (85, 50, 0, 35), "L_arm": (75, 55, 0, 35),
+        "R_arm": (60, 50, 0, 42), "L_arm": (50, 55, 0, 44),
         "pelvis_yaw": 3, "chest_yaw": -4, "pelvis_roll": 1,
     },
     10: {  # TOP
         "height": 0.12, "lean": 5, "chest_lean": 2, "head_pitch": 0,
         "R_leg": (35, 60, 5), "L_leg": (18, 60, 10),
-        "R_arm": (55, 40, 0, 42), "L_arm": (40, 38, 0, 46),
+        "R_arm": (26, 38, 0, 54), "L_arm": (14, 34, 0, 60),
         "pelvis_yaw": 1, "chest_yaw": -1, "pelvis_roll": 2, "chest_roll": -2,
     },
 }
