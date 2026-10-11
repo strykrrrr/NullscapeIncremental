@@ -61,7 +61,7 @@ def to_bones(pose, rest):
     the right side, i.e. onto a right stance leg), chest_lean, chest_yaw, chest_roll and head_roll (same sign as
     pelvis_roll),
     head_pitch (+ looks up), head_yaw, and per side (R_ / L_): hip (+ forward), hip_out, knee (+ bends), ankle
-    (+ toes down), shoulder (+ forward), shoulder_out, elbow (+ bends).
+    (+ toes down), shoulder (+ forward), shoulder_out, elbow (+ bends), wrist (+ bends the hand forward).
     """
     g = pose.get
     bones = {
@@ -84,4 +84,5 @@ def to_bones(pose, rest):
             )
         }
         bones[side + "LowerArm"] = {"rotation_quaternion": _quat(-g(p + "elbow", 0), 0, 0)}
+        bones[side + "Hand"] = {"rotation_quaternion": _quat(-g(p + "wrist", 0), 0, 0)}
     return bones

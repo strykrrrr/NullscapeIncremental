@@ -11,9 +11,12 @@ Few strong poses, smooth automatic curves, a cyclic loop:
 DOWN and UP sit early in each half (frames 3 and 6 rather than 4 and 7), the tutorial's offset that makes the drop
 snappy and the rise floaty. One arm runs a frame late (review.build's overlap) so the arms do not move as a block.
 v1-v8 keyed the supporting leg on every frame to stop foot slide; the dense curves made the motion stiff.
+v10 (user: the forearm stays stiff): the elbow now opens to ~16 at the back of the swing and closes to ~112 at the
+front, the hands are keyed, and forearm and hand trail the upper arm by 2-3 frames; the hips and shoulders also tilt
+against each other and the chest pitches with each step.
 
 Legs are written in world terms: thigh angle forward of straight down, knee bend, ankle relative to the shin
-(+ points the toes). Arms: upper arm angle forward of straight down in the world, elbow bend.
+(+ points the toes). Arms: upper arm angle forward of straight down in the world, elbow bend, wrist.
 """
 
 from poses import mirror
@@ -22,32 +25,33 @@ ACTION = "Run"
 FPS = 30
 LOOP = (1, 21)
 HALF = 10
-CHEST_LEAN = 5
 
 KEY_POSES = {
     1: {  # STRIDE: right (red) leg forward, left arm forward
         "height": -0.16, "lean": 12,
-        "R_leg": (38, 18, -10), "L_leg": (-34, 34, 30),
-        "R_arm": (-55, 32), "L_arm": (45, 80),
-        "pelvis_yaw": 12, "chest_yaw": -16, "head_pitch": 10,
+        "R_leg": (38, 18, -10), "L_leg": (-34, 40, 30),
+        # (upper arm angle in the world, elbow bend, wrist). The elbow keeps working through the whole swing: it
+        # opens almost straight at the back of the swing and closes to ~115 at the front, and the hand flicks with it.
+        "R_arm": (-58, 16, -14), "L_arm": (46, 112, 10),
+        "pelvis_yaw": 12, "chest_yaw": -22, "pelvis_roll": 0, "chest_roll": -3, "chest_lean": 6, "head_pitch": 10,
     },
     3: {  # DOWN: weight drops onto the right foot, left foot lifts off behind
         "height": -0.24, "lean": 15,
-        "R_leg": (16, 44, -4), "L_leg": (-22, 88, 20),
-        "R_arm": (-38, 45), "L_arm": (28, 85),
-        "pelvis_yaw": 6, "chest_yaw": -8, "head_pitch": 13,
+        "R_leg": (16, 44, -4), "L_leg": (-18, 100, 20),
+        "R_arm": (-40, 30, -6), "L_arm": (28, 98, 6),
+        "pelvis_yaw": 6, "chest_yaw": -12, "pelvis_roll": 5, "chest_roll": -2, "chest_lean": 9, "head_pitch": 13,
     },
     6: {  # UP: right leg pushes long behind on its toe, left knee drives, hands close to the body
-        "height": -0.12, "lean": 13,
-        "R_leg": (-26, 14, 40), "L_leg": (50, 92, -6),
-        "R_arm": (10, 75), "L_arm": (-20, 70),
-        "pelvis_yaw": -4, "chest_yaw": 6, "head_pitch": 9,
+        "height": -0.15, "lean": 13,
+        "R_leg": (-26, 14, 40), "L_leg": (52, 96, -6),
+        "R_arm": (8, 70, 4), "L_arm": (-18, 55, -4),
+        "pelvis_yaw": -4, "chest_yaw": 8, "pelvis_roll": 3, "chest_roll": 1, "chest_lean": 6, "head_pitch": 9,
     },
     8: {  # FLIGHT: top of the short airborne moment; the back heel folds up off the floor, the front leg unfolds
         "height": 0.0, "lean": 12,
-        "R_leg": (-28, 64, 28), "L_leg": (40, 34, 4),
-        "R_arm": (35, 82), "L_arm": (-45, 34),
-        "pelvis_yaw": -9, "chest_yaw": 12, "head_pitch": 10,
+        "R_leg": (-24, 82, 28), "L_leg": (40, 34, 4),
+        "R_arm": (38, 106, 10), "L_arm": (-50, 24, -12),
+        "pelvis_yaw": -10, "chest_yaw": 18, "pelvis_roll": 0, "chest_roll": 3, "chest_lean": 4, "head_pitch": 10,
     },
 }
 
@@ -58,9 +62,12 @@ def _pose(frame):
     pose = {
         "height": k["height"],
         "lean": lean,
-        "chest_lean": CHEST_LEAN,
+        "chest_lean": k["chest_lean"],
         "pelvis_yaw": k["pelvis_yaw"],
         "chest_yaw": k["chest_yaw"],
+        "pelvis_roll": k["pelvis_roll"],  # the hips settle over the supporting leg
+        "chest_roll": k["chest_roll"],  # the shoulders tilt against the hips
+        "head_roll": -(k["pelvis_roll"] + k["chest_roll"]),
         "head_yaw": -(k["pelvis_yaw"] + k["chest_yaw"]),  # the head keeps facing the run
         "head_pitch": k["head_pitch"],
         "R_shoulder_out": 6,
@@ -71,15 +78,20 @@ def _pose(frame):
         pose[side + "_hip"] = thigh + lean
         pose[side + "_knee"] = knee
         pose[side + "_ankle"] = ankle
-        upper, elbow = k[side + "_arm"]
-        pose[side + "_shoulder"] = upper + lean + CHEST_LEAN  # cancel the lean: the angles above are in the world
+        upper, elbow, wrist = k[side + "_arm"]
+        pose[side + "_shoulder"] = upper + lean + k["chest_lean"]  # cancel the lean: the angles above are in the world
         pose[side + "_elbow"] = elbow
+        pose[side + "_wrist"] = wrist
     return pose
 
 
-# Follow-through: the forearms and head trail by a frame, and the whole left arm runs a frame late so the two arms
-# never move as one block.
-OVERLAP = {"LeftLowerArm": 2, "RightLowerArm": 1, "LeftUpperArm": 1, "Head": 1}
+# Follow-through down each arm: the forearm trails the upper arm by 2 frames and the hand trails by 3, so the arm
+# whips instead of swinging as one piece; the left arm runs a frame late overall and the head trails the body.
+OVERLAP = {
+    "RightLowerArm": 2, "RightHand": 3,
+    "LeftUpperArm": 1, "LeftLowerArm": 3, "LeftHand": 4,
+    "Head": 1,
+}
 
 KEYS = {}
 for _f in KEY_POSES:
