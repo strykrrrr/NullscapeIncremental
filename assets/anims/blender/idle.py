@@ -84,5 +84,5 @@ _FEET = (("Right", 0.65), ("Left", 0.15))
 STANCE = {}
 for _f, _k in KEY_POSES.items():
     _lean_out = math.degrees(math.atan2(_k["sway"], _LEG_DROP))
-    STANCE[_f] = [(side, toe, 0, -_lean_out if side == "Right" else _lean_out) for side, toe in _FEET]
+    STANCE[_f] = [(side, toe, 0, _lean_out if side == "Right" else -_lean_out) for side, toe in _FEET]
 STANCE[LOOP[1]] = STANCE[1]
