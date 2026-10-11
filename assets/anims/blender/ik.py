@@ -88,7 +88,7 @@ def solve(clip):
         root.keyframe_insert("location", index=1, frame=frame, group="LowerTorso")
     worst = 0.0
     ground = GROUND_Z + getattr(clip, "GROUND_RAISE", 0.0)  # the slide lowers the body: its floor is higher
-    for frame, feet in sorted(clip.STANCE.items()):
+    for frame, feet in sorted(getattr(clip, "STANCE", {}).items()):
         scene.frame_set(frame)
         for side, toe_y, pitch, hip_out, *foot_x in feet if isinstance(feet, list) else [feet]:  # one foot or both
             target = _ankle_target(toe_y, pitch, ground)
