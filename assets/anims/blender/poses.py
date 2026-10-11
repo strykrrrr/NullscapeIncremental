@@ -54,6 +54,39 @@ def mirror(pose):
     return out
 
 
+def from_world(k, shoulder_out=5):
+    """A key pose written in world terms -> body terms for to_bones. Legs are (thigh angle forward of straight down,
+    knee bend, foot pitch in the world, + = toes down); arms are (upper arm angle forward of straight down, elbow,
+    wrist), optionally with a fourth value lifting the arm out sideways. The head counters the body's yaw and roll so
+    it keeps facing ahead. Missing torso values default to 0."""
+    g = k.get
+    lean = g("lean", 0)
+    pose = {
+        "height": g("height", 0),
+        "sway": g("sway", 0),
+        "lean": lean,
+        "chest_lean": g("chest_lean", 0),
+        "pelvis_yaw": g("pelvis_yaw", 0),
+        "chest_yaw": g("chest_yaw", 0),
+        "pelvis_roll": g("pelvis_roll", 0),
+        "chest_roll": g("chest_roll", 0),
+        "head_yaw": -(g("pelvis_yaw", 0) + g("chest_yaw", 0)),
+        "head_roll": -(g("pelvis_roll", 0) + g("chest_roll", 0)),
+        "head_pitch": g("head_pitch", 0),
+    }
+    for side in ("R", "L"):
+        thigh, knee, pitch = k[side + "_leg"]
+        pose[side + "_hip"] = thigh + lean
+        pose[side + "_knee"] = knee
+        pose[side + "_ankle"] = pitch + (thigh - knee)
+        upper, elbow, wrist, *out = k[side + "_arm"]
+        pose[side + "_shoulder"] = upper + lean + pose["chest_lean"]
+        pose[side + "_shoulder_out"] = out[0] if out else shoulder_out
+        pose[side + "_elbow"] = elbow
+        pose[side + "_wrist"] = wrist
+    return pose
+
+
 def to_bones(pose, rest):
     """Body-terms pose -> {bone: {"rotation_quaternion": ..., "location": ...}} for apply_pose.
 
