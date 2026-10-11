@@ -68,8 +68,9 @@ def _delay(curve, frames, loop):
 
 
 def build(clip, overlap=1):
-    """Rebuilds clip.ACTION from scratch: blocking keys, Bezier polish, cyclic curves for a loop, and the head and
-    forearms trailing the body by `overlap` frames. Returns the skill's final audit."""
+    """Rebuilds clip.ACTION from scratch: blocking keys, smooth automatic Bezier handles, cyclic curves for a loop,
+    and bones that trail the body (clip.OVERLAP {bone: frames}, default head and forearms by `overlap` frames).
+    Returns the skill's final audit."""
     import bpy
 
     old = bpy.data.actions.get(clip.ACTION)
@@ -79,13 +80,17 @@ def build(clip, overlap=1):
     if errors:
         return {"ok": False, "errors": errors}
     animation_tools.polish_curves(ARMATURE, clip.ACTION)
+    delays = getattr(clip, "OVERLAP", None) or {bone: overlap for bone in OVERLAP_BONES}
     curves = animation_tools._action_fcurves(bpy.data.actions[clip.ACTION])
     looping = getattr(clip, "LOOP", None) is not None
     for curve in curves:
+        for point in curve.keyframe_points:
+            point.handle_left_type = point.handle_right_type = "AUTO"  # smooth through the keys, no holds
         if looping and not any(m.type == "CYCLES" for m in curve.modifiers):
             curve.modifiers.new("CYCLES")
-        if overlap and "rotation" in curve.data_path and any(f'"{b}"' in curve.data_path for b in OVERLAP_BONES):
-            _delay(curve, overlap, clip.LOOP if looping else None)
+        bone = curve.data_path.split('"')[1] if '"' in curve.data_path else None
+        if delays.get(bone) and "rotation" in curve.data_path:
+            _delay(curve, delays[bone], clip.LOOP if looping else None)
         curve.update()
     start, end = clip.LOOP if looping else (min(clip.KEYS), max(clip.KEYS))
     missed = ik.solve(clip) if getattr(clip, "STANCE", None) else 0.0
