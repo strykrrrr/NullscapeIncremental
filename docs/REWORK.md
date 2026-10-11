@@ -76,6 +76,10 @@ All moves at once; district 1 is 45 s and dense; first boon after district 1; fi
 first Haven purchase is affordable after one run; something new every minute in the first ten.
 
 ## Intro and tutorial
+- **First play:** solo, straight into the cold open and the tutorial district; no lobby, no menus. The Haven lobby opens
+  after the tutorial run.
+- **Class select while loading:** an agent-select style screen (class cards with a portrait pose, the rule each class
+  bends, a locked/unlocked state) fills the loading time before every run; the first run is locked to Runner.
 - **Cold open (10 to 15 s, skippable, once):** camera over the city as a district crumbles; three handler lines; the
   camera lands on you at a rooftop edge; you jump.
 - **The first dive is the tutorial:** "Roll when you land." District 1 is built to teach in order: open run, wall, gap,
@@ -114,7 +118,7 @@ becomes a **run service** (districts, dives, intermissions); gifts become Sparks
 | P2 | One district loop | District generator v1, Sparks, flow meter, the collapse and the dive edge, a solo run of 3 districts with boon picks. |
 | P3 | The run | Intermission, 6 boon slots with a first pool, two Erasers, run end and payout, save/load. |
 | P4 | The Haven | Lobby tower, permanent upgrades, depth tiers, classes (2 first). |
-| P5 | First impression | Cold open, tutorial district, handler lines, memory fragments. |
+| P5 | First impression | Cold open, solo tutorial district on first play, handler lines, memory fragments, class select screen while loading. |
 | P6 | Together | Shared Haven, party runs; then Night Run and ghosts. |
 | P7 | Art and juice pass | Rooftop kit in Blender, VFX and sound per the style guide; cosmetics shop and season pass. |
 
