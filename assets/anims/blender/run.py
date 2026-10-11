@@ -25,43 +25,44 @@ FPS = 30
 LOOP = (1, 17)
 HALF = 8
 
-LEAN = 13  # pelvis
+LEAN = 13  # pelvis, unless a key pose sets its own
 CHEST_LEAN = 5
 
 # Key poses for the right step. R_ is the right (red) leg, L_ the left (blue).
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.38,
+        "height": -0.4, "lean": 12,
         "R_leg": (34, 10, -5), "L_leg": (-26, 72, 25),
         "R_arm": (-55, 65), "L_arm": (40, 80),  # (upper arm angle in the world, elbow bend)
-        "pelvis_yaw": 10, "chest_yaw": -14,
+        "pelvis_yaw": 18, "chest_yaw": -16,
     },
     3: {  # DOWN
-        "height": -0.42,
+        "height": -0.44, "lean": 16,
         "R_leg": (28, 65, 0), "L_leg": (8, 108, 10),
         "R_arm": (-32, 70), "L_arm": (28, 82),
-        "pelvis_yaw": 5, "chest_yaw": -7,
+        "pelvis_yaw": 8, "chest_yaw": -8,
     },
     5: {  # PUSH
-        "height": -0.12,
+        "height": -0.06, "lean": 15,
         "R_leg": (-36, 12, 45), "L_leg": (55, 85, -5),
         "R_arm": (32, 80), "L_arm": (-40, 65),
-        "pelvis_yaw": -6, "chest_yaw": 9,
+        "pelvis_yaw": -8, "chest_yaw": 10,
     },
     7: {  # PEAK
-        "height": 0.05,
+        "height": 0.05, "lean": 12,
         "R_leg": (-24, 72, 25), "L_leg": (48, 32, 10),
         "R_arm": (40, 80), "L_arm": (-55, 65),
-        "pelvis_yaw": -10, "chest_yaw": 14,
+        "pelvis_yaw": -14, "chest_yaw": 16,
     },
 }
 
 
 def _pose(frame):
     k = KEY_POSES[frame]
+    lean = k.get("lean", LEAN)
     pose = {
         "height": k["height"],
-        "lean": LEAN,
+        "lean": lean,
         "chest_lean": CHEST_LEAN,
         "pelvis_yaw": k["pelvis_yaw"],
         "chest_yaw": k["chest_yaw"],
@@ -72,11 +73,11 @@ def _pose(frame):
     }
     for side in ("R", "L"):
         thigh, knee, ankle = k[side + "_leg"]
-        pose[side + "_hip"] = thigh + LEAN
+        pose[side + "_hip"] = thigh + lean
         pose[side + "_knee"] = knee
         pose[side + "_ankle"] = ankle
         upper, elbow = k[side + "_arm"]
-        pose[side + "_shoulder"] = upper + LEAN + CHEST_LEAN  # cancel the lean: angles above are in the world
+        pose[side + "_shoulder"] = upper + lean + CHEST_LEAN  # cancel the lean: angles above are in the world
         pose[side + "_elbow"] = elbow
     return pose
 
@@ -88,16 +89,16 @@ for _f in KEY_POSES:
 KEYS[2 * HALF + 1] = KEYS[1]
 
 # Root height on the supporting frames (the key heights, with the in-betweens), and through the flight.
-HEIGHT = {1: -0.38, 2: -0.42, 3: -0.42, 4: -0.28, 5: -0.12, 6: 0.0, 7: 0.04, 8: -0.18}
+HEIGHT = {1: -0.4, 2: -0.44, 3: -0.44, 4: -0.3, 5: -0.06, 6: 0.02, 7: 0.05, 8: -0.2}
 HEIGHT.update({f + HALF: h for f, h in list(HEIGHT.items())})
 HEIGHT[2 * HALF + 1] = HEIGHT[1]
 
 # Supporting foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe moves back in a straight line at
-# a constant 0.575 studs/frame (17.25 studs/s at 30 fps: play the clip at run speed / 17.25), from well ahead of the hips at
+# a constant 0.625 studs/frame (18.75 studs/s at 30 fps: play the clip at run speed / 18.75), from well ahead of the hips at
 # contact to well behind them at push-off, the heel peeling up from frame 4.
-STRIDE_SPEED = 0.575
-_TOE_START = 1.6
-_PITCH = [0, 0, 2, 18, 60]
+STRIDE_SPEED = 0.625
+_TOE_START = 1.75
+_PITCH = [0, 0, 2, 16, 45]
 STANCE = {}
 for _i, _pitch in enumerate(_PITCH):
     STANCE[1 + _i] = ("Right", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
