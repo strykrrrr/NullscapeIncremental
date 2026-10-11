@@ -20,6 +20,50 @@ Feel.Movement = {
 	SpeedCheat = 1.5, -- the server treats speeds above this x the possible max as a teleport (no collecting for a moment)
 }
 
+-- Parkour (docs/REWORK.md, "Moves"): walls block you and can be run along, low obstacles are vaulted, ledges are mantled,
+-- and a hard landing needs a timed roll. Heights are measured from the feet. Rules in ParkourMath, probes in
+-- MovementController.
+Feel.Parkour = {
+	BodyRadius = 1.1, -- studs from the body's centre line to a wall it touches
+	ProbeHeights = { 1.4, 3, 4.6 }, -- wall probes, above the feet (steps up to 1 stud are walked over)
+	Lookahead = 0.6, -- extra probe length past the body, so fast moves see a wall a frame early
+	StepHeight = 1.2, -- obstacles up to this are walked over
+	WallRun = {
+		MinSpeed = 14, -- horizontal studs/s needed to catch a wall
+		MaxAngle = 55, -- degrees between your heading and the wall at most (a wall straight ahead is a mantle or a stop)
+		Reach = 2.4, -- side probe length from the body's centre
+		MaxSeconds = 1.4, -- longest run on one wall
+		StartLift = 6, -- upward speed when you catch the wall (a little hop onto it)
+		Gravity = 0.22, -- share of normal gravity while running the wall: you sink slowly
+		SinkCap = -14, -- and never faster than this
+		JumpUp = 52, -- jumping off: up...
+		JumpOut = 24, -- ...and away from the wall
+		Regrab = 0.35, -- seconds before you can catch the same wall again
+	},
+	Vault = {
+		MinHeight = 1.2, -- obstacles from here (above the feet)...
+		MaxHeight = 3.8, -- ...to here are vaulted at speed
+		MinSpeed = 8,
+		Seconds = 0.3, -- time to clear it; horizontal speed is kept
+		Clear = 0.6, -- studs above the top the body passes
+		MaxDepth = 6, -- thicker than this is a platform to mantle onto, not a vault
+	},
+	Mantle = {
+		MaxHeight = 7, -- a ledge up to here above the feet can be grabbed (jumping or running at it)
+		Seconds = 0.35, -- the pull-up
+	},
+	Roll = {
+		MinFall = 48, -- landing faster than this (studs/s down) needs a roll
+		Window = 0.3, -- seconds before touchdown the slide key counts as a roll
+		Seconds = 0.45,
+		Boost = 3, -- studs/s added on a clean roll
+	},
+	Stumble = {
+		Seconds = 0.4,
+		SpeedMult = 0.35, -- a hard landing without a roll keeps only this share of your speed
+	},
+}
+
 -- Surge: every gift you collect kicks your top speed up, and a chain of pickups stacks it. It fades in ~1.6 s, so
 -- the best routes string gifts together without stopping. (Studs/s added on top of max speed.)
 Feel.Surge = {
