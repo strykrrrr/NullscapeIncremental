@@ -140,8 +140,8 @@ Config.Camera = {
 	PickupFovPunch = 1.2, -- degrees added on each pickup (the FOV eases back)
 	-- Framing (CameraMath.Framing): the camera shows you the move.
 	Frame = {
-		Distance = 11, -- studs behind the character at a walk
-		Height = 2.6, -- pivot above the root
+		Distance = 13, -- studs behind the character at a walk
+		Height = 3.2, -- pivot above the root
 		Shoulder = 1.6, -- over the right shoulder
 		Fov = 70,
 		SpeedFrom = 14, -- from this speed...

@@ -35,7 +35,7 @@ local orbit = cfg.Orbit
 local player = Players.LocalPlayer
 
 -- Orbit state (radians) and zoom.
-local yaw, pitch = 0, math.rad(-12)
+local yaw, pitch = 0, math.rad(-16)
 local zoom = cfg.Frame.Distance
 local lastOrbitInput = -math.huge
 local orbiting = false
@@ -227,7 +227,9 @@ local function step(dt: number)
 	-- The pivot trails the character: snappier sideways than up and down.
 	local wanted = root.Position + Vector3.new(0, current.Height, 0)
 	if not pivot or (pivot - wanted).Magnitude > 60 then
-		pivot = wanted -- first frame, or a respawn / teleport: cut, don't swoop
+		pivot = wanted -- first frame, or a respawn / teleport: cut behind the character, don't swoop
+		local facing = root.CFrame.LookVector
+		yaw = math.atan2(-facing.X, -facing.Z)
 	end
 	local p = pivot :: Vector3
 	pivot = Vector3.new(
