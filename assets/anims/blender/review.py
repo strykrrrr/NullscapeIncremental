@@ -30,7 +30,42 @@ def block(clip, review_dir=None, label=None):
             )
         r = animation_tools.apply_pose(payload)
         results[frame] = {"ok": not r.get("errors"), "errors": r.get("errors"), "artifacts": r.get("artifacts")}
+        ground = getattr(clip, "GROUND", {}).get(frame)
+        if ground and results[frame]["ok"]:
+            _plant(frame, pose, rest, ground, clip.ACTION)
     return results
+
+
+def _foot_bottom(side):
+    import bpy
+
+    feet = [side] if side else ["Right", "Left"]
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    lowest = None
+    for name in feet:
+        obj = bpy.data.objects[name + "Foot"].evaluated_get(depsgraph)
+        z = min((obj.matrix_world @ v.co).z for v in obj.data.vertices)
+        lowest = z if lowest is None else min(lowest, z)
+    return lowest
+
+
+def _plant(frame, pose, rest, ground, action):
+    """Re-keys the pose's height so the touching foot sits `ground[1]` studs above the ground line."""
+    import bpy
+
+    side, above = ground
+    bpy.context.scene.frame_set(frame)
+    error = _foot_bottom(side) - (GROUND_Z + above)
+    fixed = dict(pose, height=pose.get("height", 0) - error)
+    animation_tools.apply_pose(
+        {
+            "armature": ARMATURE,
+            "frame": frame,
+            "interpolation": "CONSTANT",
+            "action": action,
+            "bones": {"LowerTorso": poses.to_bones(fixed, rest)["LowerTorso"]},
+        }
+    )
 
 
 OVERLAP_BONES = ("Head", "LeftLowerArm", "RightLowerArm")

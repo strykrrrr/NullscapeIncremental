@@ -49,6 +49,13 @@ FLIGHT = {
     "R_shoulder": 122, "R_elbow": 36, "R_shoulder_out": 10,
 }
 
+# Ground contact per key: (foot that touches, studs above the ground). review.block sets each key's height from this so
+# a planted foot never sinks or floats; "height" in the poses above is only the starting guess. None = lowest foot.
+GROUND = {
+    1: ("Right", 0), 3: ("Right", 0), 5: ("Right", 0), 7: (None, 0.3),
+    9: ("Left", 0), 11: ("Left", 0), 13: ("Left", 0), 15: (None, 0.3), 17: ("Right", 0),
+}
+
 KEYS = {
     1: CONTACT,
     3: DOWN,
