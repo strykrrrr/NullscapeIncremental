@@ -8,6 +8,8 @@ studs as it passed upside down, which read as a hop. v2:
   degrees apart) and only ease out as the feet plant;
 - a tight ball: spine curled, chin tucked, thighs pulled to the chest, so the body stays round and the hips barely
   rise as it goes over;
+- it rolls diagonally over the left shoulder to the right hip (a parkour roll), so the shoulder blade meets the
+  floor instead of the head;
 - the chest, head and arms trail the hips by a frame or two, so the curl rolls through the body like a wave;
 - it leaves the crouch leaning forward with the arms already swinging, so it hands straight back to the run.
 Phases: TOUCH (1, feet down, hands reaching), DIVE (3), OVER (5-7, on the shoulders), BACK (9-11, across the back,
@@ -41,6 +43,16 @@ KEY_POSES = {
     15: _key(382, 14, 4, (40, 44, 4, 10), (-6, 60, 0, 10), _PLANTED),  # DRIVE
     18: _key(376, 6, 6, (30, 62, 0, 8), (-30, 52, 0, 8), _PLANTED),
 }
+
+# The roll runs diagonally over the left shoulder to the right hip, as a parkour roll does: the chest rolls onto its
+# side and the head turns and tips away from the floor, so the shoulder blade, not the head, meets the ground.
+_DIAGONAL = {3: 0.5, 5: 1.0, 7: 1.0, 9: 1.0, 11: 0.5}
+for _f, _s in _DIAGONAL.items():
+    _head = 1.6 if _f == 5 else 1.0  # tuck hardest as the shoulder meets the floor
+    KEY_POSES[_f].update(
+        chest_roll=30 * _s, pelvis_roll=15 * _s, head_roll=-25 * _s * _head, head_yaw=-25 * _s * _head,
+        head_pitch=KEY_POSES[_f]["head_pitch"] - 10 * _s * _head,
+    )
 
 OVERLAP = {
     "UpperTorso": 1, "Head": 2,
