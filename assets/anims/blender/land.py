@@ -25,7 +25,7 @@ _LEGS = {"R_leg": (0, 0, 0), "L_leg": (0, 0, 0)}  # placeholders: ik.solve fits 
 
 KEY_POSES = {
     1: {  # TOUCH
-        "height": -0.02, "lean": 3, "chest_lean": 1, "head_pitch": -8,
+        "height": 0.16, "lean": 3, "chest_lean": 1, "head_pitch": -8,
         "R_arm": (30, 40, 0, 70), "L_arm": (20, 36, 0, 76), **_LEGS,
     },
     4: {  # COMPRESS
