@@ -28,10 +28,12 @@ OVERLAP = {"UpperTorso": 1, "Head": 1, "RightLowerArm": 1, "LeftLowerArm": 2, "L
 
 KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 KEYS[11] = run._pose(1)  # the run's stride pose
-FITTED = {1: -1.459, 4: -0.32}  # fitted in Blender: lowest point on the floor
-for _f, _h in FITTED.items():
-    KEYS[_f]["height"] = _h
-HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
+# Root height on every frame, fitted in Blender so the lowest part of the body touches the floor as the hips rise
+# (keying only the key poses let the body sink 0.26 studs between them).
+HEIGHT = {1: -1.459, 2: -0.967, 3: -0.483, 4: -0.32, 5: -0.241, 6: -0.282, 7: -0.35, 8: -0.302, 9: -0.255,
+          10: -0.207, 11: -0.16}
+for _f in KEYS:
+    KEYS[_f]["height"] = HEIGHT[_f]
 
 # From frame 7 both feet are planted; by frame 11 the run's own contact takes over. (side, toe y, pitch, hip_out, x)
 STANCE = {f: [("Right", 1.0, 0, 0, 0.5), ("Left", 0.1, 25, 0, -0.5)] for f in (7, 8, 9)}
