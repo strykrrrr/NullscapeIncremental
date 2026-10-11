@@ -31,13 +31,13 @@ KEY_POSES = {
         "pelvis_yaw": 12, "chest_yaw": -16, "head_pitch": 10,
     },
     3: {  # DOWN: weight drops onto the right foot, left foot lifts off behind
-        "height": -0.3, "lean": 15,
+        "height": -0.24, "lean": 15,
         "R_leg": (16, 44, -4), "L_leg": (-22, 88, 20),
         "R_arm": (-38, 45), "L_arm": (28, 85),
         "pelvis_yaw": 6, "chest_yaw": -8, "head_pitch": 13,
     },
     6: {  # UP: right leg pushes long behind on its toe, left knee drives, hands close to the body
-        "height": -0.02, "lean": 13,
+        "height": -0.12, "lean": 13,
         "R_leg": (-26, 14, 40), "L_leg": (50, 92, -6),
         "R_arm": (10, 75), "L_arm": (-20, 70),
         "pelvis_yaw": -4, "chest_yaw": 6, "head_pitch": 9,
@@ -79,3 +79,19 @@ for _f in KEY_POSES:
     KEYS[_f] = _pose(_f)
     KEYS[_f + HALF] = mirror(_pose(_f))
 KEYS[2 * HALF + 1] = KEYS[1]
+
+# Ground contact, solved only at the key frames so the curves stay sparse and smooth: the supporting leg is fitted
+# (ik.solve) so its toe sits on the floor on one straight track that moves back at a constant 0.38 studs/frame
+# (11.4 studs/s at 30 fps: play the clip at run speed / 11.4). (side, toe y, foot pitch toes-down, hip_out)
+STRIDE_SPEED = 0.38
+_TOE_AT_CONTACT = 1.1
+STANCE = {}
+for _f, _pitch in ((1, -5), (3, 0), (6, 40)):
+    _toe = _TOE_AT_CONTACT - STRIDE_SPEED * (_f - 1)
+    STANCE[_f] = ("Right", _toe, _pitch, 0)
+    STANCE[_f + HALF] = ("Left", _toe, _pitch, 0)
+STANCE[2 * HALF + 1] = STANCE[1]
+
+# Root height at the keys, plus the top of the short flight between push-off and the next landing.
+HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
+HEIGHT.update({8: 0.0, 8 + HALF: 0.0})
