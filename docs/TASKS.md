@@ -5,27 +5,21 @@ commit, and leave everything else alone. Format per card: goal, files, out of sc
 
 ## Open
 
+### P1 · Moves feel great (lead, in progress)
+Grey-box test district plus wall run, vault, mantle, drop-roll and skydive (movement, poses, camera). See `docs/REWORK.md`
+milestone P1. Landing and skydive poses are drafted on branch `rework-poses-wip`.
+
 ### T1 · Sound pass by ear (assist)
-- **Goal:** replace the five placeholder sounds in `Config.Sounds` (pickup, golden, collapse start, bank, fall) with
-  ones that sound good together. Only Roblox licensed library audio (creators `ProSoundEffects`, `APMOfficial`) or
-  engine sounds; nothing ripped from other games.
-- **Files:** `src/shared/Config.luau` (`Config.Sounds` only), `src/client/SoundController.luau` if a sound needs a new
-  rule (e.g. a tile-drop sound).
-- **Out of scope:** everything else.
+- **Goal:** replace the placeholder sounds in `Config.Sounds` with ones that sound good together; add footstep, wall-run,
+  vault and roll sounds for the new moves once P1 lands. Only Roblox licensed library audio (creators `ProSoundEffects`,
+  `APMOfficial`) or engine sounds; nothing ripped from other games.
+- **Files:** `src/shared/Config.luau` (`Config.Sounds` only), `src/client/SoundController.luau`.
 - **Done when:** the user approves by ear in a play-test.
 
-### T3 · Camera feel (lead, waiting on the user's play-test)
-Landing and pickup shake, turn tilt, speed FOV, blur pulses on the big moments (`CameraController`, numbers in
-`Config.Camera`). Built and running; needs tuning by feel, so the user plays and says what is too much or too little.
-
-### T5 · VFX Studio pass (assist, needs the user's PC and Studio; one session at a time)
-2026-10-10 lead pass in code: white cores shrunk so bank / golden / collapse read gold and ember, flat ground shockwave
-on collapse. Still open for a hands-on pass in the plugin (the user sits at the PC for it).
-- **Goal:** rebuild the pickup, golden pickup, collapse and bank effects in the VFX Studio plugin, then port the final
-  numbers into `src/shared/ConfigVFX.luau` (effects stay code-driven).
-- **Done when:** the user approves a screen recording of each effect.
+### T5 · VFX Studio pass (parked by the user, 2026-10-10: animations and systems first)
 
 ## Done
+- v1 void-plot round (rework M0-M4): kept as the code base for v2; the round itself is replaced by the run.
 - M0-M2 core rebuild, shop, Ignite (lead, 2026-10-10)
 - Art kit v1: gifts, golden gift, beacon, hub crest, debris (lead, 2026-10-10)
 - T2 tile kit in game: trim rails on open edges, corner caps with violet gems, rock undersides and pillars

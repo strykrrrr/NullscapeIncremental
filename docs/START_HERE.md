@@ -3,12 +3,13 @@
 Five minutes to be useful without breaking anything. Read this whole page first.
 
 ## 1. What this is
-A Roblox incremental game inspired by Nullscape (all art and names our own). Code is Rojo + Luau in `src/`.
-The game was rebuilt in October 2026 on branch **`rework`**: the spec is `docs/REWORK.md`, the code map is
-`docs/ARCHITECTURE.md`. Everything on `main` and the older branches is the pre-rework game: reference only.
+A Roblox **parkour roguelite** with an incremental layer (working title Lastlight). All art, names and story are our own;
+nothing from Nullscape. Code is Rojo + Luau in `src/`, on branch **`rework`**. The design is `docs/REWORK.md` (v2, read it
+first), the code map is `docs/ARCHITECTURE.md`. `main` and older branches are the pre-rework game: reference only.
 
-The round: sweep a floating plot for gifts → at the quota the beacon rises and the plot collapses from the edges →
-grab golden gifts → touch the beacon to bank → Depth +1. Spend Gifts on three upgrades; Ignite after Depth 15.
+The game: a Runner races across rooftops of a city the Hush is erasing, grabbing Sparks. Moving well (wall runs, vaults,
+rolls, slides) builds flow, which multiplies what you earn. Each district crumbles; you dive off the edge into the next.
+Every 3 districts an intermission (shop, curses, elite gate). Sparks grow the guild's Haven tower between runs.
 
 ## 2. Who does what
 | Who | Works on | Where |
