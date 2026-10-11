@@ -14,7 +14,7 @@ studs as it passed upside down, which read as a hop. v2:
 - it leaves the crouch leaning forward with the arms already swinging, so it hands straight back to the run.
 Phases: TOUCH (1, feet down, hands reaching), DIVE (3), OVER (5-7, on the shoulders), BACK (9-11, across the back,
 feet coming over), FEET (13, planted in a crouch), DRIVE (15-18, up into the run). Feet are fitted to the floor
-whenever they are down (1-2, 13-18); the root height on the rolling frames is fitted so the body rests on the floor.
+whenever they are down (1, 13-18); the root height on the rolling frames is fitted so the body rests on the floor.
 Angles are relative to the body ("relative": legs (hip, knee, ankle), arms (shoulder, elbow, wrist, lift)).
 """
 
@@ -34,7 +34,7 @@ def _key(lean, chest, head, r_arm, l_arm, legs, **extra):
 
 KEY_POSES = {
     1: _key(28, 18, -10, (75, 30, 10, 18), (70, 34, 10, 20), _PLANTED),  # TOUCH
-    3: _key(75, 34, -38, (62, 90, 10, 20), (58, 94, 10, 22), {"R_leg": (72, 112, 30), "L_leg": (64, 104, 30)}),  # DIVE
+    3: _key(75, 34, -38, (50, 124, 10, 20), (46, 128, 10, 22), {"R_leg": (72, 112, 30), "L_leg": (64, 104, 30)}),  # DIVE
     5: _key(135, 42, -50, (46, 120, 10, 20), (42, 124, 10, 22), _TUCK),  # OVER
     7: _key(190, 44, -50, (44, 124, 10, 20), (40, 126, 10, 22), _TUCK),
     9: _key(245, 42, -48, (46, 120, 8, 20), (42, 122, 8, 22), _TUCK),  # BACK
@@ -68,6 +68,6 @@ HEIGHT = {
     11: -1.2, 12: -1.05, 13: -0.85, 14: -0.7, 15: -0.5, 16: -0.4, 17: -0.32, 18: -0.28,
 }
 
-# Feet planted at the start and again from frame 13. (side, toe y, pitch, hip_out, foot x)
+# Feet planted on the touch frame and again from frame 13. (side, toe y, pitch, hip_out, foot x)
 _FEET = [("Right", 0.65, 0, 0, 0.5), ("Left", 0.45, 0, 0, -0.5)]
-STANCE = {f: list(_FEET) for f in (1, 2, 13, 14, 15, 16, 17, 18)}
+STANCE = {f: list(_FEET) for f in (1, 13, 14, 15, 16, 17, 18)}
