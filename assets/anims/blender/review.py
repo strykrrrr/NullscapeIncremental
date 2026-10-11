@@ -50,19 +50,24 @@ def foot_track(clip, side, frames):
 
 
 def _delay(curve, frames, loop):
-    """Shifts a curve's keys later by `frames`. On a loop the shifted keys wrap: the loop's first and last frames get
-    explicit keys again (the audit and the exporter need them) and the key pushed past the end is dropped."""
+    """Shifts a curve's keys later by `frames`. On a loop the keys pushed past the end wrap round to the start (one
+    period earlier), and the loop's first and last frames get explicit keys (the audit and the exporter need them)."""
     for point in curve.keyframe_points:
         for attr in ("co", "handle_left", "handle_right"):
             getattr(point, attr).x += frames
     if not loop:
         return
     start, end = loop
+    period = end - start
     edge = curve.evaluate(start)  # the cycles modifier wraps the shifted curve
-    for point in [p for p in curve.keyframe_points if p.co.x > end]:
-        curve.keyframe_points.remove(point)
-    for frame in (start, end):
-        point = curve.keyframe_points.insert(frame, edge)
+    wrapped = [(p.co.x - period, p.co.y) for p in curve.keyframe_points if p.co.x > end]
+    while True:
+        late = next((p for p in curve.keyframe_points if p.co.x > end), None)
+        if late is None:
+            break
+        curve.keyframe_points.remove(late)
+    for frame, value in wrapped + [(start, edge), (end, edge)]:
+        point = curve.keyframe_points.insert(frame, value)
         point.interpolation = "BEZIER"
         point.handle_left_type = point.handle_right_type = "AUTO"
 
