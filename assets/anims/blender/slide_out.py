@@ -20,7 +20,7 @@ KEY_POSES = {
     4: {"relative": True, "height": 0.0, "lean": 4, "chest_lean": 10, "head_pitch": 14, "pelvis_yaw": 6,
         "chest_yaw": -8, "R_leg": (60, 70, 0, 0), "L_leg": (30, 120, 10, 30),
         "R_arm": (20, 40, 4, 22), "L_arm": (90, 50, 0, 18)},
-    7: {"height": -0.45, "lean": 16, "chest_lean": 8, "head_pitch": 12, "pelvis_yaw": 4, "chest_yaw": -14,
+    7: {"height": -0.35, "lean": 16, "chest_lean": 8, "head_pitch": 12, "pelvis_yaw": 4, "chest_yaw": -14,
         "R_leg": (30, 50, 0), "L_leg": (-10, 70, 20), "R_arm": (-40, 50, -6, 16), "L_arm": (50, 100, 6, 16)},
 }
 
@@ -28,7 +28,7 @@ OVERLAP = {"UpperTorso": 1, "Head": 1, "RightLowerArm": 1, "LeftLowerArm": 2, "L
 
 KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 KEYS[11] = run._pose(1)  # the run's stride pose
-FITTED = {1: 0.0, 4: 0.0}  # fitted in Blender: lowest point on the floor
+FITTED = {1: -1.459, 4: -0.32}  # fitted in Blender: lowest point on the floor
 for _f, _h in FITTED.items():
     KEYS[_f]["height"] = _h
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
