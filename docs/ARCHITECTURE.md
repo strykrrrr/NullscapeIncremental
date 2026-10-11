@@ -28,7 +28,7 @@ only through public functions or handlers they register.
 ## Shared (pure)
 | Module | Owns |
 | --- | --- |
-| `Config` | round, collect, economy, upgrades, Ignite and save numbers; merges `ConfigWorld` (tiles, props, beacon, environment, VFX) and `ConfigFeel` (movement, Surge, slide, pose, contact) |
+| `Config` | round, collect, economy, upgrades, Ignite and save numbers; merges `ConfigWorld` (tiles, props, beacon, environment, VFX) `ConfigFeel` (movement, Surge, slide, parkour, pose, contact) and `ConfigRun` (flow, districts, boons) |
 | `RoundLogic` | the round state machine (Intro → Gathering → Collapsing → Banked / Failed), gift and golden counts, plot width, collapse order, golden slots |
 | `GiftLayout` | where gifts go: centre lines of walkways, spread evenly over the plot |
 | `EconomyMath` | gift value (whole numbers), Gold per golden gift, Stride speed, Magnet reach, Embers for an Ignite |
@@ -36,6 +36,10 @@ only through public functions or handlers they register.
 | `ContactMath` | the server's position trail, path distance, what can be collected, pad launch speeds |
 | `EdgeMath` | which stretches of a flat tile's edges face the void (rails and corner caps go only there) |
 | `CameraMath` | camera kick spring, shake curve, landing strength (pure maths for CameraController) |
+| `ParkourMath` | parkour rules: wall slide, vault / mantle / wall classification, wall run, wall jump, roll or stumble |
+| `FlowMath` | the flow meter: move gains, chains, drain, stumble, fall, tiers and their Spark multiplier |
+| `DistrictGen` | seeded rooftop districts: roofs, links (jump, wall run, drop, climb, turns), vaults, Sparks, dive edge, collapse order |
+| `BoonMath` | boons: one slot per move, take / level / replace, rarity-weighted offers |
 | `TileGen` / `TileGeometry` / `TilePieces` / `TilePlacement` | deterministic plot layouts and reachability |
 | `MovementMath` / `CharacterController` / `SurgeMath` | the custom character controller, slide and Surge |
 | `PoseMath` | procedural R15 poses |
@@ -61,6 +65,7 @@ only through public functions or handlers they register.
 | `EnvironmentService` | lighting and the void | Main |
 | `VFXService` | the only way the server shows an effect | RoundService, GiftService |
 | `DebugService` | Studio-only commands | Main |
+| `TestDistrict` | Studio-only grey-box parkour course (milestone P1) | DebugService |
 
 ## Client
 | Module | Owns |
@@ -68,6 +73,7 @@ only through public functions or handlers they register.
 | `ClientMain.client` | start order |
 | `ClientState` | the read-only mirror of server state and the touch prediction |
 | `MovementController` | the custom character controller loop, slide, pads, FOV |
+| `ParkourController` | world probes and the parkour moves inside the movement loop (wall run, vault, mantle, roll, stumble) |
 | `PoseController` | procedural poses |
 | `CollectController` | touching gifts on the frame you reach them |
 | `HUDController` | Depth/quota panel, currencies, message row, round summary, nearest-gift marker |

@@ -62,4 +62,91 @@ Run.District = {
 	SparkLift = 2.5, -- above the surface
 }
 
+-- Boons (docs/REWORK.md, "Boons"): one slot per move. A boon for a filled slot replaces it (or levels it up if it is the
+-- same boon). Each level's numbers are listed; Text uses {value} for the current level's main number.
+Run.BoonSlots = { "WallRun", "Vault", "Roll", "Slide", "Collect", "Wildcard" }
+Run.BoonMaxLevel = 3
+Run.BoonOffer = 3 -- boons offered per pick
+Run.BoonRarity = { -- offer weights by rarity; an elite gate offers Rare or better only
+	Common = 70,
+	Rare = 25,
+	Legendary = 5,
+}
+Run.Boons = {
+	Tailwind = {
+		Slot = "WallRun",
+		Rarity = "Common",
+		Name = "Tailwind",
+		Text = "Wall runs last {value} s longer.",
+		Value = { 0.4, 0.7, 1 },
+	},
+	SparkTrail = {
+		Slot = "WallRun",
+		Rarity = "Rare",
+		Name = "Spark Trail",
+		Text = "Wall runs pull in Sparks within {value} studs.",
+		Value = { 6, 8, 10 },
+	},
+	Kickoff = { Slot = "WallRun", Rarity = "Common", Name = "Kickoff", Text = "Wall jumps add {value} speed.", Value = { 4, 6, 8 } },
+	CleanHop = { Slot = "Vault", Rarity = "Common", Name = "Clean Hop", Text = "Vaults add {value} speed.", Value = { 4, 6, 8 } },
+	ChainVault = {
+		Slot = "Vault",
+		Rarity = "Rare",
+		Name = "Chain Vault",
+		Text = "Chained vaults give {value}x flow.",
+		Value = { 1.5, 2, 2.5 },
+	},
+	SoftLanding = {
+		Slot = "Roll",
+		Rarity = "Common",
+		Name = "Soft Landing",
+		Text = "The roll window is {value} s wider.",
+		Value = { 0.15, 0.25, 0.35 },
+	},
+	MomentumRoll = { Slot = "Roll", Rarity = "Rare", Name = "Momentum Roll", Text = "Rolls add {value} speed.", Value = { 4, 6, 9 } },
+	LongSlide = {
+		Slot = "Slide",
+		Rarity = "Common",
+		Name = "Long Slide",
+		Text = "Slides lose speed {value}% slower.",
+		Value = { 30, 45, 60 },
+	},
+	Slipstream = {
+		Slot = "Slide",
+		Rarity = "Rare",
+		Name = "Slipstream",
+		Text = "Sparks grabbed mid-slide are worth {value}x.",
+		Value = { 2, 2.5, 3 },
+	},
+	Magnet = {
+		Slot = "Collect",
+		Rarity = "Common",
+		Name = "Magnet",
+		Text = "Collect Sparks {value} studs further away.",
+		Value = { 1.5, 2.5, 3.5 },
+	},
+	BrightSparks = {
+		Slot = "Collect",
+		Rarity = "Common",
+		Name = "Bright Sparks",
+		Text = "Sparks are worth {value}% more.",
+		Value = { 25, 45, 70 },
+	},
+	Echo = { Slot = "Collect", Rarity = "Rare", Name = "Echo", Text = "Every 10th Spark is worth {value}x.", Value = { 5, 7, 10 } },
+	SecondWind = {
+		Slot = "Wildcard",
+		Rarity = "Legendary",
+		Name = "Second Wind",
+		Text = "Falling keeps {value}% of your flow.",
+		Value = { 50, 65, 80 },
+	},
+	Overdrive = {
+		Slot = "Wildcard",
+		Rarity = "Legendary",
+		Name = "Overdrive",
+		Text = "Flow State multiplies Sparks by {value} more.",
+		Value = { 2, 3, 4 },
+	},
+}
+
 return Run

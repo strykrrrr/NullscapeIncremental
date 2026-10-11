@@ -33,6 +33,7 @@ for _, spec in
 		"./Parkour.spec",
 		"./Flow.spec",
 		"./District.spec",
+		"./Boon.spec",
 	}
 do
 	require(spec)(test, expect)
