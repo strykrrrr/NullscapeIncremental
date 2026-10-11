@@ -17,20 +17,20 @@ LOOP = (1, 73)
 
 KEY_POSES = {
     1: {  # REST
-        "height": -0.12, "lean": 3, "chest_lean": 2,
-        "pelvis_yaw": 8, "chest_yaw": -5, "pelvis_roll": 3, "chest_roll": -2,
+        "height": -0.06, "lean": 3, "chest_lean": 2,
+        "pelvis_yaw": 8, "chest_yaw": -5, "pelvis_roll": 2, "chest_roll": -1,
         "head_pitch": 3, "head_yaw": -2,
         "R_arm": (-6, 20, 6), "L_arm": (4, 24, 8), "arm_out": 9,
     },
     25: {  # INHALE
-        "height": -0.09, "lean": 2, "chest_lean": -2,
-        "pelvis_yaw": 7, "chest_yaw": -6, "pelvis_roll": 2, "chest_roll": -1,
+        "height": -0.04, "lean": 2, "chest_lean": -2,
+        "pelvis_yaw": 7, "chest_yaw": -6, "pelvis_roll": 1, "chest_roll": -1,
         "head_pitch": 1, "head_yaw": -3,
         "R_arm": (-4, 16, 4), "L_arm": (6, 20, 6), "arm_out": 12,
     },
     49: {  # SETTLE
-        "height": -0.14, "lean": 4, "chest_lean": 3,
-        "pelvis_yaw": 9, "chest_yaw": -3, "pelvis_roll": 4, "chest_roll": -3,
+        "height": -0.08, "lean": 4, "chest_lean": 3,
+        "pelvis_yaw": 9, "chest_yaw": -3, "pelvis_roll": 3, "chest_roll": -2,
         "head_pitch": 5, "head_yaw": 7,
         "R_arm": (-8, 24, 8), "L_arm": (2, 28, 10), "arm_out": 8,
     },
@@ -75,5 +75,5 @@ HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
 # Both feet planted on every key: (side, toe y, foot pitch, hip_out). Right foot a little ahead, left a little behind,
 # both flat.
-_FEET = [("Right", 0.75, 0, 4), ("Left", 0.2, 0, 4)]
+_FEET = [("Right", 0.65, 0, 0), ("Left", 0.15, 0, 0)]
 STANCE = {f: list(_FEET) for f in KEYS}
