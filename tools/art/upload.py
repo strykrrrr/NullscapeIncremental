@@ -1,6 +1,7 @@
-"""Uploads an FBX (as a Model) or a PNG (as a Decal) to Roblox through Open Cloud and prints the new asset id.
+"""Uploads an FBX (as a Model), a PNG (as a Decal) or an .rbxmx KeyframeSequence (as an Animation, from
+tools/anim/rbxanim_to_rbxmx.py) to Roblox through Open Cloud and prints the new asset id.
 Reads ROBLOX_API_KEY from the environment (or the Windows user environment) and never prints or logs it.
-Usage: py tools/art/upload.py <file.fbx|file.png> <displayName> <userId>"""
+Usage: py tools/art/upload.py <file.fbx|file.png|file.rbxmx> <displayName> <userId>"""
 import json
 import os
 import sys
@@ -8,6 +9,14 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+
+
+# File extension -> (Open Cloud asset type, content type, description).
+KINDS = {
+    ".png": ("Decal", "image/png", "Lastlight art kit"),
+    ".fbx": ("Model", "model/fbx", "Lastlight art kit"),
+    ".rbxmx": ("Animation", "model/x-rbxm", "Lastlight character animation"),
+}
 
 
 def api_key():
@@ -37,11 +46,12 @@ def main():
 
 def run(key):
     path, name, user = sys.argv[1], sys.argv[2], sys.argv[3]
-    is_png = path.lower().endswith(".png")
+    lower = path.lower()
+    kind, content_type, description = KINDS[".png" if lower.endswith(".png") else ".rbxmx" if lower.endswith(".rbxmx") else ".fbx"]
     request = {
-        "assetType": "Decal" if is_png else "Model",
+        "assetType": kind,
         "displayName": name,
-        "description": "Lastlight art kit",
+        "description": description,
         "creationContext": {"creator": {"userId": user}},
     }
     boundary = uuid.uuid4().hex
@@ -50,7 +60,7 @@ def run(key):
     body = (
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\n\r\n{json.dumps(request)}\r\n"
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{os.path.basename(path)}\"\r\n"
-        f"Content-Type: {'image/png' if is_png else 'model/fbx'}\r\n\r\n"
+        f"Content-Type: {content_type}\r\n\r\n"
     ).encode() + content + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(
         "https://apis.roblox.com/assets/v1/assets",
