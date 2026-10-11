@@ -119,15 +119,27 @@ def strip(frames, out_path, side=True, size=320):
         cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
         coll.objects.link(cam)
     ground = bpy.data.objects.get("Review_Ground")
+    if ground is not None and len(ground.data.vertices) != 8:
+        bpy.data.objects.remove(ground)
+        ground = None
     if ground is None:
-        mesh = bpy.data.meshes.new("Review_Ground")
-        mesh.from_pydata([(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)], [], [(0, 1, 2, 3)])
-        ground = bpy.data.objects.new("Review_Ground", mesh)
+        # A slab whose top face is the ground line, so it still reads as a floor from a level side camera.
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        ground = bpy.context.active_object
+        ground.name = "Review_Ground"
+        for c in ground.users_collection:
+            c.objects.unlink(ground)
         coll.objects.link(ground)
-    ground.location.z = GROUND_Z
+        ground.scale = (24, 24, 0.12)
+        mat = bpy.data.materials.get("Review_GroundMat") or bpy.data.materials.new("Review_GroundMat")
+        mat.use_nodes = True
+        next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (
+            0.16, 0.17, 0.2, 1)
+        ground.data.materials.append(mat)
+    ground.location.z = GROUND_Z - 0.06
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = 6.4
-    target = Vector((0, 0, 4.1))
+    target = Vector((0, 0, 4.0))
     cam.location = target + (Vector((9, 0, 0)) if side else Vector((6.8, 8.8, 2.2)))
     direction = target - cam.location
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()

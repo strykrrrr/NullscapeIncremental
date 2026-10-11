@@ -8,7 +8,9 @@ checked in side view before any smoothing.
   the hips.
 - PUSH (frame 5): the supporting leg extends long behind on the ball of the foot; the free knee drives forward.
 - PEAK (frame 7): both feet clearly off the ground at the highest point, legs split in opposite phases.
-Frames 9-15 mirror them on the other foot. Modest forward lean; arms swing forward and back beside the body (not
+Frames 9-15 mirror them on the other foot. Round 2 (user review): the landing foot ~1.1 studs ahead of the hips with
+a slightly bent knee, the body travelling over the supporting foot in DOWN, PUSH as the last grounded frame (toe on
+the floor), forward hands lowered with the elbows opened to ~80. Modest forward lean; arms swing forward and back beside the body (not
 across the chest) with the elbows bent; red (right) leg forward = red arm back.
 
 Legs are written in world terms: thigh angle forward of straight down, knee bend, ankle relative to the shin
@@ -29,27 +31,27 @@ CHEST_LEAN = 5
 # Key poses for the right step. R_ is the right (red) leg, L_ the left (blue).
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.32,
+        "height": -0.38,
         "R_leg": (34, 10, -5), "L_leg": (-26, 72, 25),
-        "R_arm": (-55, 75), "L_arm": (50, 95),  # (upper arm angle in the world, elbow bend)
+        "R_arm": (-55, 65), "L_arm": (40, 80),  # (upper arm angle in the world, elbow bend)
         "pelvis_yaw": 10, "chest_yaw": -14,
     },
     3: {  # DOWN
-        "height": -0.36,
+        "height": -0.42,
         "R_leg": (28, 65, 0), "L_leg": (8, 108, 10),
-        "R_arm": (-35, 80), "L_arm": (32, 95),
+        "R_arm": (-32, 70), "L_arm": (28, 82),
         "pelvis_yaw": 5, "chest_yaw": -7,
     },
     5: {  # PUSH
-        "height": -0.1,
+        "height": -0.12,
         "R_leg": (-36, 12, 45), "L_leg": (55, 85, -5),
-        "R_arm": (35, 95), "L_arm": (-40, 75),
+        "R_arm": (32, 80), "L_arm": (-40, 65),
         "pelvis_yaw": -6, "chest_yaw": 9,
     },
     7: {  # PEAK
         "height": 0.05,
         "R_leg": (-24, 72, 25), "L_leg": (48, 32, 10),
-        "R_arm": (50, 95), "L_arm": (-55, 75),
+        "R_arm": (40, 80), "L_arm": (-55, 65),
         "pelvis_yaw": -10, "chest_yaw": 14,
     },
 }
@@ -86,15 +88,15 @@ for _f in KEY_POSES:
 KEYS[2 * HALF + 1] = KEYS[1]
 
 # Root height on the supporting frames (the key heights, with the in-betweens), and through the flight.
-HEIGHT = {1: -0.32, 2: -0.35, 3: -0.36, 4: -0.25, 5: -0.1, 6: 0.0, 7: 0.04, 8: -0.14}
+HEIGHT = {1: -0.38, 2: -0.42, 3: -0.42, 4: -0.28, 5: -0.12, 6: 0.0, 7: 0.04, 8: -0.18}
 HEIGHT.update({f + HALF: h for f, h in list(HEIGHT.items())})
 HEIGHT[2 * HALF + 1] = HEIGHT[1]
 
 # Supporting foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe moves back in a straight line at
-# a constant 0.6 studs/frame (18 studs/s at 30 fps: play the clip at run speed / 18), from well ahead of the hips at
+# a constant 0.575 studs/frame (17.25 studs/s at 30 fps: play the clip at run speed / 17.25), from well ahead of the hips at
 # contact to well behind them at push-off, the heel peeling up from frame 4.
-STRIDE_SPEED = 0.6
-_TOE_START = 1.5
+STRIDE_SPEED = 0.575
+_TOE_START = 1.6
 _PITCH = [0, 0, 2, 18, 60]
 STANCE = {}
 for _i, _pitch in enumerate(_PITCH):
