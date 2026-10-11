@@ -70,10 +70,10 @@ def _pose(frame):
         "height": BOUNCE[i],
         "lean": lean,
         "chest_lean": chest_lean + 3 * c2,  # the chest dips forward on each landing and lifts in flight
-        "pelvis_yaw": 14 * c,  # right hip forward with the right leg
-        "chest_yaw": -30 * c,  # shoulders counter-rotate hard against the hips (net ~16 the other way)
+        "pelvis_yaw": 12 * c,  # right hip forward with the right leg
+        "chest_yaw": -36 * c,  # shoulders counter-rotate hard against the hips (net ~24 the other way)
         "chest_roll": 5 * c,  # the shoulder of the back-swinging arm dips
-        "head_yaw": 14 * c,  # the head holds still in the world: it undoes the chest twist
+        "head_yaw": 20 * c,  # the head holds still in the world: it undoes the chest twist
         "head_roll": -4 * c,
         "head_pitch": 10 - 3 * c2,
         "pelvis_roll": 5 * math.sin(math.pi * i / 4) if frame <= 5 else 0,  # settles over the stance leg
