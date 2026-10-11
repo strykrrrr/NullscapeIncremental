@@ -62,6 +62,7 @@ MovementController.Snapshot = {
 	AirTime = 0, -- seconds since leaving the ground (0 while grounded)
 	Move = "None",
 	MoveTime = 0,
+	MoveLength = 0, -- seconds the move lasts when it has a set length (a vault, sized to the obstacle), else 0
 	WallSide = 0,
 }
 
@@ -356,6 +357,7 @@ local function bind(character: Model)
 		end
 		snap.AirTime = if airStart then now - airStart else 0
 		snap.Move, snap.MoveTime, snap.WallSide = moves.Move, now - moves.Started, moves.WallSide
+		snap.MoveLength = moves.MoveLength
 		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
 		if sliding and now - lastSlideFx > 0.04 then
 			lastSlideFx = now

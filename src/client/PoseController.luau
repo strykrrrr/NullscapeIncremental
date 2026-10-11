@@ -203,6 +203,7 @@ local function bind(character: Model)
 				LandStrength = landStrength,
 				Move = snap.Move,
 				MoveTime = snap.MoveTime,
+				MoveLength = snap.MoveLength,
 				WallSide = snap.WallSide,
 			}
 			local newState = PoseMath.State(input)

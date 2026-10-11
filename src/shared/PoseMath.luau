@@ -43,6 +43,7 @@ export type Input = {
 	LandStrength: number?, -- 0..1: how hard that landing was
 	Move: string?, -- parkour move in progress ("None", "WallRun", "Vault", "Mantle", "Roll", "Stumble")
 	MoveTime: number?, -- seconds since it began
+	MoveLength: number?, -- seconds it lasts, for moves sized to the world (a vault); 0 or nil otherwise
 	WallSide: number?, -- 1: the wall is on the right, -1: on the left
 }
 
@@ -299,7 +300,8 @@ end
 -- Speed vault: the body turns sideways over the obstacle, legs tucked together, the leading hand planted.
 local function vaultPose(input: Input): Pose
 	local pose = neutral()
-	local t = math.clamp((input.MoveTime or 0) / pk.Vault.Seconds, 0, 1)
+	local length = if (input.MoveLength or 0) > 0 then input.MoveLength :: number else pk.Vault.Seconds
+	local t = math.clamp((input.MoveTime or 0) / length, 0, 1)
 	local tuck = math.sin(t * math.pi) -- in, then out again as you clear it
 	pose.Root = a(-0.2, 0, -0.5 * tuck)
 	pose.Waist = a(-0.3)

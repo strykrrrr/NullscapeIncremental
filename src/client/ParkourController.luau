@@ -19,7 +19,7 @@ local ParkourController = {}
 
 local cfg = Config.Parkour
 local UP = Vector3.new(0, 1, 0)
-local TIMED = { Vault = cfg.Vault.Seconds, Roll = cfg.Roll.Seconds, WallFlip = cfg.WallFlip.Seconds } -- moves that end after their time
+local TIMED = { Roll = cfg.Roll.Seconds, WallFlip = cfg.WallFlip.Seconds } -- moves that end after their time
 
 export type Ctx = {
 	Character: Model,
@@ -33,6 +33,10 @@ export type Ctx = {
 	RegrabUntil: number,
 	MantleFrom: Vector3?,
 	MantleTo: Vector3?,
+	VaultFrom: Vector3?, -- root positions at the start and end of a vault, its highest root height, and its length
+	VaultTo: Vector3?,
+	VaultPeak: number,
+	MoveLength: number, -- seconds the current move lasts when it has a set length (vault), else 0
 	SlidePressedAt: number,
 }
 
@@ -63,6 +67,10 @@ function ParkourController.new(character: Model): Ctx
 		RegrabUntil = 0,
 		MantleFrom = nil,
 		MantleTo = nil,
+		VaultFrom = nil,
+		VaultTo = nil,
+		VaultPeak = 0,
+		MoveLength = 0,
 		SlidePressedAt = -math.huge,
 	}
 end
@@ -77,7 +85,7 @@ function ParkourController.Busy(ctx: Ctx): boolean
 end
 
 local function begin(ctx: Ctx, move: string, now: number)
-	ctx.Move, ctx.Started = move, now
+	ctx.Move, ctx.Started, ctx.MoveLength = move, now, 0
 end
 
 local function solid(result: RaycastResult?): boolean
@@ -120,6 +128,20 @@ local function measureObstacle(ctx: Ctx, feet: Vector3, dir: Vector3, hit: Rayca
 	return topAbove, if deep then math.huge else 0
 end
 
+-- How far the obstacle's top (at `topY`) runs on along `dir` past `start`, probing down every half stud.
+local function topDepth(ctx: Ctx, start: Vector3, dir: Vector3, topY: number): number
+	local depth = 0
+	while depth < cfg.Vault.MaxDepth do
+		local probe = Vector3.new(start.X, topY + 0.5, start.Z) + dir * (depth + 0.5)
+		local hit = Workspace:Raycast(probe, -UP * 1, ctx.Params)
+		if not solid(hit) then
+			return depth
+		end
+		depth += 0.5
+	end
+	return depth
+end
+
 -- A wall beside the body that can be run along: (result, side) with side 1 = right, -1 = left.
 local function wallBeside(ctx: Ctx, feet: Vector3, dir: Vector3): (RaycastResult?, number)
 	local right = Vector3.new(-dir.Z, 0, dir.X)
@@ -155,6 +177,49 @@ local function stepMantle(ctx: Ctx, state: CharacterController.State, now: numbe
 	if t >= 1 then
 		state.Grounded, state.Coyote = true, 0
 		begin(ctx, "None", now)
+	end
+	return true
+end
+
+-- A vault carries the body over the whole obstacle along a fixed arc, from where it took off to the floor past the far
+-- edge, so touching the obstacle's top never ends it early. Horizontal speed is kept; it lasts at least Vault.Seconds,
+-- longer when the obstacle is deep for the speed.
+local function startVault(
+	ctx: Ctx,
+	state: CharacterController.State,
+	feet: Vector3,
+	dir: Vector3,
+	hit: RaycastResult,
+	top: number,
+	speed: number,
+	now: number
+)
+	local stand = state.Y - feet.Y
+	local edge = Vector3.new(hit.Position.X, feet.Y, hit.Position.Z)
+	local depth = topDepth(ctx, edge, dir, feet.Y + top)
+	local land = edge + dir * (depth + cfg.BodyRadius + 0.3)
+	local below = Workspace:Raycast(Vector3.new(land.X, feet.Y + top + 1, land.Z), -UP * (top + 12), ctx.Params)
+	local toY = if solid(below) then (below :: RaycastResult).Position.Y + stand else state.Y
+	ctx.VaultFrom = Vector3.new(state.X, state.Y, state.Z)
+	ctx.VaultTo = Vector3.new(land.X, toY, land.Z)
+	ctx.VaultPeak = feet.Y + top + cfg.Vault.Clear + stand * 0.6 -- the legs tuck, so the root passes lower than standing
+	local distance = (Vector3.new(land.X, 0, land.Z) - Vector3.new(state.X, 0, state.Z)).Magnitude
+	begin(ctx, "Vault", now)
+	ctx.MoveLength = math.max(cfg.Vault.Seconds, distance / math.max(speed, 1))
+	state.VY = 0
+	state.Grounded, state.Coyote = false, 0
+end
+
+local function stepVault(ctx: Ctx, state: CharacterController.State, now: number): boolean
+	local t = math.clamp((now - ctx.Started) / ctx.MoveLength, 0, 1)
+	local from, to = ctx.VaultFrom :: Vector3, ctx.VaultTo :: Vector3
+	local hump = ctx.VaultPeak - (from.Y + to.Y) / 2 -- a parabola through both ends that peaks mid-way at VaultPeak
+	state.X = from.X + (to.X - from.X) * t
+	state.Z = from.Z + (to.Z - from.Z) * t
+	state.Y = from.Y + (to.Y - from.Y) * t + math.max(hump, 0) * 4 * t * (1 - t)
+	state.VY = 0
+	if t >= 1 then
+		begin(ctx, "None", now) -- the body step takes over: grounded if there was floor, else it falls
 	end
 	return true
 end
@@ -242,9 +307,7 @@ local function handleAhead(ctx: Ctx, state: CharacterController.State, r: Result
 	local top, depth = measureObstacle(ctx, feet, dir, hit :: RaycastResult, height)
 	local kind = ParkourMath.Classify(top, depth, speed)
 	if kind == "Vault" and ctx.Move == "None" then
-		state.VY = ParkourMath.HopSpeed(top + cfg.Vault.Clear, Config.Jump.Gravity)
-		state.Grounded, state.Coyote = false, 0
-		begin(ctx, "Vault", now)
+		startVault(ctx, state, feet, dir, hit :: RaycastResult, top, speed, now)
 	elseif kind == "Mantle" and ctx.Move == "None" then
 		startMantle(ctx, state, feet, dir, top, now)
 	elseif
@@ -280,6 +343,9 @@ function ParkourController.Before(
 
 	if ctx.Move == "Mantle" then
 		r.VX, r.VZ, r.Kinematic = vx * 0.5, vz * 0.5, stepMantle(ctx, state, now)
+		return r
+	elseif ctx.Move == "Vault" then
+		r.Kinematic = stepVault(ctx, state, now)
 		return r
 	elseif TIMED[ctx.Move] and now - ctx.Started > TIMED[ctx.Move] then
 		begin(ctx, "None", now) -- a vault or roll has run its course
@@ -336,8 +402,6 @@ function ParkourController.Landed(ctx: Ctx, fallSpeed: number, vx: number, vz: n
 	elseif landing == "Stumble" then
 		begin(ctx, "Stumble", now)
 		return vx * cfg.Stumble.SpeedMult, vz * cfg.Stumble.SpeedMult
-	elseif ctx.Move == "Vault" then
-		begin(ctx, "None", now)
 	end
 	return vx, vz
 end

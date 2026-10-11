@@ -55,7 +55,8 @@ function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
 	elseif state == "WallFlip" then
 		return { Name = "WallFlip", Seconds = Config.Parkour.WallFlip.Seconds, Fade = cfg.ImpactFadeSeconds }
 	elseif state == "Vault" then
-		return { Name = "Vault", Seconds = Config.Parkour.Vault.Seconds, Fade = cfg.ImpactFadeSeconds }
+		local seconds = if (input.MoveLength or 0) > 0 then input.MoveLength :: number else Config.Parkour.Vault.Seconds
+		return { Name = "Vault", Seconds = seconds, Fade = cfg.ImpactFadeSeconds }
 	end
 	return nil
 end

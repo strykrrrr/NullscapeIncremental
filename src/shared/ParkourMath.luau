@@ -35,11 +35,6 @@ function ParkourMath.Classify(topAboveFeet: number, depth: number, speed: number
 	return "Wall"
 end
 
--- Upward speed that carries the body `height` studs up under gravity `g` (a vault's arc).
-function ParkourMath.HopSpeed(height: number, g: number): number
-	return math.sqrt(2 * g * math.max(0, height))
-end
-
 -- True when a wall with normal (nx, nz) beside you can be run along: airborne, fast enough, heading roughly along it.
 function ParkourMath.CanWallRun(grounded: boolean, vx: number, vz: number, nx: number, nz: number): boolean
 	local speed = length(vx, vz)

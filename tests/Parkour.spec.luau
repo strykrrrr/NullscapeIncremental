@@ -36,7 +36,6 @@ return function(test, expect)
 		expect(ParkourMath.Landing(20, math.huge) == "Land")
 		expect(ParkourMath.Landing(80, 0.1) == "Roll")
 		expect(ParkourMath.Landing(80, 1) == "Stumble")
-		expect(math.abs(ParkourMath.HopSpeed(2, 196.2) - math.sqrt(784.8)) < 1e-9)
 	end)
 
 	test("parkour: running straight at a tall wall climbs it; a glancing run does not; flips kick out and up", function()
