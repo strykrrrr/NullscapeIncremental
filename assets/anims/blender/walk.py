@@ -9,7 +9,8 @@ ik.solve on every frame it is down. A relaxed, upright walk with a little swagge
 - PASSING (frame 9): the right leg straightens under the body, which rises to its highest; the left foot passes
   under the hips, clear of the floor; the arms pass the body.
 - UP (frame 13): the right heel peels up, the left leg reaches forward for its own heel strike on frame 17.
-Frames 17-29 mirror them on the other foot. Legs are (thigh angle in the world, knee bend,
+Frames 17-29 mirror them on the other foot. The hips bob once per step: lowest just after contact (DOWN), highest at PASSING, easing back down through UP
+(v1 dipped again at UP, two bobs per step, which read as a jittery tempo). Legs are (thigh angle in the world, knee bend,
 foot pitch in the world, + = toes down) so the swinging foot's toes can be kept up off the floor; arms are (upper arm
 angle in the world, elbow, wrist). Heights stay small: with legs this short a walk barely bobs.
 """
@@ -23,7 +24,7 @@ HALF = 16
 
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.02, "lean": 3, "chest_lean": 1,
+        "height": -0.04, "lean": 3, "chest_lean": 1,
         "R_leg": (24, 4, -14), "L_leg": (-20, 18, 30),
         "R_arm": (-24, 14, -4), "L_arm": (22, 30, 4),
         "pelvis_yaw": 7, "chest_yaw": -9, "pelvis_roll": 0, "chest_roll": 0, "head_pitch": 2,
@@ -41,7 +42,7 @@ KEY_POSES = {
         "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 2,
     },
     13: {  # UP
-        "height": -0.07, "lean": 3, "chest_lean": 1,
+        "height": -0.02, "lean": 3, "chest_lean": 1,
         "R_leg": (-14, 8, 16), "L_leg": (22, 34, -3),
         "R_arm": (14, 26, 3), "L_arm": (-16, 16, -3),
         "pelvis_yaw": -4, "chest_yaw": 6, "pelvis_roll": -1, "chest_roll": 1, "head_pitch": 2,
