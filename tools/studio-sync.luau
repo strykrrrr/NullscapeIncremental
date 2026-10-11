@@ -1,6 +1,6 @@
 -- Loads the model built by tools/studio-sync.ps1 and replaces the game's code with it, the way Rojo would.
 -- Run in Studio's Edit data model (MCP execute_luau or the command bar) with ASSET set to the name the script printed.
-local ASSET = "rbxasset://nullscape_sync_REPLACE.rbxm"
+local ASSET = "rbxasset://lastlight_sync_REPLACE.rbxm"
 
 local targets = {
 	Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared"),

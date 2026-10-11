@@ -41,7 +41,7 @@ def run(key):
     request = {
         "assetType": "Decal" if is_png else "Model",
         "displayName": name,
-        "description": "Nullscape Incremental art kit",
+        "description": "Lastlight art kit",
         "creationContext": {"creator": {"userId": user}},
     }
     boundary = uuid.uuid4().hex

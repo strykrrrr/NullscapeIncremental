@@ -1,5 +1,5 @@
 # Project place file
-/NullscapeIncremental.rbxlx
+/Lastlight.rbxlx
 
 # Roblox Studio lock files
 /*.rbxlx.lock
@@ -17,3 +17,6 @@ Place1.rbxl.lock
 # Raw Nullscape wiki scrape (4 GB, reference only; INDEX files next to it are tracked)
 docs/reference/wiki/nullscape-wiki/
 docs/reference/wiki/*.png
+
+# Python bytecode
+__pycache__/

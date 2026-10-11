@@ -1,5 +1,5 @@
 {
-  "name": "NullscapeSync",
+  "name": "LastlightSync",
   "tree": {
     "$className": "Folder",
     "Shared": { "$path": "../src/shared" },

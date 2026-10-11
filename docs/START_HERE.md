@@ -14,7 +14,7 @@ Every 3 districts an intermission (shop, curses, elite gate). Sparks grow the gu
 ## 2. Who does what
 | Who | Works on | Where |
 | --- | --- | --- |
-| **Lead session** (the user's main account) | branch `rework`, merges everything | folder `NullscapeIncremental-rework` |
+| **Lead session** (the user's main account) | branch `rework`, merges everything | folder `Lastlight-rework` |
 | **Assist account** | one task card at a time from `docs/TASKS.md` | its own branch `rework-<task>` and folder |
 | **UGC account** | Roblox UGC items only, never this game's repo | its own folder outside this repo |
 
@@ -22,7 +22,7 @@ If you are not sure which one you are: you are an **assist**. Ask the user.
 
 ## 3. Rules that keep the project from breaking (each one was learned the hard way)
 1. **Never work in a folder another session uses.** New branch + new folder:
-   `git fetch origin && git worktree add ..\NullscapeIncremental-<task> -b rework-<task> origin/rework`
+   `git fetch origin && git worktree add ..\Lastlight-<task> -b rework-<task> origin/rework`
    (a cloud session: clone the repo and `git checkout -b rework-<task> origin/rework`).
 2. **Before you start:** `git status`. Uncommitted changes you did not make → stop and tell the user.
 3. **Never** `checkout`, `pull`, `reset`, `stash` or `clean` in someone else's folder. Never commit to `rework` unless
