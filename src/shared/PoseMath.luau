@@ -237,6 +237,11 @@ function PoseMath.LandStrength(fallSpeed: number): number
 	return math.clamp((fallSpeed - cfg.LandMinSpeed) / (cfg.LandFullSpeed - cfg.LandMinSpeed), 0, 1)
 end
 
+-- How long a landing of this strength stays in the landing state: LandSeconds for a light one, up to LandHardSeconds.
+function PoseMath.LandSeconds(strength: number): number
+	return cfg.LandSeconds + (cfg.LandHardSeconds - cfg.LandSeconds) * math.clamp(strength, 0, 1)
+end
+
 -- Touching down: deepest crouch for the impact step, then back to the moving pose by LandSeconds.
 local function landPose(input: Input, moving: Pose): Pose
 	local t = input.LandTime or math.huge
@@ -387,7 +392,7 @@ function PoseMath.State(input: Input): string
 	elseif not input.Grounded then
 		local falling = input.VY < -cfg.SkydiveMinFall and (input.AirTime or 0) >= cfg.SkydiveAfter
 		return if falling then "Skydive" else "Air"
-	elseif input.LandTime ~= nil and input.LandTime < cfg.LandSeconds and (input.LandStrength or 0) > 0 then
+	elseif input.LandTime ~= nil and input.LandTime < PoseMath.LandSeconds(input.LandStrength or 0) and (input.LandStrength or 0) > 0 then
 		return "Land"
 	elseif input.SlideExit ~= nil and input.SlideExit < cfg.SlideExitSettleSeconds then
 		return "SlideExit"

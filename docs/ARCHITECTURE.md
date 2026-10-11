@@ -42,7 +42,8 @@ only through public functions or handlers they register.
 | `BoonMath` | boons: one slot per move, take / level / replace, rarity-weighted offers |
 | `TileGen` / `TileGeometry` / `TilePieces` / `TilePlacement` | deterministic plot layouts and reachability |
 | `MovementMath` / `CharacterController` / `SurgeMath` | the custom character controller, slide and Surge |
-| `PoseMath` | procedural R15 poses |
+| `PoseMath` | the pose state machine and procedural R15 poses (slide, wall run, vault, mantle, stumble, dead; fallback for clips) |
+| `ClipMath` | which Blender-made character clip shows for a pose state, its playback speed and fade |
 | `BigNum` / `Formatter` | big numbers and how they are shown |
 | `VisualStyle` | the palette, materials, tile looks, lighting |
 | `AssetIds` | the art kit mesh ids, sizes and offsets (generated) |
@@ -74,7 +75,8 @@ only through public functions or handlers they register.
 | `ClientState` | the read-only mirror of server state and the touch prediction |
 | `MovementController` | the custom character controller loop, slide, pads, FOV |
 | `ParkourController` | world probes and the parkour moves inside the movement loop (wall run, vault, mantle, roll, stumble) |
-| `PoseController` | procedural poses |
+| `PoseController` | animates the R15 rig: plays a character clip when the state has one, otherwise the procedural pose |
+| `ClipPlayer` | the character clips' AnimationTracks on one Animator: loading, crossfades, playback speed, holding one-shots |
 | `CollectController` | touching gifts on the frame you reach them |
 | `HUDController` | Depth/quota panel, currencies, message row, round summary, nearest-gift marker |
 | `ShopController` | the three upgrades and Ignite |
@@ -85,3 +87,9 @@ only through public functions or handlers they register.
 | `EnvironmentController` | fog tint by Depth, the player light |
 | `PlotLocator` / `UIKit` / `UIScaler` | helpers |
 | `DebugPanel` | Studio-only buttons |
+
+## Animation pipeline (character clips)
+Clips are authored in Blender from code in `assets/anims/blender/` (one module per clip, built by `review.build`), exported
+as `.rbxanim` to `assets/anims/export/` (git-ignored), converted to KeyframeSequence `.rbxmx` by
+`tools/anim/rbxanim_to_rbxmx.py`, uploaded as Animation assets by `tools/art/upload.py`, and their ids go in
+`Config.Clips.Ids`. A changed clip needs a new upload (Open Cloud cannot update animation content) and a new id.

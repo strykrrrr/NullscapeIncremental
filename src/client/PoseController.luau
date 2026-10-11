@@ -1,9 +1,11 @@
--- PoseController: animates the R15 rig procedurally (see PoseMath). Roblox's own animations are disabled because we move the
--- body ourselves, so without this the character would glide around in a stiff standing pose. Reads how the body is moving
--- from MovementController and drives the joints: Motor6Ds on classic rigs, AnimationConstraints on rigs with Roblox's newer
--- avatar joints (same names, same Transform). Before both were accepted, the newer rigs found no joints and stood stiff.
+-- PoseController: animates the R15 rig. Reads how the body is moving from MovementController, picks a pose state
+-- (PoseMath.State) and shows it: a character clip made in Blender when the state has one (ClipMath picks it, ClipPlayer
+-- plays it: idle, walk, run, jump, fall, land, skydive, roll), otherwise a procedural pose (PoseMath: slide, wall run,
+-- vault, mantle, stumble, dead, and any clip that has not loaded). Roblox's default animations are disabled because we
+-- move the body ourselves. Procedural poses drive the joints directly: Motor6Ds on classic rigs, AnimationConstraints on
+-- rigs with Roblox's newer avatar joints (same names, same Transform).
 --
--- Stepped style: within a pose STATE the target is re-evaluated 12 times a second (Config.Pose.StepsPerSecond), so the body
+-- Procedural stepped style: within a pose STATE the target is re-evaluated 12 times a second (Config.Pose.StepsPerSecond), so the body
 -- snaps from key pose to key pose. A state change (idle to run, run to slide...) is acted on in the same frame, with a short
 -- blend (Config.Pose.BlendSeconds) so it does not pop: starting to run or slide never waits for the next step.
 -- The pose is written in PreSimulation: after the Animator, before physics places the limbs from each joint's Transform.
@@ -17,7 +19,9 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local PoseMath = require(Shared.PoseMath)
+local ClipMath = require(Shared.ClipMath)
 local ClientState = require(script.Parent.ClientState)
+local ClipPlayer = require(script.Parent.ClipPlayer)
 local MovementController = require(script.Parent.MovementController)
 
 local PoseController = {}
@@ -57,8 +61,8 @@ local function jointsIntact(joints: { [string]: Joint }, character: Model): bool
 	return true
 end
 
--- Stops Roblox's default animation so it does not fight the procedural pose: the Animate script (also when it arrives
--- after the character) and any track its Animator starts. Returns the connections to drop on respawn.
+-- Stops Roblox's default animation so it does not fight ours: the Animate script (also when it arrives after the
+-- character) and any track its Animator starts that is not one of our clips. Returns the connections to drop on respawn.
 local function silenceDefaultAnimation(character: Model, humanoid: Humanoid): { RBXScriptConnection }
 	local connections = {}
 	local function silenceScript(child: Instance)
@@ -69,12 +73,16 @@ local function silenceDefaultAnimation(character: Model, humanoid: Humanoid): { 
 	local function silenceAnimator(animator: Instance)
 		if animator:IsA("Animator") then
 			for _, track in animator:GetPlayingAnimationTracks() do
-				track:Stop(0)
+				if not ClipPlayer.IsOwn(track) then
+					track:Stop(0)
+				end
 			end
 			table.insert(
 				connections,
 				animator.AnimationPlayed:Connect(function(track)
-					track:Stop(0)
+					if not ClipPlayer.IsOwn(track) then
+						track:Stop(0)
+					end
 				end)
 			)
 		end
@@ -95,15 +103,33 @@ local function angleDelta(from: number, to: number): number
 	return (to - from + math.pi) % (2 * math.pi) - math.pi
 end
 
+-- What the procedural joints show right now (the clip's pose when switching away from a clip), for blending from it.
+local function currentPose(joints: { [string]: Joint }): PoseMath.Pose
+	local pose: PoseMath.Pose = {}
+	for name, motor in joints do
+		local x, y, z = motor.Transform:ToEulerAnglesXYZ()
+		pose[name] = { x, y, z }
+	end
+	return pose
+end
+
 local connections: { RBXScriptConnection } = {}
+local clips: ClipPlayer.ClipPlayer? = nil
 
 local function bind(character: Model)
 	for _, connection in connections do
 		connection:Disconnect()
 	end
+	if clips then
+		clips:Destroy()
+	end
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	connections = silenceDefaultAnimation(character, humanoid)
 	local joints = collectJoints(character)
+	-- The server-made Animator: tracks loaded on it replicate, so other players see the clips too.
+	local animator = humanoid:WaitForChild("Animator", 5) :: Animator?
+	clips = if animator then ClipPlayer.new(animator) else nil
+	local playingClip = false
 
 	local step = 1 / Config.Pose.StepsPerSecond
 	local phase, breathPhase, turn = 0, 0, 0
@@ -179,8 +205,21 @@ local function bind(character: Model)
 				MoveTime = snap.MoveTime,
 				WallSide = snap.WallSide,
 			}
-			-- A new state shows on this frame; within a state the pose is only re-evaluated 12 times a second.
 			local newState = PoseMath.State(input)
+			local choice = ClipMath.Choose(newState, input)
+			if choice and clips and clips:Ready(choice.Name) then
+				clips:Play(choice)
+				playingClip, stateName = true, newState
+				return
+			elseif clips then
+				clips:Stop(Config.Clips.FadeSeconds)
+			end
+			if playingClip then -- back to a procedural pose: blend from where the clip left the body
+				playingClip, stateName, target = false, "", nil
+				shown = currentPose(joints)
+			end
+
+			-- A new state shows on this frame; within a state the pose is only re-evaluated 12 times a second.
 			accumulator += dt
 			if newState ~= stateName or accumulator >= step or not target then
 				if newState ~= stateName then

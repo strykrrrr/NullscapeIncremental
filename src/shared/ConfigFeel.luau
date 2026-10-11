@@ -1,5 +1,5 @@
 -- ConfigFeel: tuning data for how the character feels, split out of Config so each file stays small: movement, Surge,
--- Slide, procedural poses, the stance MovementMath reads and pad contact. Config merges every key of this table into itself, so call sites keep writing
+-- Slide, procedural poses, character clips, the stance MovementMath reads and pad contact. Config merges every key of this table into itself, so call sites keep writing
 -- `Config.Movement`, `Config.Slide` and so on. Pure data: it requires nothing.
 
 local Feel = {}
@@ -166,6 +166,31 @@ Feel.Pose = {
 	SkydivePitchDeg = 65, -- the whole body tips forward this far
 	SkydiveFlutterDeg = 4,
 	WallRunTiltDeg = 28, -- the body tilts this far away from the wall it runs along
+	LandHardSeconds = 0.8, -- a landing at full strength stays in the landing pose this long (a light one: LandSeconds)
+}
+
+-- Character clips: animations made in Blender (assets/anims/blender, uploaded with tools/anim + tools/art/upload.py).
+-- PoseController plays them through ClipPlayer, picked by ClipMath; states without a clip (slide, wall run, vault,
+-- mantle, stumble, dead) keep the procedural poses in PoseMath, which are also the fallback if a clip cannot load.
+Feel.Clips = {
+	Ids = {
+		Idle = "rbxassetid://118585108645446",
+		Walk = "rbxassetid://131728920092197",
+		Run = "rbxassetid://93103876643813",
+		Jump = "rbxassetid://115913077676493",
+		Fall = "rbxassetid://139381336825438",
+		Land = "rbxassetid://103593178101896",
+		Skydive = "rbxassetid://96326388247968",
+		Roll = "rbxassetid://105246223827765",
+	},
+	FadeSeconds = 0.15, -- crossfade between clips...
+	ImpactFadeSeconds = 0.05, -- ...but a landing or a roll hits at once
+	WalkRunSpeed = 12, -- studs/s: below this the walk plays, above it the run
+	WalkRateSpeed = 8, -- studs/s at which the walk plays at its authored speed...
+	RunRateSpeed = 24, -- ...and the run (running top speed); faster or slower scales the playback
+	MinRate = 0.6, -- playback speed limits for walk and run, so the stride never crawls or blurs
+	MaxRate = 1.6,
+	JumpSeconds = 0.5, -- the jump clip plays out over this (the rise is ~0.3 s, plus the hang at the top)
 }
 
 -- MovementMath reads friction / turn / Momentum multipliers from a stance; the rework has only the balanced one.

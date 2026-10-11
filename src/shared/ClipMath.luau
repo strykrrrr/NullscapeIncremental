@@ -1,0 +1,49 @@
+-- ClipMath: which character clip shows for a pose state, how fast it plays and how quickly it fades in. Pure (no
+-- instances): PoseController asks every frame and hands the answer to ClipPlayer. States without a clip (slide, wall
+-- run, vault, mantle, stumble, dead) return nil and stay procedural (PoseMath). Numbers in Config.Clips.
+-- Must not touch instances or know about tracks: a clip's length is applied by ClipPlayer (Seconds -> playback rate).
+
+local Config = require(script.Parent.Config)
+local PoseMath = require(script.Parent.PoseMath)
+
+local ClipMath = {}
+
+export type Choice = {
+	Name: string, -- key in Config.Clips.Ids
+	Rate: number?, -- playback speed; or...
+	Seconds: number?, -- ...play the whole clip over this many seconds
+	Fade: number, -- crossfade in, seconds
+}
+
+local cfg = Config.Clips
+
+-- Walk or run, played faster the faster you move so the stride keeps up (within MinRate..MaxRate).
+local function locomotion(speed: number): Choice
+	local name = if speed < cfg.WalkRunSpeed then "Walk" else "Run"
+	local reference = if name == "Walk" then cfg.WalkRateSpeed else cfg.RunRateSpeed
+	return { Name = name, Rate = math.clamp(speed / reference, cfg.MinRate, cfg.MaxRate), Fade = cfg.FadeSeconds }
+end
+
+function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
+	if state == "Idle" then
+		return { Name = "Idle", Rate = 1, Fade = cfg.FadeSeconds }
+	elseif state == "Move" then
+		return locomotion(input.Speed)
+	elseif state == "Air" then
+		-- Rising: the takeoff (it ends on Fall's first pose); coming down, or walking off an edge: the fall loop.
+		if input.VY > 0 then
+			return { Name = "Jump", Seconds = cfg.JumpSeconds, Fade = cfg.ImpactFadeSeconds }
+		end
+		return { Name = "Fall", Rate = 1, Fade = cfg.FadeSeconds }
+	elseif state == "Skydive" then
+		return { Name = "Skydive", Rate = 1, Fade = Config.Pose.SkydiveRampSeconds }
+	elseif state == "Land" then
+		local seconds = PoseMath.LandSeconds(input.LandStrength or 0)
+		return { Name = "Land", Seconds = seconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Roll" then
+		return { Name = "Roll", Seconds = Config.Parkour.Roll.Seconds, Fade = cfg.ImpactFadeSeconds }
+	end
+	return nil
+end
+
+return ClipMath

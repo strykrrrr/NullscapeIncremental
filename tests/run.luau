@@ -26,6 +26,7 @@ for _, spec in
 		"./Movement.spec",
 		"./CharacterController.spec",
 		"./Pose.spec",
+		"./Clip.spec",
 		"./Contact.spec",
 		"./VFX.spec",
 		"./Edge.spec",
