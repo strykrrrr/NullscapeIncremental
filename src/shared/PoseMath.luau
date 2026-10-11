@@ -10,6 +10,9 @@
 --   * Turns lean the body up to 15 degrees. The controller samples this in 12 fps steps and blends only between states.
 --   * Landing: an impact crouch scaled by the fall speed, deepest for one step, then a quick recovery into the run.
 --   * Skydive: after a long, fast fall the whole body (Root joint) tips flat, arms and legs spread, with a flutter.
+--   * Parkour moves (MovementController.Snapshot.Move) override the rest: wall run (body tilted off the wall, fast steps),
+--     vault (side tuck, one hand down), mantle (reach, then pull and step up), roll (a tucked forward roll in 12 fps
+--     steps) and stumble (pitched forward, arms out, recovering into the run).
 --
 -- Conventions (the rig faces -Z): +X on a hip, shoulder or elbow swings that limb FORWARD; a knee flexes with -X; the waist
 -- leans forward with -X and the neck cancels it with +X; on shoulders +Z sends the right arm out (and -Z the left); +Z at the
@@ -38,6 +41,9 @@ export type Input = {
 	AirTime: number?, -- seconds since leaving the ground (set while airborne)
 	LandTime: number?, -- seconds since touching down (set for the landing window)
 	LandStrength: number?, -- 0..1: how hard that landing was
+	Move: string?, -- parkour move in progress ("None", "WallRun", "Vault", "Mantle", "Roll", "Stumble")
+	MoveTime: number?, -- seconds since it began
+	WallSide: number?, -- 1: the wall is on the right, -1: on the left
 }
 
 PoseMath.Joints = {
@@ -262,6 +268,105 @@ local function skydivePose(input: Input): Pose
 	return PoseMath.Blend(airPose(input), pose, ramp)
 end
 
+-- ===== Parkour moves =====
+
+local pk = Config.Parkour
+
+-- Running along a wall: the whole body tilts away from it, legs take quick full strides (alternating each step), the arm
+-- away from the wall swings out for balance.
+local function wallRunPose(input: Input): Pose
+	local pose = neutral()
+	local side = input.WallSide or 1
+	local stride = if input.Frame % 2 == 0 then 1 else -1
+	pose.Root = a(-0.25, 0, rad(cfg.WallRunTiltDeg) * side) -- +Z leans the body to its left, away from a right-hand wall
+	pose.Neck = a(0.2, 0, -rad(cfg.WallRunTiltDeg) * side * 0.6)
+	pose.RightHip = a(0.9 * stride)
+	pose.LeftHip = a(-0.9 * stride)
+	pose.RightKnee = a(-(0.4 + math.max(0, stride) * 1.2))
+	pose.LeftKnee = a(-(0.4 + math.max(0, -stride) * 1.2))
+	pose.RightShoulder = a(-0.9 * stride, 0, if side < 0 then 1.3 else 0.3)
+	pose.LeftShoulder = a(0.9 * stride, 0, if side > 0 then -1.3 else -0.3)
+	pose.RightElbow = a(0.6)
+	pose.LeftElbow = a(0.6)
+	return pose
+end
+
+-- Speed vault: the body turns sideways over the obstacle, legs tucked together, the leading hand planted.
+local function vaultPose(input: Input): Pose
+	local pose = neutral()
+	local t = math.clamp((input.MoveTime or 0) / pk.Vault.Seconds, 0, 1)
+	local tuck = math.sin(t * math.pi) -- in, then out again as you clear it
+	pose.Root = a(-0.2, 0, -0.5 * tuck)
+	pose.Waist = a(-0.3)
+	pose.RightHip = a(1.3 * tuck, 0, 0.3 * tuck)
+	pose.LeftHip = a(1.1 * tuck, 0, 0.1 * tuck)
+	pose.RightKnee = a(-1.5 * tuck)
+	pose.LeftKnee = a(-1.7 * tuck)
+	pose.RightShoulder = a(0.4, 0, 0.1) -- hand down on the obstacle
+	pose.LeftShoulder = a(0.3, 0, -1.2) -- free arm out
+	pose.RightElbow = a(0.1)
+	pose.LeftElbow = a(0.5)
+	return pose
+end
+
+-- Mantle: reach up to the ledge, then push down on it and bring a knee up onto it.
+local function mantlePose(input: Input): Pose
+	local pose = neutral()
+	local t = math.clamp((input.MoveTime or 0) / pk.Mantle.Seconds, 0, 1)
+	if t < 0.45 then
+		pose.RightShoulder = a(2.9, 0, 0.2)
+		pose.LeftShoulder = a(2.9, 0, -0.2)
+		pose.RightElbow = a(0.3)
+		pose.LeftElbow = a(0.3)
+		pose.Waist = a(0.1)
+		pose.RightHip = a(0.2)
+		pose.LeftHip = a(-0.1)
+		pose.RightKnee = a(-0.5)
+		pose.LeftKnee = a(-0.3)
+	else
+		pose.Waist = a(-0.7)
+		pose.Neck = a(0.5)
+		pose.RightShoulder = a(0.5, 0, 0.3)
+		pose.LeftShoulder = a(0.5, 0, -0.3)
+		pose.RightElbow = a(1.3)
+		pose.LeftElbow = a(1.3)
+		pose.RightHip = a(1.5)
+		pose.RightKnee = a(-1.8)
+		pose.LeftHip = a(0.3)
+		pose.LeftKnee = a(-0.6)
+	end
+	return pose
+end
+
+-- Forward roll: tucked tight while the whole body turns one full turn (stepped at 12 fps), then opens into the run.
+local function rollPose(input: Input): Pose
+	local pose = neutral()
+	local t = math.clamp((input.MoveTime or 0) / pk.Roll.Seconds, 0, 1)
+	pose.Root = a(-2 * math.pi * t)
+	pose.Waist = a(-0.6)
+	pose.Neck = a(-0.4)
+	pose.RightHip = a(1.7)
+	pose.LeftHip = a(1.7)
+	pose.RightKnee = a(-2.2)
+	pose.LeftKnee = a(-2.2)
+	pose.RightShoulder = a(1.2, 0, 0.3)
+	pose.LeftShoulder = a(1.2, 0, -0.3)
+	pose.RightElbow = a(1.5)
+	pose.LeftElbow = a(1.5)
+	return pose
+end
+
+-- Stumble: pitched forward after a hard landing, arms thrown out, easing back into the run.
+local function stumblePose(input: Input, moving: Pose): Pose
+	local pose = crouch()
+	pose.Waist = a(-0.9)
+	pose.Neck = a(0.6)
+	pose.RightShoulder = a(1.0, 0, 0.8)
+	pose.LeftShoulder = a(0.6, 0, -1.1)
+	local t = math.clamp((input.MoveTime or 0) / pk.Stumble.Seconds, 0, 1)
+	return PoseMath.Blend(pose, moving, t * t)
+end
+
 local function deadPose(): Pose
 	local pose = neutral()
 	pose.RightShoulder = a(0.1, 0, 0.25)
@@ -272,8 +377,11 @@ end
 
 -- Which pose family this input is in. A change of state is what the controller blends over BlendSeconds.
 function PoseMath.State(input: Input): string
+	local move = input.Move or "None"
 	if input.Dead then
 		return "Dead"
+	elseif move ~= "None" then
+		return move
 	elseif input.Sliding then
 		return "Slide"
 	elseif not input.Grounded then
@@ -299,6 +407,16 @@ function PoseMath.Target(input: Input): Pose
 		return airPose(input)
 	elseif state == "Skydive" then
 		return skydivePose(input)
+	elseif state == "WallRun" then
+		return wallRunPose(input)
+	elseif state == "Vault" then
+		return vaultPose(input)
+	elseif state == "Mantle" then
+		return mantlePose(input)
+	elseif state == "Roll" then
+		return rollPose(input)
+	elseif state == "Stumble" then
+		return stumblePose(input, locomotion(input))
 	elseif state == "Land" then
 		return landPose(input, if input.Speed < 1.5 then idle(input) else locomotion(input))
 	elseif state == "SlideExit" then

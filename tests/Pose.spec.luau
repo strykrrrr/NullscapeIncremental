@@ -41,6 +41,17 @@ return function(test, expect)
 				{ SlideExit = 0.4, Speed = 10 },
 				{ Grounded = false, VY = 10 },
 				{ Grounded = false, VY = -10 },
+				{ Grounded = false, VY = -60, AirTime = 0.5 },
+				{ Grounded = false, VY = -60, AirTime = 2 },
+				{ Speed = 15, LandTime = 0.02, LandStrength = 1 },
+				{ LandTime = 0.2, LandStrength = 0.5 },
+				{ Move = "WallRun", MoveTime = 0.3, WallSide = 1 },
+				{ Move = "WallRun", MoveTime = 0.3, WallSide = -1, Frame = 1 },
+				{ Move = "Vault", MoveTime = 0.15 },
+				{ Move = "Mantle", MoveTime = 0.1 },
+				{ Move = "Mantle", MoveTime = 0.3 },
+				{ Move = "Roll", MoveTime = 0.2 },
+				{ Move = "Stumble", MoveTime = 0.2, Speed = 10 },
 				{ Dead = true },
 			}
 		do
@@ -234,5 +245,33 @@ return function(test, expect)
 		local p = PoseMath.Advance(0, 20, 0.1) -- 2 studs
 		expect(math.abs(p - 1.8) < 1e-9)
 		expect(PoseMath.Advance(6.2, 20, 0.1) < 2 * math.pi)
+	end)
+
+	test("landing: a hard landing crouches deepest first, then recovers into the run", function()
+		local impact = PoseMath.Target(input({ Speed = 15, LandTime = 0.02, LandStrength = 1 }))
+		local later = PoseMath.Target(input({ Speed = 15, LandTime = cfg.LandSeconds * 0.8, LandStrength = 1 }))
+		expect(PoseMath.State(input({ Speed = 15, LandTime = 0.02, LandStrength = 1 })) == "Land")
+		expect(impact.RightKnee[1] < later.RightKnee[1] - 0.2, "impact should bend the knees most")
+		expect(PoseMath.State(input({ Speed = 15, LandTime = 0.02, LandStrength = 0 })) == "Move", "soft landings skip it")
+		expect(PoseMath.LandStrength(cfg.LandMinSpeed) == 0 and PoseMath.LandStrength(cfg.LandFullSpeed) == 1)
+	end)
+
+	test("skydive: only a long fast fall tips the body flat, ramping in", function()
+		expect(PoseMath.State(input({ Grounded = false, VY = -60, AirTime = 0.1 })) == "Air")
+		expect(PoseMath.State(input({ Grounded = false, VY = -10, AirTime = 2 })) == "Air")
+		local start = PoseMath.Target(input({ Grounded = false, VY = -60, AirTime = cfg.SkydiveAfter }))
+		local full = PoseMath.Target(input({ Grounded = false, VY = -60, AirTime = 3 }))
+		expect(math.abs(start.Root[1]) < EPS, "the tip should start from upright")
+		expect(math.abs(full.Root[1] + rad(cfg.SkydivePitchDeg)) < EPS, "full tip")
+		expect(full.RightShoulder[3] > 1 and full.LeftShoulder[3] < -1, "arms spread")
+	end)
+
+	test("parkour: a move overrides locomotion, and the wall run tilts away from the wall", function()
+		expect(PoseMath.State(input({ Move = "Roll", Speed = 20, Sliding = true })) == "Roll")
+		local right = PoseMath.Target(input({ Move = "WallRun", WallSide = 1 }))
+		local left = PoseMath.Target(input({ Move = "WallRun", WallSide = -1 }))
+		expect(right.Root[3] > 0 and left.Root[3] < 0, "tilt away from the wall")
+		local roll = PoseMath.Target(input({ Move = "Roll", MoveTime = Config.Parkour.Roll.Seconds / 2 }))
+		expect(math.abs(roll.Root[1] + math.pi) < EPS, "half a turn at half the roll")
 	end)
 end

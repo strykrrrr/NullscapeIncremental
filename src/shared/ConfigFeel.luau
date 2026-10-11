@@ -27,7 +27,7 @@ Feel.Parkour = {
 	BodyRadius = 1.1, -- studs from the body's centre line to a wall it touches
 	ProbeHeights = { 1.4, 3, 4.6 }, -- wall probes, above the feet (steps up to 1 stud are walked over)
 	Lookahead = 0.6, -- extra probe length past the body, so fast moves see a wall a frame early
-	StepHeight = 1.2, -- obstacles up to this are walked over
+	StepHeight = 1, -- obstacles up to this are walked over (CharacterController steps up 1 stud)
 	WallRun = {
 		MinSpeed = 14, -- horizontal studs/s needed to catch a wall
 		MaxAngle = 55, -- degrees between your heading and the wall at most (a wall straight ahead is a mantle or a stop)
@@ -132,6 +132,7 @@ Feel.Pose = {
 	SkydiveRampSeconds = 0.3, -- tipping over takes this long
 	SkydivePitchDeg = 65, -- the whole body tips forward this far
 	SkydiveFlutterDeg = 4,
+	WallRunTiltDeg = 28, -- the body tilts this far away from the wall it runs along
 }
 
 -- MovementMath reads friction / turn / Momentum multipliers from a stance; the rework has only the balanced one.

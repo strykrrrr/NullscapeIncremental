@@ -22,6 +22,7 @@ local EconomyMath = require(Shared.EconomyMath)
 local MovementMath = require(Shared.MovementMath)
 local SurgeMath = require(Shared.SurgeMath)
 local ClientState = require(script.Parent.ClientState)
+local ParkourController = require(script.Parent.ParkourController)
 local SlideState = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SlideState") :: RemoteEvent
 
 local MovementController = {}
@@ -41,10 +42,23 @@ local pendingJump = false
 local slideHeld = false
 local sliding = false
 local body: CharacterController.State? = nil
+local parkour: ParkourController.Ctx? = nil
 local stepConnection: RBXScriptConnection? = nil
 
 -- What the pose and effects controllers read each frame.
-MovementController.Snapshot = { Speed = 0, VY = 0, Grounded = true, Sliding = false, Top = Config.Movement.MaxSpeed, Yaw = 0 }
+-- Move is the parkour move in progress ("None", "WallRun", "Vault", "Mantle", "Roll", "Stumble"), MoveTime the seconds
+-- since it began and WallSide 1 / -1 for a wall on the right / left while wall running.
+MovementController.Snapshot = {
+	Speed = 0,
+	VY = 0,
+	Grounded = true,
+	Sliding = false,
+	Top = Config.Movement.MaxSpeed,
+	Yaw = 0,
+	Move = "None",
+	MoveTime = 0,
+	WallSide = 0,
+}
 
 -- "ready", "sliding" or the seconds of cooldown left (for the HUD).
 function MovementController.GetSlideStatus(): (string, number)
@@ -186,6 +200,8 @@ local function bind(character: Model)
 	body = CharacterController.new(pos.X, pos.Y, pos.Z)
 	local state = body :: CharacterController.State
 	local groundFn = ground(character)
+	parkour = ParkourController.new(character)
+	local moves = parkour :: ParkourController.Ctx
 	vx, vz = 0, 0
 	local yaw = 0
 	sliding = false
@@ -211,8 +227,14 @@ local function bind(character: Model)
 		-- speed bleeds off slowly. A cooldown stops it being chained forever.
 		local top = Config.Movement.MaxSpeed * speedMult
 		local speedNow = math.sqrt(vx * vx + vz * vz)
-		local nowSliding, justStarted =
-			MovementMath.SlideStep(sliding, slideHeld and not dead, speedNow, state.Grounded, now >= slideCooldownUntil, top)
+		local nowSliding, justStarted = MovementMath.SlideStep(
+			sliding,
+			slideHeld and not dead and not ParkourController.Busy(moves),
+			speedNow,
+			state.Grounded,
+			now >= slideCooldownUntil,
+			top
+		)
 		if justStarted then
 			vx, vz = MovementMath.SlideBoost(vx, vz, top)
 		end
@@ -256,7 +278,18 @@ local function bind(character: Model)
 		p.ExtraJumps = 0
 		local jump = pendingJump and not dead
 		pendingJump = false
-		CharacterController.Step(state, vx, vz, dt, p, jump, groundFn)
+		-- Parkour: walls, wall runs, vaults, mantles; then the body step; then how we landed.
+		local move = ParkourController.Before(moves, state, vx, vz, dt, p.Stand, input.Magnitude > 0.1, jump, now)
+		vx, vz = move.VX, move.VZ
+		if not move.Kinematic then
+			p.Gravity *= move.GravityScale
+			p.GlideCap = move.FallCap
+			local fall = -state.VY
+			local landed = CharacterController.Step(state, vx, vz, dt, p, jump and not move.UsedJump, groundFn)
+			if landed then
+				vx, vz = ParkourController.Landed(moves, fall, vx, vz, now)
+			end
+		end
 		-- Bounce and lift pads launch on the frame any part of your feet is on one (a footprint the body's width swept down,
 		-- not one ray from the centre, which fired only once the middle of the body was over the pad, ~4 frames late).
 		-- Launching only moves your own body, so there is no round trip to the server.
@@ -286,6 +319,7 @@ local function bind(character: Model)
 		local snap = MovementController.Snapshot
 		snap.Speed, snap.VY, snap.Grounded, snap.Sliding, snap.Top = speed, state.VY, state.Grounded, sliding, top
 		snap.Yaw = yaw
+		snap.Move, snap.MoveTime, snap.WallSide = moves.Move, now - moves.Started, moves.WallSide
 		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
 		if sliding and now - lastSlideFx > 0.04 then
 			lastSlideFx = now
@@ -319,6 +353,9 @@ function MovementController.Start()
 	-- Slide: hold Shift / C / controller B (and an on-screen button on touch devices).
 	ContextActionService:BindAction("Slide", function(_, inputState)
 		slideHeld = inputState == Enum.UserInputState.Begin
+		if slideHeld and parkour then
+			ParkourController.SlidePressed(parkour, os.clock()) -- pressed just before a hard landing: a roll
+		end
 		return Enum.ContextActionResult.Pass
 	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.C, Enum.KeyCode.ButtonB)
 	ContextActionService:SetTitle("Slide", "Slide")

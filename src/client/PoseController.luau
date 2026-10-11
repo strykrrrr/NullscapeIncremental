@@ -172,6 +172,9 @@ local function bind(character: Model)
 				AirTime = if airStart then now - airStart else nil,
 				LandTime = if landAt then now - landAt else nil,
 				LandStrength = landStrength,
+				Move = snap.Move,
+				MoveTime = snap.MoveTime,
+				WallSide = snap.WallSide,
 			}
 			-- A new state shows on this frame; within a state the pose is only re-evaluated 12 times a second.
 			local newState = PoseMath.State(input)

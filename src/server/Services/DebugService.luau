@@ -1,5 +1,5 @@
 -- DebugService: Studio-only test commands over the DebugCommand remote (fill the quota, give Gifts or Gold, set Depth,
--- restart the round). Does nothing outside Studio: the remote is never connected in a live game.
+-- restart the round, go to the parkour test district). Does nothing outside Studio: the remote is never connected in a live game.
 -- Called by Main.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local RoundService = require(script.Parent.RoundService)
 local PlotService = require(script.Parent.PlotService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local TestDistrict = require(script.Parent.TestDistrict)
 
 local DebugService = {}
 
@@ -44,6 +45,10 @@ function commands.SetDepth(player: Player, depth: unknown)
 		EconomyService.SetDepth(player, depth)
 		PlotService.Restart(player)
 	end
+end
+
+function commands.TestDistrict(player: Player)
+	TestDistrict.Send(player)
 end
 
 function commands.Restart(player: Player)

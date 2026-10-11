@@ -13,6 +13,7 @@ local Palette = VisualStyle.Palette
 local DebugPanel = {}
 
 local COMMANDS = {
+	{ "Parkour test district", "TestDistrict" },
 	{ "Fill quota (start collapse)", "FillQuota" },
 	{ "Bank now", "Bank" },
 	{ "+1e6 Gifts", "GiveGifts" },
