@@ -113,7 +113,7 @@ VFX.Effects.GoldenPickup = {
 			Hold = 0.7,
 			Spread = 0,
 			LightEmission = 1,
-			Brightness = 2,
+			Brightness = 1.4,
 			Rotation = { 0, 360 },
 		},
 		{
@@ -172,11 +172,11 @@ VFX.Effects.GoldenPickup = {
 	},
 }
 
--- Collapse start (Event), at the spawn hub: white core and ember rings pulse, sparks shoot up, embers lift off the ground
+-- Collapse start (Event), at the spawn hub: white core and ember rings pulse, a flat shockwave races out, sparks shoot up, embers lift off the ground
 -- all around the hub and rise. Area = the box the embers start in, centred on the hub top.
 VFX.Effects.CollapseStart = {
 	Life = 1.6,
-	Max = 62,
+	Max = 63,
 	Area = { 70, 1, 70 }, -- studs (X, Y, Z)
 	Light = { Color = "EmberCore", Brightness = 6, Range = 40, Seconds = 1 },
 	Camera = { FovPunch = 2 },
@@ -193,7 +193,7 @@ VFX.Effects.CollapseStart = {
 			Hold = 0.7,
 			Spread = 0,
 			LightEmission = 1,
-			Brightness = 2,
+			Brightness = 1.4,
 			Rotation = { 0, 360 },
 		},
 		{
@@ -201,9 +201,9 @@ VFX.Effects.CollapseStart = {
 			Texture = "SoftDot",
 			Color = "Text",
 			Count = 1,
-			Lifetime = { 0.25, 0.25 },
+			Lifetime = { 0.2, 0.2 },
 			Speed = { 0, 0 },
-			Size = { 2, 8, 0 },
+			Size = { 1.5, 5, 0 },
 			Spread = 0,
 			LightEmission = 1,
 		},
@@ -220,6 +220,21 @@ VFX.Effects.CollapseStart = {
 			Spread = 0,
 			LightEmission = 1,
 			Secondary = true,
+		},
+		{
+			Name = "Shockwave",
+			Texture = "Ring",
+			Color = "EmberCore",
+			Count = 1,
+			Lifetime = { 0.7, 0.7 },
+			Speed = { 0.01, 0.01 },
+			Size = { 6, 60, 80 }, -- a flat ring racing out across the plot: the ground is breaking
+			Alpha = 0.05,
+			Hold = 0.2,
+			Spread = 0,
+			LightEmission = 1,
+			Orientation = "VelocityPerpendicular", -- moving straight up, so the ring lies flat on the hub
+			Delay = 0.04,
 		},
 		{
 			Name = "Sparks",
@@ -367,7 +382,7 @@ VFX.Effects.Bank = {
 			Hold = 0.7,
 			Spread = 0,
 			LightEmission = 1,
-			Brightness = 2,
+			Brightness = 1.4,
 			Rotation = { 0, 360 },
 		},
 		{
@@ -375,9 +390,9 @@ VFX.Effects.Bank = {
 			Texture = "SoftDot",
 			Color = "Text",
 			Count = 1,
-			Lifetime = { 0.35, 0.35 },
+			Lifetime = { 0.22, 0.22 },
 			Speed = { 0, 0 },
-			Size = { 3, 14, 0 },
+			Size = { 2, 7, 0 }, -- small and short: a bigger white core blooms over the gold
 			Spread = 0,
 			LightEmission = 1,
 		},
@@ -389,7 +404,7 @@ VFX.Effects.Bank = {
 			Lifetime = { 0.6, 0.6 },
 			Speed = { 0, 0 },
 			Size = { 8, 18, 0 },
-			Alpha = 0.3,
+			Alpha = 0.55,
 			Spread = 0,
 			LightEmission = 1,
 			Secondary = true,
