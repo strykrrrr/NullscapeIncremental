@@ -18,9 +18,9 @@ GROUND_RAISE = slide.GROUND_RAISE
 KEY_POSES = {
     1: {"height": 0.0, "lean": 16, "chest_lean": 6, "head_pitch": 10, "pelvis_yaw": 6, "chest_yaw": -12,
         "R_leg": (20, 30, 0), "L_leg": (-16, 60, 30), "R_arm": (-40, 50, -6, 16), "L_arm": (40, 90, 6, 16)},
-    4: {"relative": True, "height": 0.0, "lean": -12, "chest_lean": 8, "head_pitch": 18, "pelvis_yaw": 8,
+    4: {"relative": True, "height": 0.0, "lean": -12, "chest_lean": 8, "head_pitch": -4, "pelvis_yaw": 8,
         "chest_yaw": -8, "R_leg": (90, 100, -10, 0), "L_leg": (62, 112, 20, 60),  # lead knee still tucked
-        "R_arm": (-10, 30, 4, 28), "L_arm": (110, 40, 0, 18)},
+        "R_arm": (-10, 30, 4, 28), "L_arm": (60, 40, 0, 50)},
     7: copy.deepcopy(slide.SLIDE),
 }
 

@@ -17,9 +17,9 @@ FPS = 30
 
 KEY_POSES = {
     1: copy.deepcopy(slide.SLIDE),
-    4: {"relative": True, "height": 0.0, "lean": 4, "chest_lean": 10, "head_pitch": 14, "pelvis_yaw": 6,
+    4: {"relative": True, "height": 0.0, "lean": 4, "chest_lean": 10, "head_pitch": 6, "pelvis_yaw": 6,
         "chest_yaw": -8, "R_leg": (60, 70, 0, 0), "L_leg": (30, 120, 10, 30),
-        "R_arm": (20, 40, 4, 22), "L_arm": (90, 50, 0, 18)},
+        "R_arm": (20, 40, 4, 22), "L_arm": (60, 50, 0, 40)},
     7: {"height": -0.35, "lean": 16, "chest_lean": 8, "head_pitch": 12, "pelvis_yaw": 4, "chest_yaw": -14,
         "R_leg": (30, 50, 0), "L_leg": (-10, 70, 20), "R_arm": (-40, 50, -6, 16), "L_arm": (50, 100, 6, 16)},
 }

@@ -18,6 +18,8 @@ walk reads wide and relaxed from the game camera behind the player.
 v3 (user: still stiff, arms and legs need more sway): the arms swing ~40% wider and the forearms follow through
 further behind the upper arms; the hips drift ~0.08 studs over the standing foot and rock more against the shoulders;
 the chest trails the hips by a frame; the free knee lifts higher as it passes.
+v4 (user: still stiff, maybe the torso): a light forward lean (~6), the shoulders twist ~19 degrees against the hips
+and rock side to side with each step (chest roll ~5), so the torso carries the motion instead of riding still.
 """
 
 from poses import mirror
@@ -29,28 +31,28 @@ HALF = 16
 
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.05, "lean": 3, "chest_lean": 1,
+        "height": -0.05, "lean": 6, "chest_lean": 2,
         "R_leg": (24, 4, -14), "L_leg": (-20, 18, 30),
         "R_arm": (-34, 12, -6), "L_arm": (32, 40, 6),
-        "pelvis_yaw": 10, "chest_yaw": -14, "pelvis_roll": 1, "chest_roll": -1, "head_pitch": 2, "sway": 0.0,
+        "pelvis_yaw": 12, "chest_yaw": -19, "pelvis_roll": 2, "chest_roll": -3, "head_pitch": 2, "sway": 0.0,
     },
     5: {  # DOWN
-        "height": -0.09, "lean": 4, "chest_lean": 2,
+        "height": -0.09, "lean": 7, "chest_lean": 3,
         "R_leg": (16, 18, 0), "L_leg": (-14, 52, 40),
         "R_arm": (-26, 14, -4), "L_arm": (24, 36, 4),
-        "pelvis_yaw": 7, "chest_yaw": -10, "pelvis_roll": -4, "chest_roll": 3, "head_pitch": 3, "sway": 0.06,
+        "pelvis_yaw": 9, "chest_yaw": -14, "pelvis_roll": -5, "chest_roll": 5, "head_pitch": 3, "sway": 0.06,
     },
     9: {  # PASSING
-        "height": -0.035, "lean": 3, "chest_lean": 1,
+        "height": -0.035, "lean": 6, "chest_lean": 1,
         "R_leg": (0, 8, 0), "L_leg": (18, 68, -8),
         "R_arm": (-4, 20, 0), "L_arm": (4, 26, 0),
-        "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -5, "chest_roll": 3, "head_pitch": 2, "sway": 0.08,
+        "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -6, "chest_roll": 5, "head_pitch": 2, "sway": 0.08,
     },
     13: {  # UP
-        "height": -0.045, "lean": 3, "chest_lean": 1,
+        "height": -0.045, "lean": 6, "chest_lean": 2,
         "R_leg": (-14, 8, 16), "L_leg": (22, 34, -3),
         "R_arm": (20, 32, 4), "L_arm": (-22, 14, -4),
-        "pelvis_yaw": -6, "chest_yaw": 9, "pelvis_roll": -2, "chest_roll": 1, "head_pitch": 2, "sway": 0.04,
+        "pelvis_yaw": -8, "chest_yaw": 13, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 2, "sway": 0.04,
     },
 }
 
