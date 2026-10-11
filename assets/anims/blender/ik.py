@@ -18,9 +18,13 @@ TOE_AHEAD = 0.5
 
 
 def _ankle_target(toe_y, pitch):
-    """Ankle (y, z) for a foot pitched `pitch` degrees toes-down that pivots on its toe at `toe_y`."""
+    """Ankle (y, z) for a foot whose toe would sit at `toe_y` if it were flat. Pitched toes-down (+) it pivots on the
+    toe (push-off); pitched toes-up (-) it pivots on the heel (heel strike), so the touching edge stays on the floor."""
     p = math.radians(pitch)
-    return toe_y - TOE_AHEAD * math.cos(p), GROUND_Z + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(p)
+    if pitch >= 0:
+        return toe_y - TOE_AHEAD * math.cos(p), GROUND_Z + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(p)
+    heel_y = toe_y - 2 * TOE_AHEAD
+    return heel_y + TOE_AHEAD * math.cos(p), GROUND_Z + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(-p)
 
 
 def _solve_leg(armature, side, target, foot_pitch, hip_out, frame, iterations=4):

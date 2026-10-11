@@ -9,7 +9,7 @@ Axis facts for the Cautioned-imported R15 (measured on AnimRig, model faces Blen
   the toes down, tilts the torso back and the head up;
 - local Y is the twist (UpperTorso +Y brings the right shoulder forward); local Z lifts a right limb outward, a left
   limb inward. Mirroring a pose swaps left/right and negates Y and Z;
-- LowerTorso (the Root joint) location Y is up;
+- LowerTorso (the Root joint) location Y is up and X is sideways (+ = right);
 - the upper arm bones run diagonally from inside the torso to the elbow, so their local X is tilted ~33 degrees;
   arm swing and lift are built about the world axes instead (see `_world_quat`), or the arms flap outwards.
 """
@@ -48,7 +48,7 @@ def mirror(pose):
             out["R_" + key[2:]] = value
         else:
             out[key] = value
-    for key in ("pelvis_yaw", "chest_yaw", "head_yaw", "pelvis_roll", "chest_roll", "head_roll"):
+    for key in ("pelvis_yaw", "chest_yaw", "head_yaw", "pelvis_roll", "chest_roll", "head_roll", "sway"):
         if key in out:
             out[key] = -out[key]
     return out
@@ -57,7 +57,7 @@ def mirror(pose):
 def to_bones(pose, rest):
     """Body-terms pose -> {bone: {"rotation_quaternion": ..., "location": ...}} for apply_pose.
 
-    Body terms (degrees; studs for height): height, lean (pelvis forward), pelvis_yaw, pelvis_roll (+ dips toward
+    Body terms (degrees; studs for height and sway): height, sway (hips sideways, + = right), lean (pelvis forward), pelvis_yaw, pelvis_roll (+ dips toward
     the right side, i.e. onto a right stance leg), chest_lean, chest_yaw, chest_roll and head_roll (same sign as
     pelvis_roll),
     head_pitch (+ looks up), head_yaw, and per side (R_ / L_): hip (+ forward), hip_out, knee (+ bends), ankle
@@ -67,7 +67,7 @@ def to_bones(pose, rest):
     bones = {
         "LowerTorso": {
             "rotation_quaternion": _quat(-g("lean", 0), g("pelvis_yaw", 0), -g("pelvis_roll", 0)),
-            "location": [0, g("height", 0), 0],
+            "location": [g("sway", 0), g("height", 0), 0],
         },
         "UpperTorso": {"rotation_quaternion": _quat(-g("chest_lean", 0), g("chest_yaw", 0), -g("chest_roll", 0))},
         "Head": {"rotation_quaternion": _quat(g("head_pitch", 0), g("head_yaw", 0), -g("head_roll", 0))},

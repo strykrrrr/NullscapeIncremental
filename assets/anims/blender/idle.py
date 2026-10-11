@@ -4,9 +4,10 @@ Brief (2026-10-11): the Runner at rest between runs, built the way the run cycle
 automatic curves, a cyclic loop, overlap down the arms and head, feet locked to the floor by ik.solve.
 An athletic ready stance, not a slump: feet staggered (right a little ahead), knees soft, weight on the right leg,
 chest up, arms loose with a slight bend.
-- REST (frame 1): weight settled on the right leg, hips tipped over it.
+- REST (frame 1): weight settled on the right leg: the hips sway over it and the left hip drops.
 - INHALE (frame 25): the chest lifts and opens, the arms drift out a touch, the body rises a hair.
-- SETTLE (frame 49): breath out, the weight sinks a little further onto the right leg and the head glances aside.
+- SETTLE (frame 49): breath out, the weight shifts across onto the left leg and the head glances aside.
+v2 (user: more weight shift in the feet): the hips sway ~0.23 studs side to side between the legs.
 The arms trail the chest by 4 frames and the head by 3, so the breath ripples outwards instead of moving as a block.
 Same conventions as run.py: arms are (upper arm angle in the world, elbow bend, wrist).
 """
@@ -16,21 +17,21 @@ FPS = 30
 LOOP = (1, 73)
 
 KEY_POSES = {
-    1: {  # REST
-        "height": -0.06, "lean": 3, "chest_lean": 2,
-        "pelvis_yaw": 8, "chest_yaw": -5, "pelvis_roll": 2, "chest_roll": -1,
+    1: {  # REST: weight on the right leg, hips swayed over it, the left hip dropped and its knee soft
+        "height": -0.06, "sway": 0.12, "lean": 3, "chest_lean": 2,
+        "pelvis_yaw": 8, "chest_yaw": -5, "pelvis_roll": -4, "chest_roll": 3,
         "head_pitch": 3, "head_yaw": -2,
         "R_arm": (-6, 20, 6), "L_arm": (4, 24, 8), "arm_out": 9,
     },
-    25: {  # INHALE
-        "height": -0.04, "lean": 2, "chest_lean": -2,
-        "pelvis_yaw": 7, "chest_yaw": -6, "pelvis_roll": 1, "chest_roll": -1,
+    25: {  # INHALE: the chest lifts and opens on the way across
+        "height": -0.04, "sway": 0.03, "lean": 2, "chest_lean": -2,
+        "pelvis_yaw": 7, "chest_yaw": -6, "pelvis_roll": -1, "chest_roll": 1,
         "head_pitch": 1, "head_yaw": -3,
         "R_arm": (-4, 16, 4), "L_arm": (6, 20, 6), "arm_out": 12,
     },
-    49: {  # SETTLE
-        "height": -0.08, "lean": 4, "chest_lean": 3,
-        "pelvis_yaw": 9, "chest_yaw": -3, "pelvis_roll": 3, "chest_roll": -2,
+    49: {  # SETTLE: breath out, weight shifted onto the left leg, head glances aside
+        "height": -0.07, "sway": -0.11, "lean": 4, "chest_lean": 3,
+        "pelvis_yaw": 9, "chest_yaw": -3, "pelvis_roll": 4, "chest_roll": -3,
         "head_pitch": 5, "head_yaw": 7,
         "R_arm": (-8, 24, 8), "L_arm": (2, 28, 10), "arm_out": 8,
     },
@@ -47,6 +48,7 @@ def _pose(k):
     lean = k["lean"]
     pose = {
         "height": k["height"],
+        "sway": k["sway"],
         "lean": lean,
         "chest_lean": k["chest_lean"],
         "pelvis_yaw": k["pelvis_yaw"],
@@ -74,6 +76,13 @@ KEYS[LOOP[1]] = KEYS[1]
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
 # Both feet planted on every key: (side, toe y, foot pitch, hip_out). Right foot a little ahead, left a little behind,
-# both flat.
-_FEET = [("Right", 0.65, 0, 0), ("Left", 0.15, 0, 0)]
-STANCE = {f: list(_FEET) for f in KEYS}
+# both flat. When the hips sway sideways the legs angle in or out (hip_out, + = outward) so the feet stay put.
+import math
+
+_LEG_DROP = 1.88  # hip joint to ankle, standing
+_FEET = (("Right", 0.65), ("Left", 0.15))
+STANCE = {}
+for _f, _k in KEY_POSES.items():
+    _lean_out = math.degrees(math.atan2(_k["sway"], _LEG_DROP))
+    STANCE[_f] = [(side, toe, 0, -_lean_out if side == "Right" else _lean_out) for side, toe in _FEET]
+STANCE[LOOP[1]] = STANCE[1]
