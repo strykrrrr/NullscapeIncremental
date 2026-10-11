@@ -130,7 +130,7 @@ Feel.Slide = {
 	Cooldown = 1.0, -- seconds before you can slide again
 	JumpBoost = 1.2, -- jumping out of a slide is this much higher
 	CollectBonus = 4, -- studs of extra collect reach while sliding
-	StandHeight = 2.2, -- crouched root height (normal is 3)
+	StandHeight = 2.27, -- crouched root height (normal is 3): the slide clips drop 0.8 rig studs = 0.73 R15 studs
 }
 
 -- Pose states (PoseMath): when a landing, a skydive or a slide recovery shows. Every state plays a character clip
