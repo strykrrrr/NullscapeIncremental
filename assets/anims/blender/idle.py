@@ -78,4 +78,4 @@ HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 # Both feet planted on every key: (side, toe y, foot pitch, hip_out, foot x). Right foot a little ahead, left a little
 # behind, both flat, each kept at its own x while the hips sway over them (ik.solve angles the legs to suit).
 _FEET = (("Right", 0.65, 0.5), ("Left", 0.15, -0.5))
-STANCE = {f: [(side, toe, 0, 0, x) for side, toe, x in _FEET] for f in KEYS}
+STANCE = {f: [(side, toe, 0, 0, x) for side, toe, x in _FEET] for f in range(1, LOOP[1] + 1, 4)}  # every 4 frames
