@@ -3,8 +3,7 @@
 Brief (v3, 2026-10-11): energetic, bouncy parkour run for a blocky humanoid, readable at speed. Extreme poses: deep
 contact with a forward lean -> lowest compression -> high passing position -> explosive push-off -> short flight.
 Strong contralateral arm swing with the shoulders counter-rotating against the hips, a clear vertical bounce, weight
-shifting over the stance leg. Feet never float or sink: review.build plants the stance foot on the ground line on every
-stance frame. v1 (11 degree lean) and v2 (locked torso, short swings) read as stiff.
+shifting over the stance leg. Feet never slide, float or sink: ik.solve fits the standing leg on every stance frame. v1 (11 degree lean) and v2 (locked torso, short swings) read as stiff.
 
 Hip angles are relative to the pelvis and shoulder angles to the chest, so with the body leaning a thigh points
 (hip - lean) degrees forward in the world and an arm (shoulder - lean - chest_lean). Frames 1-7 are the right step;
@@ -77,14 +76,19 @@ KEYS = {
     17: CONTACT,
 }
 
-# Ground contact per frame: (foot that touches, studs above the ground line; None = whichever foot is lower).
-# Every stance frame is listed, so the planted foot stays on the ground between keys too.
-GROUND = {
-    **{f: ("Right", 0) for f in range(1, 7)},
-    7: (None, 0.4),
-    8: (None, 0.25),
-    **{f: ("Left", 0) for f in range(9, 15)},
-    15: (None, 0.4),
-    16: (None, 0.25),
-    17: ("Right", 0),
-}
+# Root bounce, keyed on every frame (studs): deep at contact, lowest at the compression, high through passing and
+# push-off, peak in flight.
+_BOUNCE = [-0.42, -0.58, -0.62, -0.42, -0.12, -0.2, 0.02, -0.16]
+HEIGHT = {f: _BOUNCE[(f - 1) % 8] for f in range(1, 18)}
+
+# Stance foot per frame: (side, toe y, foot pitch toes-down, hip_out). The toe slides back in a straight line at a
+# constant 0.42 studs/frame (12.6 studs/s at 30 fps: play the clip at run speed / 12.6) and the heel peels up from
+# frame 4 for the toe-off. ik.solve fits the standing leg to this on every stance frame.
+STRIDE_SPEED = 0.42
+_TOE_START = 1.3
+_PITCH = [0, 0, 0, 4, 18, 42]
+STANCE = {}
+for _i, _pitch in enumerate(_PITCH):
+    STANCE[1 + _i] = ("Right", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
+    STANCE[9 + _i] = ("Left", _TOE_START - STRIDE_SPEED * _i, _pitch, 0)
+STANCE[17] = STANCE[1]

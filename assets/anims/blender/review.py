@@ -2,6 +2,7 @@
 chosen frames through the skill's animation_tools (runs inside Blender)."""
 
 import animation_tools
+import ik
 import poses
 
 ARMATURE = "__AnimRig_Armature"
@@ -31,45 +32,6 @@ def block(clip, review_dir=None, label=None):
         r = animation_tools.apply_pose(payload)
         results[frame] = {"ok": not r.get("errors"), "errors": r.get("errors"), "artifacts": r.get("artifacts")}
     return results
-
-
-def _foot_bottom(side):
-    import bpy
-
-    feet = [side] if side else ["Right", "Left"]
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    lowest = None
-    for name in feet:
-        obj = bpy.data.objects[name + "Foot"].evaluated_get(depsgraph)
-        z = min((obj.matrix_world @ v.co).z for v in obj.data.vertices)
-        lowest = z if lowest is None else min(lowest, z)
-    return lowest
-
-
-def plant(clip, passes=3):
-    """Keys the root height on every frame in clip.GROUND so the touching foot sits on the ground line (no floating or
-    sinking between keys). Runs after polish: it measures the evaluated Bezier pose. Returns the worst miss in studs."""
-    import bpy
-
-    armature = bpy.data.objects[ARMATURE]
-    root = armature.pose.bones["LowerTorso"]
-    action = bpy.data.actions[clip.ACTION]
-    worst = 0.0
-    for _ in range(passes):
-        worst = 0.0
-        for frame, (side, above) in sorted(clip.GROUND.items()):
-            bpy.context.scene.frame_set(frame)
-            error = _foot_bottom(side) - (GROUND_Z + above)
-            worst = max(worst, abs(error))
-            root.location[1] -= error
-            root.keyframe_insert("location", index=1, frame=frame, group="LowerTorso")
-        for curve in animation_tools._action_fcurves(action):
-            if curve.data_path == 'pose.bones["LowerTorso"].location' and curve.array_index == 1:
-                for point in curve.keyframe_points:
-                    point.interpolation = "BEZIER"
-                    point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
-                curve.update()
-    return worst
 
 
 def foot_track(clip, side, frames):
@@ -125,7 +87,7 @@ def build(clip, overlap=1):
             _delay(curve, overlap, clip.LOOP if looping else None)
         curve.update()
     start, end = clip.LOOP if looping else (min(clip.KEYS), max(clip.KEYS))
-    missed = plant(clip) if getattr(clip, "GROUND", None) else 0.0
+    missed = ik.solve(clip) if getattr(clip, "STANCE", None) else 0.0
     audit = animation_tools.audit_action(
         ARMATURE,
         clip.ACTION,
@@ -135,7 +97,7 @@ def build(clip, overlap=1):
         contacts_required=False,  # in-place locomotion: the stance foot travels back with the ground by design
         audit_stage="FINAL",
     )
-    audit["ground_miss_studs"] = missed
+    audit["ankle_miss_studs"] = missed
     return audit
 
 
