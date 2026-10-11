@@ -62,10 +62,12 @@ OVERLAP = {
 
 KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 
-# Root height on every frame (replaced by the fit in Blender: the lowest part of the rolling body rests on the floor).
+# Root height on every frame. Frames 2-12 were fitted in Blender so the lowest part of the rolling body rests on the
+# floor, then smoothed into one wave (up ~0.45 studs a frame as the body goes over, down again across the back): the
+# blocky R15 spine cannot curl round, so the hips must rise as it passes upside down. Feet are planted on the rest.
 HEIGHT = {
-    1: -0.75, 2: -0.85, 3: -1.0, 4: -0.8, 5: -0.6, 6: -0.45, 7: -0.3, 8: -0.5, 9: -0.8, 10: -1.0,
-    11: -1.2, 12: -1.05, 13: -0.85, 14: -0.7, 15: -0.5, 16: -0.4, 17: -0.32, 18: -0.28,
+    1: -0.75, 2: -0.42, 3: -0.04, 4: 0.46, 5: 0.93, 6: 0.53, 7: 0.08, 8: -0.62, 9: -1.1, 10: -1.36,
+    11: -1.36, 12: -1.14, 13: -0.85, 14: -0.7, 15: -0.5, 16: -0.4, 17: -0.32, 18: -0.28,
 }
 
 # Feet planted on the touch frame and again from frame 13. (side, toe y, pitch, hip_out, foot x)
