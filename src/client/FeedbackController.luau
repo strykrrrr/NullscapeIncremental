@@ -474,7 +474,8 @@ function FeedbackController.Start()
 				if character then
 					for _, d in character:GetDescendants() do
 						if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-							d.Transparency = if dead then 0.65 else 0
+							-- The local modifier, so parts that are meant to be invisible stay invisible.
+							d.LocalTransparencyModifier = if dead then 0.65 else 0
 						end
 					end
 				end

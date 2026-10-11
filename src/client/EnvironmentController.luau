@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -55,7 +56,8 @@ local function addPlayerLight(character: Model)
 end
 
 -- Faint specks drifting in a box around the player, so speed and height read against the empty void. The box is an
--- invisible massless part welded to the root, so it follows without a per-frame loop and goes away with the character.
+-- invisible massless part welded to the root, so it follows without a per-frame loop. It lives outside the character
+-- (character code sets its parts' look) and is destroyed when the character is removed.
 local function addMotes(character: Model)
 	if ClientState.Settings.ReduceEffects then
 		return
@@ -93,7 +95,14 @@ local function addMotes(character: Model)
 	motes.Color = ColorSequence.new(VisualStyle.Palette.StoneLight, VisualStyle.Palette.Ice)
 	motes.LightEmission = 1
 	motes.Parent = volume
-	volume.Parent = character
+	volume.Parent = Workspace.CurrentCamera
+	local removed
+	removed = character.AncestryChanged:Connect(function(_, parent)
+		if not parent then
+			removed:Disconnect()
+			volume:Destroy()
+		end
+	end)
 end
 
 function EnvironmentController.Start()
