@@ -41,6 +41,7 @@ local pendingBurst: Vector3? = nil
 local jumpBufferedUntil = 0 -- a jump pressed shortly before landing still happens
 local jumpHeld = false
 local slideHeld = false
+local sprintHeld = false
 local sliding = false
 local body: CharacterController.State? = nil
 local parkour: ParkourController.Ctx? = nil
@@ -258,6 +259,9 @@ local function bind(character: Model)
 		local tileType = if hit then hit.Instance:GetAttribute("TileType") else nil
 		local surge = SurgeMath.Current(ClientState.Surge, now)
 		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, state.Grounded, speedMult, surge, flowShare)
+		if not sprintHeld then
+			MovementMath.Walking(params, speedMult)
+		end
 
 		local input = readInput(humanoid)
 		if dead then
@@ -334,7 +338,7 @@ local function bind(character: Model)
 			then "WallRun"
 			elseif sliding then "Slide"
 			elseif not state.Grounded then "Air"
-			elseif speed >= params.RunSpeed * 0.95 then "Sprint"
+			elseif sprintHeld and speed >= params.RunSpeed * 0.95 then "Sprint"
 			else nil
 		FlowMath.Step(flow, doing, speed, dt, now)
 
@@ -390,14 +394,21 @@ function MovementController.Start()
 		jumpHeld = true -- touch: the jump button cannot be told apart cheaply, so touch jumps are always full
 	end)
 
-	-- Slide: hold Shift / C / controller B (and an on-screen button on touch devices).
+	-- Sprint: hold Shift / controller left stick click (and an on-screen button on touch devices). Walking otherwise.
+	ContextActionService:BindAction("Sprint", function(_, inputState)
+		sprintHeld = inputState == Enum.UserInputState.Begin
+		return Enum.ContextActionResult.Pass
+	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+	ContextActionService:SetTitle("Sprint", "Sprint")
+
+	-- Slide: hold C / Left Ctrl / controller B (and an on-screen button on touch devices).
 	ContextActionService:BindAction("Slide", function(_, inputState)
 		slideHeld = inputState == Enum.UserInputState.Begin
 		if slideHeld and parkour then
 			ParkourController.SlidePressed(parkour, os.clock()) -- pressed just before a hard landing: a roll
 		end
 		return Enum.ContextActionResult.Pass
-	end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.C, Enum.KeyCode.ButtonB)
+	end, true, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
 	ContextActionService:SetTitle("Slide", "Slide")
 
 	-- A gift grabbed mid-slide gives some of the speed back, on the frame you touch it.

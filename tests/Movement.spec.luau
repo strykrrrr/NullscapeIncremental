@@ -187,4 +187,18 @@ return function(test, expect)
 		SurgeMath.Reset(s)
 		expect(SurgeMath.Current(s, 2.2) == 0)
 	end)
+	test("walking caps top speed at WalkSpeed; sprinting reaches running speed", function()
+		local MovementMath = require("../shared/MovementMath")
+		local Config = require("../shared/Config")
+		local m = Config.Movement
+		local walk = MovementMath.Walking(MovementMath.ParamsFor(nil, nil, true, 1, 0, 0), 1)
+		local sprint = MovementMath.ParamsFor(nil, nil, true, 1, 0, 0)
+		expect(walk.MaxSpeed == m.WalkSpeed and walk.RunSpeed == m.WalkSpeed, "walk capped")
+		expect(sprint.MaxSpeed == m.MaxSpeed, "sprint at running speed")
+		local vx, vz = 0, 0
+		for _ = 1, 120 do
+			vx, vz = MovementMath.Step(vx, vz, 1, 0, walk, 1 / 60)
+		end
+		expect(math.abs(math.sqrt(vx * vx + vz * vz) - m.WalkSpeed) < 0.5, "walks at walking speed")
+	end)
 end

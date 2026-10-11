@@ -8,7 +8,8 @@ local Feel = {}
 Feel.Movement = {
 	-- Feel (docs/REWORK.md, "Signature feel"): momentum is the currency. You reach running speed fast, and top speed
 	-- keeps climbing with your flow meter (moves you chain), up to x(1 + FlowSpeedBonus). Nothing stops you dead.
-	MaxSpeed = 24, -- studs/s: running top speed at zero flow
+	MaxSpeed = 24, -- studs/s: running (sprinting) top speed at zero flow
+	WalkSpeed = 12, -- studs/s: top speed when not holding sprint (Shift); sprint is free, no stamina
 	FlowSpeedBonus = 0.6, -- a full flow meter raises top speed by 60% (38 studs/s)
 	Accel = 120, -- studs/s^2 up to running speed (~0.2 s)
 	FlowAccel = 18, -- studs/s^2 above running speed: speed past a run is earned, not instant
@@ -86,7 +87,7 @@ Feel.Parkour = {
 		Seconds = 0.55, -- the spin
 	},
 	Roll = {
-		MinFall = 48, -- landing faster than this (studs/s down) needs a roll
+		MinFall = 70, -- landing faster than this (studs/s down) needs a roll (a full jump lands at ~60: no roll needed)
 		Window = 0.3, -- seconds before touchdown the slide key counts as a roll
 		Seconds = 0.45,
 		Boost = 3, -- studs/s added on a clean roll
@@ -105,7 +106,7 @@ Feel.Surge = {
 	Seconds = 1.6,
 }
 
--- Slide (hold Shift / C / B): the speed tool. Hit it while running near full speed and you burst to 1.3x top speed, then
+-- Slide (hold C / Left Ctrl / B): the speed tool. Hit it while running near full speed and you burst to 1.3x top speed, then
 -- carve (steer by turning your heading, not by braking) while the speed bleeds off slowly. Gifts grabbed mid-slide add
 -- speed back, jumping out of a slide launches you higher and keeps the speed. The
 -- price: you cannot stop or turn sharply, the speed fades, and there is a short cooldown before the next one.
@@ -185,8 +186,8 @@ Feel.Clips = {
 	},
 	FadeSeconds = 0.15, -- crossfade between clips...
 	ImpactFadeSeconds = 0.05, -- ...but a landing or a roll hits at once
-	WalkRunSpeed = 12, -- studs/s: below this the walk plays, above it the run
-	WalkRateSpeed = 8, -- studs/s at which the walk plays at its authored speed...
+	WalkRunSpeed = 15, -- studs/s: below this the walk plays, above it the run (walking tops out at Movement.WalkSpeed)
+	WalkRateSpeed = 11, -- studs/s at which the walk plays at its authored speed...
 	RunRateSpeed = 24, -- ...and the run (running top speed); faster or slower scales the playback
 	MinRate = 0.6, -- playback speed limits for walk and run, so the stride never crawls or blurs
 	MaxRate = 1.6,

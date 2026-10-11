@@ -26,6 +26,15 @@ function MovementMath.TopSpeed(flowShare: number, speedMult: number?): number
 	return m.MaxSpeed * (speedMult or 1) * (1 + m.FlowSpeedBonus * math.clamp(flowShare, 0, 1))
 end
 
+-- Not holding sprint: top speed is capped at walking speed (anything faster, from sprinting or a move, eases down
+-- through the normal overspeed decay). Returns the same table, changed.
+function MovementMath.Walking(p: Params, speedMult: number?): Params
+	local walk = Config.Movement.WalkSpeed * (speedMult or 1)
+	p.MaxSpeed = math.min(p.MaxSpeed, walk)
+	p.RunSpeed = math.min(p.RunSpeed, walk)
+	return p
+end
+
 -- Parameters for the surface under the player. `tileType` may be nil (air or unknown).
 -- `surge` adds studs/s of top speed (gifts, see SurgeMath), `flowShare` (0..1) raises it with the flow meter.
 -- Sliding has its own mover (SlideStep).

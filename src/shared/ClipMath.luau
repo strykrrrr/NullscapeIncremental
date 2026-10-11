@@ -38,6 +38,9 @@ function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
 	elseif state == "Skydive" then
 		return { Name = "Skydive", Rate = 1, Fade = Config.Pose.SkydiveRampSeconds }
 	elseif state == "Land" then
+		if input.Speed >= cfg.WalkRunSpeed then
+			return locomotion(input.Speed) -- landing on the run: keep running, the crouch is for standing landings
+		end
 		local seconds = PoseMath.LandSeconds(input.LandStrength or 0)
 		return { Name = "Land", Seconds = seconds, Fade = cfg.ImpactFadeSeconds }
 	elseif state == "Roll" then
