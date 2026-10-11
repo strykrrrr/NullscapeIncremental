@@ -30,9 +30,6 @@ def block(clip, review_dir=None, label=None):
             )
         r = animation_tools.apply_pose(payload)
         results[frame] = {"ok": not r.get("errors"), "errors": r.get("errors"), "artifacts": r.get("artifacts")}
-        ground = getattr(clip, "GROUND", {}).get(frame)
-        if ground and results[frame]["ok"]:
-            _plant(frame, pose, rest, ground, clip.ACTION)
     return results
 
 
@@ -49,26 +46,44 @@ def _foot_bottom(side):
     return lowest
 
 
-def _plant(frame, pose, rest, ground, action):
-    """Re-keys the pose's height so the touching foot sits `ground[1]` studs above the ground line."""
+def plant(clip, passes=3):
+    """Keys the root height on every frame in clip.GROUND so the touching foot sits on the ground line (no floating or
+    sinking between keys). Runs after polish: it measures the evaluated Bezier pose. Returns the worst miss in studs."""
     import bpy
 
-    side, above = ground
-    bpy.context.scene.frame_set(frame)
-    error = _foot_bottom(side) - (GROUND_Z + above)
-    fixed = dict(pose, height=pose.get("height", 0) - error)
-    animation_tools.apply_pose(
-        {
-            "armature": ARMATURE,
-            "frame": frame,
-            "interpolation": "CONSTANT",
-            "action": action,
-            "bones": {"LowerTorso": poses.to_bones(fixed, rest)["LowerTorso"]},
-        }
-    )
+    armature = bpy.data.objects[ARMATURE]
+    root = armature.pose.bones["LowerTorso"]
+    action = bpy.data.actions[clip.ACTION]
+    worst = 0.0
+    for _ in range(passes):
+        worst = 0.0
+        for frame, (side, above) in sorted(clip.GROUND.items()):
+            bpy.context.scene.frame_set(frame)
+            error = _foot_bottom(side) - (GROUND_Z + above)
+            worst = max(worst, abs(error))
+            root.location[1] -= error
+            root.keyframe_insert("location", index=1, frame=frame, group="LowerTorso")
+        for curve in animation_tools._action_fcurves(action):
+            if curve.data_path == 'pose.bones["LowerTorso"].location' and curve.array_index == 1:
+                for point in curve.keyframe_points:
+                    point.interpolation = "BEZIER"
+                    point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+                curve.update()
+    return worst
 
 
-OVERLAP_BONES = ("Head", "LeftLowerArm", "RightLowerArm")
+def foot_track(clip, side, frames):
+    """Where the foot's lowest point is on each frame: [(frame, forward y, height above ground)]."""
+    import bpy
+
+    track = []
+    for frame in frames:
+        bpy.context.scene.frame_set(frame)
+        obj = bpy.data.objects[side + "Foot"].evaluated_get(bpy.context.evaluated_depsgraph_get())
+        points = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        low = min(points, key=lambda p: p.z)
+        track.append((frame, round(low.y, 3), round(low.z - GROUND_Z, 3)))
+    return track
 
 
 def _delay(curve, frames, loop):
@@ -110,7 +125,8 @@ def build(clip, overlap=1):
             _delay(curve, overlap, clip.LOOP if looping else None)
         curve.update()
     start, end = clip.LOOP if looping else (min(clip.KEYS), max(clip.KEYS))
-    return animation_tools.audit_action(
+    missed = plant(clip) if getattr(clip, "GROUND", None) else 0.0
+    audit = animation_tools.audit_action(
         ARMATURE,
         clip.ACTION,
         loop_start=start,
@@ -119,6 +135,8 @@ def build(clip, overlap=1):
         contacts_required=False,  # in-place locomotion: the stance foot travels back with the ground by design
         audit_stage="FINAL",
     )
+    audit["ground_miss_studs"] = missed
+    return audit
 
 
 def strip(frames, out_path, side=True, size=320):

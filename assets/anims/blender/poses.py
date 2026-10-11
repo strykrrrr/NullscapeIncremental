@@ -48,7 +48,7 @@ def mirror(pose):
             out["R_" + key[2:]] = value
         else:
             out[key] = value
-    for key in ("pelvis_yaw", "chest_yaw", "head_yaw"):
+    for key in ("pelvis_yaw", "chest_yaw", "head_yaw", "pelvis_roll"):
         if key in out:
             out[key] = -out[key]
     return out
@@ -57,14 +57,15 @@ def mirror(pose):
 def to_bones(pose, rest):
     """Body-terms pose -> {bone: {"rotation_quaternion": ..., "location": ...}} for apply_pose.
 
-    Body terms (degrees; studs for height): height, lean (pelvis forward), pelvis_yaw, chest_lean, chest_yaw,
+    Body terms (degrees; studs for height): height, lean (pelvis forward), pelvis_yaw, pelvis_roll (+ dips toward
+    the right side, i.e. onto a right stance leg), chest_lean, chest_yaw,
     head_pitch (+ looks up), head_yaw, and per side (R_ / L_): hip (+ forward), hip_out, knee (+ bends), ankle
     (+ toes down), shoulder (+ forward), shoulder_out, elbow (+ bends).
     """
     g = pose.get
     bones = {
         "LowerTorso": {
-            "rotation_quaternion": _quat(-g("lean", 0), g("pelvis_yaw", 0), 0),
+            "rotation_quaternion": _quat(-g("lean", 0), g("pelvis_yaw", 0), -g("pelvis_roll", 0)),
             "location": [0, g("height", 0), 0],
         },
         "UpperTorso": {"rotation_quaternion": _quat(-g("chest_lean", 0), g("chest_yaw", 0), 0)},
