@@ -23,7 +23,7 @@ _LEGS = {"R_leg": (0, 0, 0), "L_leg": (0, 0, 0)}  # placeholders on frames where
 
 KEY_POSES = {
     1: {  # TOUCH
-        "relative": True, "height": -0.9, "lean": 40, "chest_lean": 14, "head_pitch": -12,
+        "relative": True, "height": -0.75, "lean": 40, "chest_lean": 14, "head_pitch": -12,
         "R_arm": (70, 30, 10, 20), "L_arm": (64, 34, 10, 22), **_LEGS,
     },
     4: {  # DIVE
@@ -61,8 +61,8 @@ KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 # the body just touches the floor (hips rise high as the body goes over the shoulders, then drop as it rolls across
 # the back); on the other frames the feet are planted by ik.solve.
 HEIGHT = {
-    1: -0.9, 2: -1.03, 3: -0.64, 4: -0.02, 5: 0.78, 6: 0.94, 7: 0.34, 8: -0.5,
-    9: -1.27, 10: -1.69, 11: -1.55, 12: -1.12, 13: -1.0, 14: -0.8, 15: -0.6, 16: -0.4,
+    1: -0.75, 2: -0.88, 3: -0.64, 4: -0.02, 5: 0.78, 6: 0.94, 7: 0.34, 8: -0.5,
+    9: -1.27, 10: -1.69, 11: -1.55, 12: -1.12, 13: -0.85, 14: -0.67, 15: -0.5, 16: -0.35,
 }
 
 # Feet planted at the start and again at the end. (side, toe y, pitch, hip_out, foot x)
