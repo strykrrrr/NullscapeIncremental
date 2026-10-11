@@ -139,6 +139,14 @@ local function bind(character: Model)
 				slideStart, slideEnd = nil, now
 			end
 
+			-- Air and landing timing: how long we have been airborne, and how hard the last touchdown was.
+			if not snap.Grounded then
+				airStart = airStart or now
+			elseif airStart then
+				airStart, landAt, landStrength = nil, now, PoseMath.LandStrength(-lastVY)
+			end
+			lastVY = snap.VY
+
 			-- Lean into turns from how fast the heading is changing, scaled by how fast we are going.
 			if lastYaw and dt > 0 then
 				local rate = angleDelta(lastYaw, snap.Yaw) / dt
@@ -161,6 +169,9 @@ local function bind(character: Model)
 				SlideExit = if slideEnd then now - slideEnd else nil,
 				Turn = turn,
 				Dead = now < ClientState.DeadUntil,
+				AirTime = if airStart then now - airStart else nil,
+				LandTime = if landAt then now - landAt else nil,
+				LandStrength = landStrength,
 			}
 			-- A new state shows on this frame; within a state the pose is only re-evaluated 12 times a second.
 			local newState = PoseMath.State(input)

@@ -8,6 +8,8 @@
 --   * Slide is timed: a quick crouch, a snap into the slide pose (torso back 25 degrees, lead leg out, rear leg tucked, one arm
 --     forward, one trailing), a hold with tiny jitter, and on cancel a pop-up through a crouch that settles into the walk lean.
 --   * Turns lean the body up to 15 degrees. The controller samples this in 12 fps steps and blends only between states.
+--   * Landing: an impact crouch scaled by the fall speed, deepest for one step, then a quick recovery into the run.
+--   * Skydive: after a long, fast fall the whole body (Root joint) tips flat, arms and legs spread, with a flutter.
 --
 -- Conventions (the rig faces -Z): +X on a hip, shoulder or elbow swings that limb FORWARD; a knee flexes with -X; the waist
 -- leans forward with -X and the neck cancels it with +X; on shoulders +Z sends the right arm out (and -Z the left); +Z at the
@@ -33,9 +35,13 @@ export type Input = {
 	SlideExit: number?, -- seconds since a slide ended (set for the settle window after it)
 	Turn: number, -- -1..1: how hard you are turning (positive = left)
 	Dead: boolean,
+	AirTime: number?, -- seconds since leaving the ground (set while airborne)
+	LandTime: number?, -- seconds since touching down (set for the landing window)
+	LandStrength: number?, -- 0..1: how hard that landing was
 }
 
 PoseMath.Joints = {
+	"Root", -- the whole body (LowerTorso on the root): only the skydive moves it
 	"Waist",
 	"Neck",
 	"RightShoulder",
@@ -220,6 +226,42 @@ local function airPose(input: Input): Pose
 	return pose
 end
 
+-- 0..1: how hard a landing was, from the downward speed just before touching down.
+function PoseMath.LandStrength(fallSpeed: number): number
+	return math.clamp((fallSpeed - cfg.LandMinSpeed) / (cfg.LandFullSpeed - cfg.LandMinSpeed), 0, 1)
+end
+
+-- Touching down: deepest crouch for the impact step, then back to the moving pose by LandSeconds.
+local function landPose(input: Input, moving: Pose): Pose
+	local t = input.LandTime or math.huge
+	local depth = cfg.LandDepth * (input.LandStrength or 0)
+	if t >= cfg.LandImpactSeconds then
+		depth *= 1 - math.clamp((t - cfg.LandImpactSeconds) / (cfg.LandSeconds - cfg.LandImpactSeconds), 0, 1)
+	end
+	return PoseMath.Blend(moving, crouch(), depth)
+end
+
+-- Long fall: the body tips flat over SkydiveRampSeconds, arms and legs spread wide, knees and elbows soft, a flutter
+-- alternating each 12 fps step. The head lifts to look ahead.
+local function skydivePose(input: Input): Pose
+	local pose = neutral()
+	local ramp = math.clamp(((input.AirTime or 0) - cfg.SkydiveAfter) / cfg.SkydiveRampSeconds, 0, 1)
+	local tip = rad(cfg.SkydivePitchDeg) * ramp
+	local flutter = rad(cfg.SkydiveFlutterDeg) * (if input.Frame % 2 == 0 then 1 else -1)
+	pose.Root = a(-tip)
+	pose.Neck = a(tip * 0.7)
+	pose.Waist = a(0.1 * ramp)
+	pose.RightShoulder = a(0.35, 0, 1.35 + flutter)
+	pose.LeftShoulder = a(0.35, 0, -1.35 - flutter)
+	pose.RightElbow = a(0.6)
+	pose.LeftElbow = a(0.6)
+	pose.RightHip = a(-0.15, 0, 0.35 - flutter)
+	pose.LeftHip = a(-0.15, 0, -0.35 + flutter)
+	pose.RightKnee = a(-0.7)
+	pose.LeftKnee = a(-0.5)
+	return PoseMath.Blend(airPose(input), pose, ramp)
+end
+
 local function deadPose(): Pose
 	local pose = neutral()
 	pose.RightShoulder = a(0.1, 0, 0.25)
@@ -235,7 +277,10 @@ function PoseMath.State(input: Input): string
 	elseif input.Sliding then
 		return "Slide"
 	elseif not input.Grounded then
-		return "Air"
+		local falling = input.VY < -cfg.SkydiveMinFall and (input.AirTime or 0) >= cfg.SkydiveAfter
+		return if falling then "Skydive" else "Air"
+	elseif input.LandTime ~= nil and input.LandTime < cfg.LandSeconds and (input.LandStrength or 0) > 0 then
+		return "Land"
 	elseif input.SlideExit ~= nil and input.SlideExit < cfg.SlideExitSettleSeconds then
 		return "SlideExit"
 	elseif input.Speed < 1.5 then
@@ -252,6 +297,10 @@ function PoseMath.Target(input: Input): Pose
 		return slidePose(input)
 	elseif state == "Air" then
 		return airPose(input)
+	elseif state == "Skydive" then
+		return skydivePose(input)
+	elseif state == "Land" then
+		return landPose(input, if input.Speed < 1.5 then idle(input) else locomotion(input))
 	elseif state == "SlideExit" then
 		return slideExitPose(input, if input.Speed < 1.5 then idle(input) else locomotion(input))
 	elseif state == "Idle" then

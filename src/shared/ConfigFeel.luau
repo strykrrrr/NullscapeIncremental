@@ -76,6 +76,18 @@ Feel.Pose = {
 	SlideExitCrouchSeconds = 0.15, -- pop up through a crouch...
 	SlideExitSettleSeconds = 0.35, -- ...and settle into the run lean by here
 	SlideExitExtraLeanDeg = 10,
+	-- Landing: an impact crouch scaled by how fast you were falling, held one step, then a quick recovery.
+	LandMinSpeed = 30, -- falling slower than this lands without a crouch...
+	LandFullSpeed = 90, -- ...and this fast lands in the deepest crouch
+	LandImpactSeconds = 0.09, -- deepest for about one 12 fps step...
+	LandSeconds = 0.3, -- ...back to running by here
+	LandDepth = 0.85, -- share of the full crouch at a full-speed landing
+	-- Skydive: a long fall tips the whole body flat, arms and legs spread, with a slight flutter.
+	SkydiveAfter = 0.45, -- seconds in the air before it starts...
+	SkydiveMinFall = 35, -- ...and only while falling faster than this (studs/s)
+	SkydiveRampSeconds = 0.3, -- tipping over takes this long
+	SkydivePitchDeg = 65, -- the whole body tips forward this far
+	SkydiveFlutterDeg = 4,
 }
 
 -- MovementMath reads friction / turn / Momentum multipliers from a stance; the rework has only the balanced one.
