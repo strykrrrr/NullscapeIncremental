@@ -34,6 +34,7 @@ only through public functions or handlers they register.
 | `EconomyMath` | gift value (whole numbers), Gold per golden gift, Stride speed, Magnet reach, Embers for an Ignite |
 | `UpgradeMath` | upgrade cost curves and bulk buying |
 | `ContactMath` | the server's position trail, path distance, what can be collected, pad launch speeds |
+| `EdgeMath` | which stretches of a flat tile's edges face the void (rails and corner caps go only there) |
 | `TileGen` / `TileGeometry` / `TilePieces` / `TilePlacement` | deterministic plot layouts and reachability |
 | `MovementMath` / `CharacterController` / `SurgeMath` | the custom character controller, slide and Surge |
 | `PoseMath` | procedural R15 poses |
@@ -54,7 +55,7 @@ only through public functions or handlers they register.
 | `GiftService` | placing gifts, collecting with the confirm window, golden placement | RoundService, PlotService |
 | `HazardService` | position trail, speed sanity, falls, beacon touches | PlotService |
 | `PlotBuilder` / `PropBuilder` / `PartUtil` / `TileCrumble` | building tiles, gifts and the beacon; tile warnings | RoundService, GiftService |
-| `TileDressing` | art-kit trim rails, corner caps, undersides and pillars on flat tiles; which edges are open | PlotBuilder |
+| `TileDressing` | art-kit trim rails, corner caps, undersides and pillars on flat tiles | PlotBuilder |
 | `MeshKit` | MeshParts from the art kit (`AssetIds`), cached templates, block fallback; `PartSized` stretches per axis | PropBuilder, PlotBuilder, TileDressing, EnvironmentService |
 | `EnvironmentService` | lighting and the void | Main |
 | `VFXService` | the only way the server shows an effect | RoundService, GiftService |

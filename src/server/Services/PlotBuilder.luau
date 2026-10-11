@@ -113,7 +113,7 @@ end
 
 -- ===== Flat pieces: body + coloured inset, dressed with the art kit =====
 
--- The inset covers the top, minus the trim band on each open edge (where TileDressing puts a rail).
+-- The inset covers the whole top; TileDressing's rails sit over its open edges.
 local function buildFlat(piece, origin: CFrame, parent: Instance, open: TileDressing.OpenEdges): Part
 	local look = VisualStyle.TileLook[piece.Type] or VisualStyle.TileLook.Plain
 	local top, inset = piece.TopA, Config.TileGen.InsetHeight
@@ -126,14 +126,10 @@ local function buildFlat(piece, origin: CFrame, parent: Instance, open: TileDres
 		parent
 	)
 	body:SetAttribute("TileType", piece.Type)
-	local function band(name: string): number
-		return if open[name] then CHAMFER else 0
-	end
-	local west, east, north, south = band("West"), band("East"), band("North"), band("South")
 	local layer = newPart(
 		"Inset",
-		Vector3.new(piece.SizeX - west - east, inset, piece.SizeZ - north - south),
-		origin * CFrame.new(piece.X + (west - east) / 2, top - inset / 2, piece.Z + (north - south) / 2),
+		Vector3.new(piece.SizeX, inset, piece.SizeZ),
+		origin * CFrame.new(piece.X, top - inset / 2, piece.Z),
 		look.Inset,
 		material(look.InsetMaterial),
 		parent

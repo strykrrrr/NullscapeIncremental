@@ -185,6 +185,7 @@ World.TileGen = {
 	UndersideSpread = 0.98, -- ...and is this share of the tile's footprint, so it tucks under the trim
 	EdgeSnap = 0.05, -- two pieces closer than this (studs) at an edge, and at the same height, count as joined
 	EdgeOverlap = 1, -- ...when they share at least this much of the edge
+	RailMinLength = 1.5, -- open stretches of an edge shorter than this get no trim rail
 	MaxPieces = 140, -- a plot never holds more tile pieces than this (part budget)
 	Unlocks = { Beams = 2, Ramps = 3, Steps = 3, Bounce = 1, Rails = 15, Spires = 20 },
 }

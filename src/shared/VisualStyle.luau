@@ -75,11 +75,12 @@ VisualStyle.Lighting = {
 	Technology = Enum.Technology.Future,
 	Ambient = Color3.fromRGB(80, 72, 120), -- violet fill so the play area and the player read; the void stays dark
 	OutdoorAmbient = Color3.fromRGB(110, 98, 160),
-	Brightness = 2.2,
+	Brightness = 1.2, -- with a daytime clock (below): Roblox darkens the skybox at night
 	EnvironmentDiffuseScale = 0.4,
 	EnvironmentSpecularScale = 0.3,
-	ClockTime = 0,
-	Atmosphere = { Density = 0.3, Offset = 0.2, Haze = 1.1, Glare = 0 },
+	ClockTime = 14,
+	-- Thin: a denser atmosphere paints over the skybox's cloud sea below the horizon.
+	Atmosphere = { Density = 0.06, Offset = 0, Haze = 0, Glare = 0 },
 	Bloom = { Intensity = 0.7, Size = 28, Threshold = 1.25 }, -- neon parts glow; the lilac walkway tops stay just under it
 	ColorCorrection = { Contrast = 0.15, Saturation = -0.05, TintColor = Color3.fromRGB(248, 244, 255) },
 }
