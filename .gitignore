@@ -20,3 +20,7 @@ docs/reference/wiki/*.png
 
 # Python bytecode
 __pycache__/
+
+# Blender working files and rig exports (kept local)
+/assets/anims/work/
+/assets/anims/rig/

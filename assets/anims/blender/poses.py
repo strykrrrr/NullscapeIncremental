@@ -1,0 +1,68 @@
+"""Key poses for the Blender animation pipeline (.claude/skills/animate-roblox-characters), written in body terms and
+converted to the imported R15 armature's bone-local rotations.
+
+Runs inside Blender (needs mathutils) through the skill's `animation_tools.apply_pose`. Clip data lives here so every
+clip can be rebuilt from the repo; the .blend working files stay out of git (assets/anims/work/).
+
+Axis facts for the Cautioned-imported R15 (measured on AnimRig, model faces Blender +Y, 1 Blender unit = 1 stud):
+- every limb bone rotates forward/back about its local X: +X swings a leg or arm backwards, bends the knee, points
+  the toes down, tilts the torso back and the head up;
+- local Y is the twist (UpperTorso +Y brings the right shoulder forward); local Z lifts a right limb outward, a left
+  limb inward. Mirroring a pose swaps left/right and negates Y and Z;
+- LowerTorso (the Root joint) location Y is up.
+"""
+
+import math
+
+SIDES = ("Right", "Left")
+
+
+def _quat(x, y, z):
+    from mathutils import Euler
+
+    return list(Euler((math.radians(x), math.radians(y), math.radians(z)), "XYZ").to_quaternion())
+
+
+def mirror(pose):
+    """The same pose on the other foot."""
+    out = {}
+    for key, value in pose.items():
+        if key.startswith("R_"):
+            out["L_" + key[2:]] = value
+        elif key.startswith("L_"):
+            out["R_" + key[2:]] = value
+        else:
+            out[key] = value
+    for key in ("pelvis_yaw", "chest_yaw", "head_yaw"):
+        if key in out:
+            out[key] = -out[key]
+    return out
+
+
+def to_bones(pose):
+    """Body-terms pose -> {bone: {"rotation_quaternion": ..., "location": ...}} for apply_pose.
+
+    Body terms (degrees; studs for height): height, lean (pelvis forward), pelvis_yaw, chest_lean, chest_yaw,
+    head_pitch (+ looks up), head_yaw, and per side (R_ / L_): hip (+ forward), hip_out, knee (+ bends), ankle
+    (+ toes down), shoulder (+ forward), shoulder_out, elbow (+ bends).
+    """
+    g = pose.get
+    bones = {
+        "LowerTorso": {
+            "rotation_quaternion": _quat(-g("lean", 0), g("pelvis_yaw", 0), 0),
+            "location": [0, g("height", 0), 0],
+        },
+        "UpperTorso": {"rotation_quaternion": _quat(-g("chest_lean", 0), g("chest_yaw", 0), 0)},
+        "Head": {"rotation_quaternion": _quat(g("head_pitch", 0), g("head_yaw", 0), 0)},
+    }
+    for side in SIDES:
+        p = side[0] + "_"
+        out = 1 if side == "Right" else -1
+        bones[side + "UpperLeg"] = {"rotation_quaternion": _quat(-g(p + "hip", 0), 0, out * g(p + "hip_out", 0))}
+        bones[side + "LowerLeg"] = {"rotation_quaternion": _quat(g(p + "knee", 0), 0, 0)}
+        bones[side + "Foot"] = {"rotation_quaternion": _quat(g(p + "ankle", 0), 0, 0)}
+        bones[side + "UpperArm"] = {
+            "rotation_quaternion": _quat(-g(p + "shoulder", 0), 0, out * g(p + "shoulder_out", 0))
+        }
+        bones[side + "LowerArm"] = {"rotation_quaternion": _quat(-g(p + "elbow", 0), 0, 0)}
+    return bones
