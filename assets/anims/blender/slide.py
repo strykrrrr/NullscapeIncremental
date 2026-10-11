@@ -27,11 +27,11 @@ _BASE = {
 }
 
 # Heights were fitted in Blender so the lowest part of the body rides on the raised floor.
-POSE_A = {**_BASE, "height": -1.0, "head_pitch": 30, "pelvis_roll": 4,
+POSE_A = {**_BASE, "height": -0.63, "head_pitch": 30, "pelvis_roll": 4,
           "R_arm": (80, 40, 6, 22), "L_arm": (-30, 14, 0, 30)}
-POSE_B = {**_BASE, "height": -0.98, "head_pitch": 27, "pelvis_roll": 5,
+POSE_B = {**_BASE, "height": -0.65, "head_pitch": 27, "pelvis_roll": 5,
           "R_arm": (84, 36, 4, 20), "L_arm": (-34, 18, 0, 32)}
-POSE_C = {**_BASE, "height": -1.0, "head_pitch": 29, "pelvis_roll": 3,
+POSE_C = {**_BASE, "height": -0.6, "head_pitch": 29, "pelvis_roll": 3,
           "R_arm": (78, 42, 8, 24), "L_arm": (-28, 12, 0, 29)}
 KEY_POSES = {1: POSE_A, 9: POSE_B, 17: POSE_C, 25: POSE_A}
 
