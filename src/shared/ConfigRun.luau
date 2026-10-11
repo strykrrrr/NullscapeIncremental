@@ -11,13 +11,17 @@ Run.Flow = {
 		Mantle = 6,
 		Roll = 12,
 		WallJump = 10,
+		WallClimb = 6,
+		WallFlip = 12,
 		Spark = 1.5,
 	},
 	GainPerSecond = {
+		Sprint = 4, -- running near full speed builds flow too, but only up to SprintCap: the rest takes moves
 		WallRun = 18,
 		Slide = 6,
 		Air = 5,
 	},
+	SprintCap = 40,
 	ChainWindow = 1.5, -- a move within this many seconds of the last one is a chain...
 	ChainBonus = 0.5, -- ...and gains this much extra (+50%)
 	SlowSpeed = 6, -- below this horizontal speed the meter drains...

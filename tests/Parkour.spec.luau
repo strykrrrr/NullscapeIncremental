@@ -38,4 +38,12 @@ return function(test, expect)
 		expect(ParkourMath.Landing(80, 1) == "Stumble")
 		expect(math.abs(ParkourMath.HopSpeed(2, 196.2) - math.sqrt(784.8)) < 1e-9)
 	end)
+
+	test("parkour: running straight at a tall wall climbs it; a glancing run does not; flips kick out and up", function()
+		expect(ParkourMath.CanWallClimb(0, -20, 0, 1), "straight in")
+		expect(not ParkourMath.CanWallClimb(20, -5, 0, 1), "glancing: that is a wall run")
+		expect(not ParkourMath.CanWallClimb(0, -5, 0, 1), "too slow")
+		local fx, fz, fy = ParkourMath.WallFlip(0, 1)
+		expect(fx == 0 and fz == cfg.WallFlip.Out and fy == cfg.WallFlip.Up)
+	end)
 end

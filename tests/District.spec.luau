@@ -11,13 +11,7 @@ end
 
 -- How far a running jump carries you horizontally before you fall to `rise` studs above where you left.
 local function jumpReach(rise, speed)
-	local p = CharacterController.DefaultParams()
-	local g, v = p.Gravity, p.JumpSpeed
-	local disc = v * v - 2 * g * rise
-	if disc < 0 then
-		return 0
-	end
-	return speed * (v + math.sqrt(disc)) / g
+	return CharacterController.JumpReach(rise, speed)
 end
 
 return function(test, expect)

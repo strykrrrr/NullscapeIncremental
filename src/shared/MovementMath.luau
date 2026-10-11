@@ -7,7 +7,8 @@ local Config = require(script.Parent.Config)
 local MovementMath = {}
 
 export type Params = {
-	MaxSpeed: number,
+	MaxSpeed: number, -- top speed right now (running speed raised by flow and Surge)
+	RunSpeed: number, -- plain running speed: accelerating past it is slower (FlowAccel)
 	Accel: number,
 	Friction: number, -- deceleration (studs/s^2) with no input
 	TurnPenalty: number,
@@ -19,14 +20,29 @@ local function length(x: number, z: number): number
 	return math.sqrt(x * x + z * z)
 end
 
+-- Top speed for a flow meter share (0..1): running speed raised by up to FlowSpeedBonus.
+function MovementMath.TopSpeed(flowShare: number, speedMult: number?): number
+	local m = Config.Movement
+	return m.MaxSpeed * (speedMult or 1) * (1 + m.FlowSpeedBonus * math.clamp(flowShare, 0, 1))
+end
+
 -- Parameters for the surface under the player. `tileType` may be nil (air or unknown).
--- `surge` adds studs/s of top speed (gifts, see SurgeMath). Sliding has its own mover (SlideStep).
-function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: boolean, speedMult: number?, surge: number?): Params
+-- `surge` adds studs/s of top speed (gifts, see SurgeMath), `flowShare` (0..1) raises it with the flow meter.
+-- Sliding has its own mover (SlideStep).
+function MovementMath.ParamsFor(
+	tileType: string?,
+	stance: string?,
+	grounded: boolean,
+	speedMult: number?,
+	surge: number?,
+	flowShare: number?
+): Params
 	local m = Config.Movement
 	local st = Config.Stances[stance or "Balanced"] or Config.Stances.Balanced
 	local friction = m.Friction * m.FrictionScale * st.Friction
 	local accel = m.Accel
-	local maxSpeed = m.MaxSpeed * (speedMult or 1)
+	local runSpeed = m.MaxSpeed * (speedMult or 1)
+	local maxSpeed = MovementMath.TopSpeed(flowShare or 0, speedMult)
 	if tileType == "Ice" then
 		friction *= m.IceFriction
 		maxSpeed *= m.IceSpeed
@@ -34,6 +50,7 @@ function MovementMath.ParamsFor(tileType: string?, stance: string?, grounded: bo
 	maxSpeed += surge or 0
 	return {
 		MaxSpeed = maxSpeed,
+		RunSpeed = runSpeed,
 		Accel = accel,
 		Friction = friction,
 		TurnPenalty = m.TurnPenalty * st.Turn,
@@ -122,7 +139,10 @@ function MovementMath.SlidePickup(vx: number, vz: number, top: number): (number,
 end
 
 -- One frame. (dirX, dirZ) is the unit-or-shorter input direction (thumbstick magnitude scales speed).
+-- Momentum rules: you reach running speed quickly, climb past it slowly (FlowAccel) as flow raises your top speed, and
+-- speed above your current top (a slide, a roll, a launch) is carried and only fades slowly, on the ground or in the air.
 function MovementMath.Step(vx: number, vz: number, dirX: number, dirZ: number, p: Params, dt: number): (number, number)
+	local m = Config.Movement
 	local inputMag = length(dirX, dirZ)
 	local speed = length(vx, vz)
 
@@ -137,11 +157,12 @@ function MovementMath.Step(vx: number, vz: number, dirX: number, dirZ: number, p
 	end
 
 	local ux, uz = dirX / inputMag, dirZ / inputMag
-	-- In the air, speed above your normal top speed is carried (slide-hops, dashes): you can steer it a little but it
-	-- only fades slowly instead of snapping back.
-	if not p.Grounded and speed > p.MaxSpeed then
-		local nx, nz = rotateToward(vx, vz, speed, ux, uz, p.AirControl * 3 * dt)
-		local keep = math.max(p.MaxSpeed, speed - 1.5 * dt)
+	local top = p.MaxSpeed * math.min(1, inputMag)
+	if speed > top + 0.5 then
+		-- Carried speed: steer it, and let it fade slowly instead of snapping back to the run.
+		local turnRate = (if p.Grounded then m.OverspeedTurn else p.AirControl * 3) * dt
+		local nx, nz = rotateToward(vx, vz, speed, ux, uz, turnRate)
+		local keep = math.max(top, speed - (if p.Grounded then m.OverspeedDecay else m.OverspeedDecayAir) * dt)
 		return nx / speed * keep, nz / speed * keep
 	end
 	if speed > 1e-3 then
@@ -152,8 +173,8 @@ function MovementMath.Step(vx: number, vz: number, dirX: number, dirZ: number, p
 		vx, vz = vx * k, vz * k
 	end
 
-	local targetX, targetZ = ux * p.MaxSpeed * math.min(1, inputMag), uz * p.MaxSpeed * math.min(1, inputMag)
-	local accel = p.Accel * (if p.Grounded then 1 else p.AirControl)
+	local targetX, targetZ = ux * top, uz * top
+	local accel = (if speed >= (p.RunSpeed or p.MaxSpeed) - 0.5 then m.FlowAccel else p.Accel) * (if p.Grounded then 1 else p.AirControl)
 	local dx, dz = targetX - vx, targetZ - vz
 	local dist = length(dx, dz)
 	local step = accel * dt
@@ -161,6 +182,17 @@ function MovementMath.Step(vx: number, vz: number, dirX: number, dirZ: number, p
 		return targetX, targetZ
 	end
 	return vx + dx / dist * step, vz + dz / dist * step
+end
+
+-- The angle the body should face this frame: turns toward the movement heading at a limited rate (no snapping).
+function MovementMath.Face(yaw: number, vx: number, vz: number, grounded: boolean, dt: number): number
+	if length(vx, vz) < 2 then
+		return yaw
+	end
+	local wanted = math.atan2(-vx, -vz)
+	local diff = (wanted - yaw + math.pi) % (2 * math.pi) - math.pi
+	local rate = (if grounded then Config.Movement.FaceTurnRate else Config.Movement.FaceTurnRateAir) * dt
+	return yaw + math.clamp(diff, -rate, rate)
 end
 
 return MovementMath

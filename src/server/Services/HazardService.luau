@@ -35,7 +35,8 @@ end
 local function possibleSpeed(player: Player, r: PlotState.Runtime, now: number): number
 	local profile = DataService.GetProfile(player)
 	local mult = EconomyMath.SpeedMult(if profile then profile.Data.Upgrades else nil)
-	local top = Config.Movement.MaxSpeed * mult + SurgeMath.Current(r.Surge, now)
+	-- Top speed with a full flow meter: the client's flow is not trusted, so allow the most it could be.
+	local top = Config.Movement.MaxSpeed * (1 + Config.Movement.FlowSpeedBonus) * mult + SurgeMath.Current(r.Surge, now)
 	if r.Sliding or now < r.SlideGraceUntil then
 		top *= Config.Slide.CapMult
 	end

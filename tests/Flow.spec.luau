@@ -48,4 +48,14 @@ return function(test, expect)
 		local _, mid = FlowMath.Tier(60)
 		expect(mid == 3)
 	end)
+
+	test("flow: sprinting builds flow only up to the sprint cap", function()
+		local m = FlowMath.New()
+		for i = 1, 600 do
+			FlowMath.Step(m, "Sprint", 30, 1 / 30, i / 30)
+		end
+		expect(math.abs(m.Value - cfg.SprintCap) < 0.5, "capped at " .. m.Value)
+		FlowMath.Move(m, "Vault", 100)
+		expect(m.Value > cfg.SprintCap, "moves go past it")
+	end)
 end

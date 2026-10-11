@@ -19,6 +19,7 @@ local CharacterController = require(Shared.CharacterController)
 local Config = require(Shared.Config)
 local ContactMath = require(Shared.ContactMath)
 local EconomyMath = require(Shared.EconomyMath)
+local FlowMath = require(Shared.FlowMath)
 local MovementMath = require(Shared.MovementMath)
 local SurgeMath = require(Shared.SurgeMath)
 local ClientState = require(script.Parent.ClientState)
@@ -28,7 +29,6 @@ local SlideState = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Slide
 local MovementController = {}
 
 local player = Players.LocalPlayer
-local BASE_GRAVITY = 196.2
 local STAND = 3 -- root height above the ground when standing (R15: hip height 2 + half the root part)
 local SLIDE_STAND = Config.Slide.StandHeight -- sliding crouches the body
 local TELEPORT_DISTANCE = 4 -- if the root is this far from where we put it, the server moved us
@@ -38,11 +38,13 @@ local slideCooldownUntil = 0
 local lastSlideFx = 0
 local padReadyAt = 0
 local pendingBurst: Vector3? = nil
-local pendingJump = false
+local jumpBufferedUntil = 0 -- a jump pressed shortly before landing still happens
+local jumpHeld = false
 local slideHeld = false
 local sliding = false
 local body: CharacterController.State? = nil
 local parkour: ParkourController.Ctx? = nil
+local flow = FlowMath.New() -- the flow meter: chained moves raise top speed (and, later, the Spark multiplier)
 local stepConnection: RBXScriptConnection? = nil
 
 -- What the pose and effects controllers read each frame.
@@ -55,6 +57,7 @@ MovementController.Snapshot = {
 	Sliding = false,
 	Top = Config.Movement.MaxSpeed,
 	Yaw = 0,
+	Flow = 0, -- flow meter share, 0..1
 	Move = "None",
 	MoveTime = 0,
 	WallSide = 0,
@@ -204,8 +207,10 @@ local function bind(character: Model)
 	local moves = parkour :: ParkourController.Ctx
 	vx, vz = 0, 0
 	local yaw = 0
+	local lastMove = "None"
 	sliding = false
-	pendingJump = false
+	jumpBufferedUntil = 0
+	FlowMath.Fall(flow)
 
 	stepConnection = RunService.PreSimulation:Connect(function(dt)
 		if humanoid.Health <= 0 then
@@ -225,7 +230,8 @@ local function bind(character: Model)
 
 		-- Slide: the speed tool. Hit it while running near full speed for a burst past top speed, then carve; the
 		-- speed bleeds off slowly. A cooldown stops it being chained forever.
-		local top = Config.Movement.MaxSpeed * speedMult
+		local flowShare = flow.Value / Config.Flow.Max
+		local top = MovementMath.TopSpeed(flowShare, speedMult)
 		local speedNow = math.sqrt(vx * vx + vz * vz)
 		local nowSliding, justStarted = MovementMath.SlideStep(
 			sliding,
@@ -249,7 +255,7 @@ local function bind(character: Model)
 		local hit = Workspace:Raycast(Vector3.new(state.X, state.Y, state.Z), Vector3.new(0, -(STAND + 2), 0), groundParams)
 		local tileType = if hit then hit.Instance:GetAttribute("TileType") else nil
 		local surge = SurgeMath.Current(ClientState.Surge, now)
-		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, state.Grounded, speedMult, surge)
+		local params = MovementMath.ParamsFor(tileType, ClientState.Settings.Stance, state.Grounded, speedMult, surge, flowShare)
 
 		local input = readInput(humanoid)
 		if dead then
@@ -269,15 +275,13 @@ local function bind(character: Model)
 		end
 
 		-- Vertical: gravity, jumping and ground contact.
-		Workspace.Gravity = BASE_GRAVITY
-		local p = CharacterController.DefaultParams(BASE_GRAVITY)
+		local p = CharacterController.DefaultParams()
 		p.Stand = if sliding then SLIDE_STAND else STAND
 		if sliding then
 			p.JumpSpeed *= Config.Slide.JumpBoost -- hopping out of a slide launches you higher (and keeps the speed)
 		end
 		p.ExtraJumps = 0
-		local jump = pendingJump and not dead
-		pendingJump = false
+		local jump = now < jumpBufferedUntil and not dead
 		-- Parkour: walls, wall runs, vaults, mantles; then the body step; then how we landed.
 		local move = ParkourController.Before(moves, state, vx, vz, dt, p.Stand, input.Magnitude > 0.1, jump, now)
 		vx, vz = move.VX, move.VZ
@@ -285,10 +289,15 @@ local function bind(character: Model)
 			p.Gravity *= move.GravityScale
 			p.GlideCap = move.FallCap
 			local fall = -state.VY
-			local landed = CharacterController.Step(state, vx, vz, dt, p, jump and not move.UsedJump, groundFn)
+			local landed, jumped = CharacterController.Step(state, vx, vz, dt, p, jump and not move.UsedJump, groundFn, jumpHeld)
+			if jumped or move.UsedJump then
+				jumpBufferedUntil = 0
+			end
 			if landed then
 				vx, vz = ParkourController.Landed(moves, fall, vx, vz, now)
 			end
+		elseif move.UsedJump then
+			jumpBufferedUntil = 0
 		end
 		-- Bounce and lift pads launch on the frame any part of your feet is on one (a footprint the body's width swept down,
 		-- not one ray from the centre, which fired only once the middle of the body was over the pad, ~4 frames late).
@@ -309,16 +318,32 @@ local function bind(character: Model)
 			end
 		end
 
-		-- Face where we are going; lean back into a slide.
+		-- Flow: moves fill it (once, as they start), held moves and sprinting fill it over time, slowing drains it.
 		local speed = math.sqrt(vx * vx + vz * vz)
-		if speed > 2 then
-			yaw = math.atan2(-vx, -vz)
+		if moves.Move ~= lastMove then
+			if moves.Move == "Stumble" then
+				FlowMath.Stumble(flow)
+			elseif moves.Move ~= "None" and moves.Move ~= "WallRun" then
+				FlowMath.Move(flow, moves.Move, now)
+			end
+			lastMove = moves.Move
 		end
+		local doing = if moves.Move == "WallRun"
+			then "WallRun"
+			elseif sliding then "Slide"
+			elseif not state.Grounded then "Air"
+			elseif speed >= params.RunSpeed * 0.95 then "Sprint"
+			else nil
+		FlowMath.Step(flow, doing, speed, dt, now)
+
+		-- Face where we are going (turning at a limited rate, never snapping); lean back into a slide.
+		yaw = MovementMath.Face(yaw, vx, vz, state.Grounded, dt)
 		local lean = if sliding then -0.2 else 0
 		root.CFrame = CFrame.new(state.X, state.Y, state.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(lean, 0, 0)
 		local snap = MovementController.Snapshot
 		snap.Speed, snap.VY, snap.Grounded, snap.Sliding, snap.Top = speed, state.VY, state.Grounded, sliding, top
 		snap.Yaw = yaw
+		snap.Flow = flow.Value / Config.Flow.Max
 		snap.Move, snap.MoveTime, snap.WallSide = moves.Move, now - moves.Started, moves.WallSide
 		-- Dust and sparks kicked up by the slide (FeedbackController draws them).
 		if sliding and now - lastSlideFx > 0.04 then
@@ -347,7 +372,22 @@ function MovementController.Start()
 	started = true
 
 	UserInputService.JumpRequest:Connect(function()
-		pendingJump = true
+		jumpBufferedUntil = os.clock() + Config.Jump.Buffer
+	end)
+	-- Whether jump is held: letting go while rising cuts the jump short (a short hop).
+	local function trackJump(input: InputObject, down: boolean)
+		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
+			jumpHeld = down
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input)
+		trackJump(input, true)
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		trackJump(input, false)
+	end)
+	UserInputService.TouchStarted:Connect(function()
+		jumpHeld = true -- touch: the jump button cannot be told apart cheaply, so touch jumps are always full
 	end)
 
 	-- Slide: hold Shift / C / controller B (and an on-screen button on touch devices).

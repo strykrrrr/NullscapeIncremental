@@ -44,6 +44,9 @@ end
 -- speed. Holding a move fills the meter (and keeps a chain alive); going slow for longer than IdleDelay drains it.
 function FlowMath.Step(meter: Meter, doing: string?, speed: number, dt: number, now: number)
 	local rate = if doing then cfg.GainPerSecond[doing] else nil
+	if doing == "Sprint" and meter.Value >= cfg.SprintCap then
+		rate = nil -- plain running only takes you so far
+	end
 	if rate then
 		add(meter, rate * dt)
 		meter.LastMove = now

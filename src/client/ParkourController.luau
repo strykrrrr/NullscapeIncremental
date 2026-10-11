@@ -3,7 +3,8 @@
 -- slide you along them, low obstacles are vaulted at speed, ledges are mantled, side walls are run along, hard landings
 -- roll or stumble. It only adjusts the body MovementController owns (velocity, vertical speed, position for a mantle);
 -- it never touches the server, which checks positions as before.
--- Called by MovementController every physics step; PoseController and CameraController read the move through
+-- Moves: WallRun, WallClimb (run straight up a tall wall, then mantle or flip off), WallFlip, Vault, Mantle, Roll,
+-- Stumble. Called by MovementController every physics step; PoseController and CameraController read the move through
 -- MovementController.Snapshot (Move, MoveTime, WallSide).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,12 +19,12 @@ local ParkourController = {}
 
 local cfg = Config.Parkour
 local UP = Vector3.new(0, 1, 0)
-local TIMED = { Vault = cfg.Vault.Seconds, Roll = cfg.Roll.Seconds } -- moves that simply end after their time
+local TIMED = { Vault = cfg.Vault.Seconds, Roll = cfg.Roll.Seconds, WallFlip = cfg.WallFlip.Seconds } -- moves that end after their time
 
 export type Ctx = {
 	Character: Model,
 	Params: RaycastParams,
-	Move: string, -- "None", "WallRun", "Vault", "Mantle", "Roll" or "Stumble"
+	Move: string, -- "None", "WallRun", "WallClimb", "WallFlip", "Vault", "Mantle", "Roll" or "Stumble"
 	Started: number, -- os.clock() when Move began
 	WallNormal: Vector3?, -- flat, pointing out of the wall being run
 	WallPart: BasePart?,
@@ -191,8 +192,43 @@ local function stepWallRun(
 	r.GravityScale, r.FallCap = cfg.WallRun.Gravity, cfg.WallRun.SinkCap
 end
 
--- A wall ahead: vault it, mantle it, or slide along it.
-local function handleAhead(ctx: Ctx, state: CharacterController.State, r: Result, feet: Vector3, dt: number, now: number)
+-- Running up a wall: rise for WallClimb.Seconds; a ledge in reach is mantled, a jump kicks off with a flip, and running
+-- out of time drops you off it.
+local function stepWallClimb(ctx: Ctx, state: CharacterController.State, r: Result, feet: Vector3, jump: boolean, now: number)
+	local normal = ctx.WallNormal :: Vector3
+	r.VX, r.VZ = 0, 0
+	if jump then
+		local vx, vz, vy = ParkourMath.WallFlip(normal.X, normal.Z)
+		r.VX, r.VZ, r.UsedJump = vx, vz, true
+		state.VY = vy
+		ctx.RegrabPart, ctx.RegrabUntil = ctx.WallPart, now + cfg.WallClimb.Regrab
+		ctx.WallNormal, ctx.WallPart = nil, nil
+		begin(ctx, "WallFlip", now)
+		return
+	end
+	local into = -normal
+	local hit, height = wallAhead(ctx, feet, into, cfg.BodyRadius + 1)
+	if hit then
+		local top = measureObstacle(ctx, feet, into, hit :: RaycastResult, height)
+		if top <= cfg.Mantle.MaxHeight then
+			ctx.WallNormal, ctx.WallPart = nil, nil
+			startMantle(ctx, state, feet, into, top, now)
+			return
+		end
+	end
+	if not hit or now - ctx.Started > cfg.WallClimb.Seconds then
+		ctx.RegrabPart, ctx.RegrabUntil = ctx.WallPart, now + cfg.WallClimb.Regrab
+		ctx.WallNormal, ctx.WallPart = nil, nil
+		begin(ctx, "None", now)
+		return
+	end
+	state.VY = cfg.WallClimb.Speed
+	state.Grounded = false
+	r.GravityScale = 0
+end
+
+-- A wall ahead: vault it, mantle it, climb it, or slide along it.
+local function handleAhead(ctx: Ctx, state: CharacterController.State, r: Result, feet: Vector3, dt: number, jump: boolean, now: number)
 	local speed = math.sqrt(r.VX * r.VX + r.VZ * r.VZ)
 	local dir = flat(Vector3.new(r.VX, 0, r.VZ))
 	if dir == Vector3.zero then
@@ -206,11 +242,22 @@ local function handleAhead(ctx: Ctx, state: CharacterController.State, r: Result
 	local top, depth = measureObstacle(ctx, feet, dir, hit :: RaycastResult, height)
 	local kind = ParkourMath.Classify(top, depth, speed)
 	if kind == "Vault" and ctx.Move == "None" then
-		state.VY = ParkourMath.HopSpeed(top + cfg.Vault.Clear, Workspace.Gravity)
+		state.VY = ParkourMath.HopSpeed(top + cfg.Vault.Clear, Config.Jump.Gravity)
 		state.Grounded, state.Coyote = false, 0
 		begin(ctx, "Vault", now)
 	elseif kind == "Mantle" and ctx.Move == "None" then
 		startMantle(ctx, state, feet, dir, top, now)
+	elseif
+		kind == "Wall"
+		and ctx.Move == "None"
+		and (jump or not state.Grounded)
+		and not (hit.Instance == ctx.RegrabPart and now < ctx.RegrabUntil)
+		and ParkourMath.CanWallClimb(r.VX, r.VZ, normal.X, normal.Z)
+	then
+		ctx.WallNormal, ctx.WallPart = normal, hit.Instance :: BasePart
+		r.UsedJump = jump
+		begin(ctx, "WallClimb", now)
+		stepWallClimb(ctx, state, r, feet, false, now)
 	elseif kind ~= "Step" and ctx.Move ~= "Vault" then
 		r.VX, r.VZ = ParkourMath.SlideAlong(r.VX, r.VZ, normal.X, normal.Z)
 	end
@@ -244,7 +291,13 @@ function ParkourController.Before(
 		end
 	end
 
-	if ctx.Move == "WallRun" then
+	if ctx.Move == "WallClimb" then
+		stepWallClimb(ctx, state, r, feet, jump, now)
+		if ctx.Move == "Mantle" then
+			r.Kinematic = stepMantle(ctx, state, now)
+		end
+		return r
+	elseif ctx.Move == "WallRun" then
 		stepWallRun(ctx, state, r, feet, moving, jump, now)
 	elseif ctx.Move == "None" and not state.Grounded and moving then
 		local hit, side = wallBeside(ctx, feet, flat(Vector3.new(vx, 0, vz)))
@@ -262,7 +315,7 @@ function ParkourController.Before(
 	end
 
 	if ctx.Move ~= "WallRun" then
-		handleAhead(ctx, state, r, feet, dt, now)
+		handleAhead(ctx, state, r, feet, dt, jump, now)
 	end
 	return r
 end

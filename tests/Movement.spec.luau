@@ -10,25 +10,27 @@ end
 
 return function(test, expect)
 	local ground = MovementMath.ParamsFor("Plain", "Balanced", true)
+	local RUN = Config.Movement.MaxSpeed
+	local STOP = Config.Movement.Friction * Config.Movement.FrictionScale
 
 	test("accelerates to max speed and no further", function()
 		local vx = run(0, 0, 1, 0, ground, 2)
-		expect(math.abs(vx - 20) < 1e-6, tostring(vx))
+		expect(math.abs(vx - RUN) < 1e-6, tostring(vx))
 	end)
 	test("thumbstick magnitude scales target speed", function()
 		local vx = run(0, 0, 0.5, 0, ground, 2)
-		expect(math.abs(vx - 10) < 1e-6)
+		expect(math.abs(vx - RUN / 2) < 1e-6)
 	end)
 	test("friction stops the player; ice slides much longer", function()
-		local vx = run(20, 0, 0, 0, ground, 0.08)
+		local vx = run(RUN, 0, 0, 0, ground, 0.08)
 		local ice = MovementMath.ParamsFor("Ice", "Balanced", true)
-		local ix = run(20, 0, 0, 0, ice, 0.08)
-		expect(vx < 20 and ix > vx + 5, vx .. " vs " .. ix)
-		expect(run(20, 0, 0, 0, ground, 0.3) == 0) -- snappy: you stop almost at once
+		local ix = run(RUN, 0, 0, 0, ice, 0.08)
+		expect(vx < RUN and ix > vx + 2, vx .. " vs " .. ix)
+		expect(run(RUN, 0, 0, 0, ground, RUN / STOP + 0.05) == 0) -- a short visible skid, then stopped
 	end)
 	test("ice raises max speed by 15%", function()
 		local ice = MovementMath.ParamsFor("Ice", "Balanced", true)
-		expect(math.abs(run(0, 0, 1, 0, ice, 3) - 23) < 1e-6)
+		expect(math.abs(run(0, 0, 1, 0, ice, 3) - RUN * 1.15) < 1e-6)
 	end)
 	test("a 90 degree turn costs speed", function()
 		local vx, vz = 20, 0
@@ -47,14 +49,34 @@ return function(test, expect)
 		local g = run(0, 0, 1, 0, ground, 0.2)
 		expect(a < g)
 	end)
-	test("default movement is snappy: full speed in about a quarter second, stop in a tenth", function()
-		local up = run(0, 0, 1, 0, ground, 0.25)
-		expect(up >= 19.9, tostring(up))
-		expect(run(20, 0, 0, 0, ground, 0.12) == 0)
+	test("running speed in about a fifth of a second; stopping takes about a quarter", function()
+		local up = run(0, 0, 1, 0, ground, 0.22)
+		expect(up >= RUN - 0.1, tostring(up))
+		local stopTime = RUN / STOP
+		expect(stopTime > 0.2 and stopTime < 0.35, "stop time " .. stopTime)
 	end)
-	test("surge raises top speed", function()
+	test("surge and flow raise top speed, and speed past a run is earned slowly", function()
 		local surged = MovementMath.ParamsFor("Plain", "Balanced", true, 1, 16)
-		expect(math.abs(run(0, 0, 1, 0, surged, 1) - 36) < 1e-6)
+		expect(math.abs(run(0, 0, 1, 0, surged, 3) - (RUN + 16)) < 1e-6)
+		local early = run(0, 0, 1, 0, surged, 0.4)
+		expect(early < RUN + 6, "climbing past a run takes time: " .. early)
+		local flowing = MovementMath.ParamsFor("Plain", "Balanced", true, 1, 0, 1)
+		local top = RUN * (1 + Config.Movement.FlowSpeedBonus)
+		expect(math.abs(run(0, 0, 1, 0, flowing, 3) - top) < 1e-6, "full flow top speed")
+	end)
+	test("carried speed above top fades slowly on the ground instead of snapping back", function()
+		local vx = run(RUN + 10, 0, 1, 0, ground, 0.25)
+		expect(vx > RUN + 6, "kept most of it: " .. vx)
+	end)
+	test("the body turns to face its heading at a limited rate", function()
+		local yaw = MovementMath.Face(0, 20, 0, true, 1 / 60) -- moving +x wants yaw -pi/2
+		expect(yaw < 0 and yaw > -0.3, "one frame turns only a little: " .. yaw)
+		local y = 0
+		for _ = 1, 30 do
+			y = MovementMath.Face(y, 20, 0, true, 1 / 60)
+		end
+		expect(math.abs(y + math.pi / 2) < 1e-6, "faces the heading after half a second")
+		expect(MovementMath.Face(1, 0.5, 0, true, 1 / 60) == 1, "standing still keeps the facing")
 	end)
 	test("slide state machine: needs speed, ground and no cooldown; ends on release, air or decay", function()
 		local top = 20
@@ -80,7 +102,7 @@ return function(test, expect)
 		expect(math.abs(cx - 32) < 1e-9, "capped at 1.6x top")
 	end)
 	test("a slide beats running: more distance over the same time", function()
-		local top = 20
+		local top = RUN
 		local groundP = MovementMath.ParamsFor("Plain", "Balanced", true)
 		-- run flat out for 1.5 s
 		local rx, rz, runDist = 0, 0, 0
@@ -89,7 +111,7 @@ return function(test, expect)
 			runDist += math.sqrt(rx * rx + rz * rz) / 60
 		end
 		-- reach full speed, slide for 1.5 s
-		local vx, vz = 0, -20
+		local vx, vz = 0, -RUN
 		vx, vz = MovementMath.SlideBoost(vx, vz, top)
 		local slideDist = 0
 		for _ = 1, 90 do

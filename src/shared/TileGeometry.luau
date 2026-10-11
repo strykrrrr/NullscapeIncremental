@@ -119,13 +119,9 @@ end
 -- How far you travel horizontally while a jump (or launch) takes you from a surface to one `rise` higher, at base speed.
 -- Negative when the surface is out of reach.
 function TileGeometry.JumpReach(rise: number, launchSpeed: number?): number
-	local params = CharacterController.DefaultParams()
-	local v = math.max(params.JumpSpeed, launchSpeed or 0)
-	local disc = v * v - 2 * params.Gravity * rise
-	if disc < 0 then
-		return -1
-	end
-	return Config.Movement.MaxSpeed * (v + math.sqrt(disc)) / params.Gravity * Config.TileGen.ReachMargin
+	local v = math.max(CharacterController.DefaultParams().JumpSpeed, launchSpeed or 0)
+	local reach = CharacterController.JumpReach(rise, Config.Movement.MaxSpeed, v)
+	return if reach < 0 then -1 else reach * Config.TileGen.ReachMargin
 end
 
 local function canHop(p: Piece, q: Piece): boolean

@@ -73,6 +73,21 @@ function ParkourMath.WallJump(vx: number, vz: number, nx: number, nz: number): (
 	return ax + nx * cfg.WallRun.JumpOut, az + nz * cfg.WallRun.JumpOut, cfg.WallRun.JumpUp
 end
 
+-- True when running into a wall with normal (nx, nz) should run you up it: fast enough and heading nearly straight in.
+function ParkourMath.CanWallClimb(vx: number, vz: number, nx: number, nz: number): boolean
+	local speed = length(vx, vz)
+	if speed < cfg.WallClimb.MinSpeed then
+		return false
+	end
+	local into = -(vx * nx + vz * nz) / speed -- cosine of the angle between heading and straight into the wall
+	return into >= math.cos(math.rad(cfg.WallClimb.MaxAngle))
+end
+
+-- Kicking off a wall you are climbing: out along its normal and up. Returns (vx, vz, vy).
+function ParkourMath.WallFlip(nx: number, nz: number): (number, number, number)
+	return nx * cfg.WallFlip.Out, nz * cfg.WallFlip.Out, cfg.WallFlip.Up
+end
+
 -- How a touchdown goes: "Roll" (slide pressed in the window before a hard landing), "Stumble" (a hard landing without
 -- one) or "Land". `sinceRollPress` is seconds since the slide key was pressed (math.huge if never).
 function ParkourMath.Landing(fallSpeed: number, sinceRollPress: number): string

@@ -6,18 +6,39 @@ local Feel = {}
 
 -- Movement tuning (design doc "Movement"). All starting values; keep every feel number here.
 Feel.Movement = {
-	-- Feel: SNAPPY by default (you stop and turn when you mean to), and speed is something you EARN:
-	-- gifts give a Surge, sliding gives carry. See SurgeMath and MovementMath.SlideStep.
-	MaxSpeed = 20, -- studs/s
-	Accel = 140, -- studs/s^2 (reaches full speed in ~0.15 s)
-	Friction = 8, -- decel = Friction * FrictionScale studs/s^2 when there is no input
-	FrictionScale = 22, -- 176 studs/s^2: you stop in ~0.12 s unless you are sliding
-	TurnPenalty = 0.12, -- fraction of speed lost on a 90 degree turn
-	AirControl = 0.55,
-	IceFriction = 0.5, -- ice is a modest glide lane now, not the default feel
+	-- Feel (docs/REWORK.md, "Signature feel"): momentum is the currency. You reach running speed fast, and top speed
+	-- keeps climbing with your flow meter (moves you chain), up to x(1 + FlowSpeedBonus). Nothing stops you dead.
+	MaxSpeed = 24, -- studs/s: running top speed at zero flow
+	FlowSpeedBonus = 0.6, -- a full flow meter raises top speed by 60% (38 studs/s)
+	Accel = 120, -- studs/s^2 up to running speed (~0.2 s)
+	FlowAccel = 18, -- studs/s^2 above running speed: speed past a run is earned, not instant
+	OverspeedDecay = 12, -- studs/s^2: speed above your current top (from a slide, a roll, a launch) fades this slowly...
+	OverspeedDecayAir = 1.5, -- ...and barely at all in the air (slide-hops keep their speed)
+	OverspeedTurn = 5, -- radians/s you can steer while carrying that extra speed
+	Friction = 4, -- decel = Friction * FrictionScale studs/s^2 when there is no input...
+	FrictionScale = 22, -- ...88 studs/s^2: a run stops in ~0.27 s, with a short skid you can see
+	TurnPenalty = 0.08, -- fraction of speed lost on a 90 degree turn
+	AirControl = 0.65,
+	FaceTurnRate = 15, -- radians/s the body turns to face where it moves (on the ground)...
+	FaceTurnRateAir = 7, -- ...and in the air
+	IceFriction = 0.5,
 	IceSpeed = 1.15,
 	IceMomentum = 2,
 	SpeedCheat = 1.5, -- the server treats speeds above this x the possible max as a teleport (no collecting for a moment)
+}
+
+-- Jumping: a quick rise, a brief hang at the top while the button is held, a heavier fall. Tap for a short hop (the
+-- rise is cut when you let go), and a jump pressed just before landing still happens (buffer).
+Feel.Jump = {
+	Speed = 46, -- studs/s up: ~7 studs high
+	Gravity = 150, -- studs/s^2 while rising
+	FallMult = 1.7, -- falling is this much heavier: snappy, not floaty
+	ApexHangSpeed = 8, -- while |vertical speed| is under this and jump is held...
+	ApexHangMult = 0.6, -- ...gravity is this share (a moment of hang time at the top)
+	CutMult = 0.45, -- letting go of jump while rising keeps only this share of the upward speed
+	Buffer = 0.12, -- seconds a jump press is remembered before landing
+	Coyote = 0.12, -- seconds after walking off an edge that a jump still works
+	MaxFall = 220,
 }
 
 -- Parkour (docs/REWORK.md, "Moves"): walls block you and can be run along, low obstacles are vaulted, ledges are mantled,
@@ -51,6 +72,18 @@ Feel.Parkour = {
 	Mantle = {
 		MaxHeight = 7, -- a ledge up to here above the feet can be grabbed (jumping or running at it)
 		Seconds = 0.35, -- the pull-up
+	},
+	WallClimb = {
+		MinSpeed = 12, -- running at a tall wall this fast (airborne, or jumping into it) runs you up it
+		MaxAngle = 35, -- degrees between your heading and straight into the wall at most
+		Speed = 34, -- studs/s up the wall
+		Seconds = 0.5, -- longest climb before you slide off
+		Regrab = 0.6,
+	},
+	WallFlip = {
+		Up = 48, -- jumping off a wall you are climbing: up...
+		Out = 26, -- ...and out, away from it
+		Seconds = 0.55, -- the spin
 	},
 	Roll = {
 		MinFall = 48, -- landing faster than this (studs/s down) needs a roll
