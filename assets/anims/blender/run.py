@@ -41,7 +41,7 @@ KEY_POSES = {
         "pelvis_yaw": 5, "chest_yaw": -7,
     },
     5: {  # PUSH
-        "height": -0.22,
+        "height": -0.1,
         "R_leg": (-36, 12, 45), "L_leg": (55, 85, -5),
         "R_arm": (35, 95), "L_arm": (-40, 75),
         "pelvis_yaw": -6, "chest_yaw": 9,
@@ -86,7 +86,7 @@ for _f in KEY_POSES:
 KEYS[2 * HALF + 1] = KEYS[1]
 
 # Root height on the supporting frames (the key heights, with the in-betweens), and through the flight.
-HEIGHT = {1: -0.32, 2: -0.35, 3: -0.36, 4: -0.3, 5: -0.22, 6: -0.05, 7: 0.04, 8: -0.14}
+HEIGHT = {1: -0.32, 2: -0.35, 3: -0.36, 4: -0.25, 5: -0.1, 6: 0.0, 7: 0.04, 8: -0.14}
 HEIGHT.update({f + HALF: h for f, h in list(HEIGHT.items())})
 HEIGHT[2 * HALF + 1] = HEIGHT[1]
 
