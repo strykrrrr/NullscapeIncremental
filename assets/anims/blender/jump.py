@@ -18,7 +18,7 @@ FPS = 30
 
 KEY_POSES = {
     1: {  # LAUNCH
-        "height": 0.32, "lean": 10, "chest_lean": 4, "head_pitch": 8,
+        "height": 0.27, "lean": 10, "chest_lean": 4, "head_pitch": 8,
         "R_leg": (-6, 6, 40), "L_leg": (-12, 10, 45),
         "R_arm": (105, 30, 0, 15), "L_arm": (90, 40, 0, 15),
         "pelvis_yaw": 4, "chest_yaw": -6,
