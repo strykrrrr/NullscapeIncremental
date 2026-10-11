@@ -24,25 +24,25 @@ HALF = 16
 
 KEY_POSES = {
     1: {  # CONTACT
-        "height": -0.04, "lean": 3, "chest_lean": 1,
+        "height": -0.05, "lean": 3, "chest_lean": 1,
         "R_leg": (24, 4, -14), "L_leg": (-20, 18, 30),
         "R_arm": (-24, 14, -4), "L_arm": (22, 30, 4),
         "pelvis_yaw": 7, "chest_yaw": -9, "pelvis_roll": 0, "chest_roll": 0, "head_pitch": 2,
     },
     5: {  # DOWN
-        "height": -0.07, "lean": 4, "chest_lean": 2,
+        "height": -0.09, "lean": 4, "chest_lean": 2,
         "R_leg": (16, 18, 0), "L_leg": (-14, 48, 40),
         "R_arm": (-18, 16, -3), "L_arm": (16, 28, 3),
         "pelvis_yaw": 5, "chest_yaw": -6, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 3,
     },
     9: {  # PASSING
-        "height": 0.0, "lean": 3, "chest_lean": 1,
+        "height": -0.035, "lean": 3, "chest_lean": 1,
         "R_leg": (0, 8, 0), "L_leg": (14, 62, -6),
         "R_arm": (-2, 18, 0), "L_arm": (2, 22, 0),
         "pelvis_yaw": 0, "chest_yaw": 0, "pelvis_roll": -3, "chest_roll": 2, "head_pitch": 2,
     },
     13: {  # UP
-        "height": -0.02, "lean": 3, "chest_lean": 1,
+        "height": -0.045, "lean": 3, "chest_lean": 1,
         "R_leg": (-14, 8, 16), "L_leg": (22, 34, -3),
         "R_arm": (14, 26, 3), "L_arm": (-16, 16, -3),
         "pelvis_yaw": -4, "chest_yaw": 6, "pelvis_roll": -1, "chest_roll": 1, "head_pitch": 2,
