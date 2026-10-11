@@ -40,10 +40,11 @@ World.Environment = {
 	-- Far islands: dark rock silhouettes on the horizon (a slab of underside rock on a pillar), so the void has distance.
 	FarIslandCount = 14,
 	FarIslandSeed = 11,
-	FarIslandRadius = { 1700, 2600 }, -- from the lobby centre
-	FarIslandWidth = { 90, 260 },
-	FarIslandY = { -160, 40 }, -- height of each island's top
-	FarIslandPillar = 6, -- pillar length as a multiple of the island's width
+	FarIslandRadius = { 1050, 1300 }, -- from the lobby centre; much farther and Roblox stops drawing them
+	FarIslandWidth = { 70, 160 },
+	FarIslandY = { 160, 340 }, -- height of each island's top: well above the plots, so they break the skyline
+	FarIslandPillar = 3, -- pillar length as a multiple of the island's width
+	FarIslandHaze = 0.3, -- islands are tinted this far toward the horizon colour, so they read as distant
 	-- Motes: faint specks drifting around the local player (client only).
 	Motes = { Rate = 18, Lifetime = { 6, 10 }, Size = { 0.12, 0.3 }, Speed = { 0.4, 1.4 }, Box = Vector3.new(90, 40, 90) },
 	BandTweenSeconds = 2.5,

@@ -24,6 +24,7 @@ VisualStyle.Palette = {
 	EnemyInk = Color3.fromHex("24202B"),
 	HexPlum = Color3.fromHex("7A4A8C"),
 	Panel = Color3.fromHex("15122E"),
+	Horizon = Color3.fromHex("423680"), -- the skybox band just above the horizon (assets/sky/skybox.py HORIZON)
 	Text = Color3.fromHex("F4F1EA"),
 	Subtext = Color3.fromHex("A9B1C6"),
 }

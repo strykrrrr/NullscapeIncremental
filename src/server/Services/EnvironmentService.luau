@@ -92,13 +92,21 @@ function EnvironmentService.ApplyLighting()
 	sky.Parent = Lighting
 end
 
+-- Scenery far from every player: a persistent model, so instance streaming always sends it (a folder would arrive
+-- empty, since streaming only sends parts near the player).
+local function persistentModel(name: string): Model
+	local model = Instance.new("Model")
+	model.Name = name
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	return model
+end
+
 -- Faint, static, non-colliding rocks (the art kit's debris) far from the plots. Fog does the fading; they only give the
 -- void a sense of depth.
 function EnvironmentService.ScatterDebris(parent: Instance)
 	local cfg = Config.Environment
 	local rng = Random.new(cfg.DebrisSeed)
-	local folder = Instance.new("Folder")
-	folder.Name = "VoidDebris"
+	local folder = persistentModel("VoidDebris")
 	for i = 1, cfg.DebrisCount do
 		local angle = rng:NextNumber() * math.pi * 2
 		local radius = rng:NextNumber() * cfg.DebrisOuterRadius
@@ -128,8 +136,7 @@ end
 function EnvironmentService.BuildFarIslands(parent: Instance)
 	local cfg = Config.Environment
 	local rng = Random.new(cfg.FarIslandSeed)
-	local folder = Instance.new("Folder")
-	folder.Name = "FarIslands"
+	local folder = persistentModel("FarIslands")
 	for i = 1, cfg.FarIslandCount do
 		local angle = (i + rng:NextNumber() * 0.6) / cfg.FarIslandCount * math.pi * 2
 		local radius = between(rng, cfg.FarIslandRadius)
@@ -144,7 +151,7 @@ function EnvironmentService.BuildFarIslands(parent: Instance)
 		pillar.CFrame = CFrame.new(top - Vector3.new(0, width * 0.4, 0)) * turn * CFrame.new(pillarOffset)
 		for _, part in { rock, pillar } do
 			part.Name = "FarIsland"
-			part.Color = VisualStyle.Palette.VoidDeep
+			part.Color = VisualStyle.Palette.VoidDeep:Lerp(VisualStyle.Palette.Horizon, cfg.FarIslandHaze)
 			part.Material = VisualStyle.Materials.Stone
 			part.CastShadow = false
 			part.Parent = folder
