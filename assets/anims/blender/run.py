@@ -14,7 +14,7 @@ LOOP = (1, 17)
 # Right foot lands.
 CONTACT = {
     "height": -0.05, "lean": 8, "chest_lean": 3, "pelvis_yaw": 7, "chest_yaw": -13, "head_pitch": 9, "head_yaw": 3,
-    "R_hip": 22, "R_knee": 14, "R_ankle": 4,
+    "R_hip": 30, "R_knee": 18, "R_ankle": 2,
     "L_hip": -26, "L_knee": 62, "L_ankle": 22,
     "L_shoulder": 38, "L_elbow": 95, "L_shoulder_out": 6,
     "R_shoulder": -42, "R_elbow": 72, "R_shoulder_out": 8,
