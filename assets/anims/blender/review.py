@@ -138,9 +138,10 @@ def build(clip, overlap=1):
     return audit
 
 
-def strip(frames, out_path, side=True, size=320):
+def strip(frames, out_path, side=True, size=320, ground_raise=0.0):
     """Renders `frames` from one fixed orthographic camera (side or three-quarter front) and saves them side by side,
-    so height changes between frames stay readable. Review-only objects live in the export-excluded Review collection."""
+    so height changes between frames stay readable. Review-only objects live in the export-excluded Review collection.
+    `ground_raise` lifts the review floor for clips the game plays with the body lowered (the slide)."""
     import bpy
     import numpy as np
     from mathutils import Vector
@@ -172,7 +173,7 @@ def strip(frames, out_path, side=True, size=320):
         next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (
             0.16, 0.17, 0.2, 1)
         ground.data.materials.append(mat)
-    ground.location.z = GROUND_Z - 0.06
+    ground.location.z = GROUND_Z - 0.06 + ground_raise
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = 6.4
     target = Vector((0, 0, 4.0))

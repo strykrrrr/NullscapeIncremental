@@ -19,10 +19,10 @@ FPS = 30
 KEY_POSES = {
     1: {"relative": True, "height": 0.1, "lean": 24, "chest_lean": 10, "head_pitch": 14,
         "R_leg": (60, 80, 30), "L_leg": (30, 70, 30),
-        "R_arm": (40, 40, 0, 30), "L_arm": (70, 10, 20, 14), "pelvis_yaw": -10, "chest_yaw": 8},
+        "R_arm": (40, 40, 0, 30), "L_arm": (40, 8, 20, 10), "pelvis_yaw": -10, "chest_yaw": 8},
     5: {"relative": True, "height": 0.25, "lean": 14, "chest_lean": 6, "head_pitch": 10,
         "R_leg": (88, 112, 20, 30), "L_leg": (80, 116, 20, -10),
-        "R_arm": (60, 30, 0, 110), "L_arm": (20, 6, 30, 30), "pelvis_roll": 35, "chest_roll": -10,
+        "R_arm": (60, 30, 0, 110), "L_arm": (6, 4, 30, 4), "pelvis_roll": 35, "chest_roll": -10,
         "pelvis_yaw": -20, "chest_yaw": 14},
     8: {"relative": True, "height": 0.1, "lean": 12, "chest_lean": 4, "head_pitch": 8,
         "R_leg": (40, 50, 20, 14), "L_leg": (20, 40, 24, 0),
