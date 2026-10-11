@@ -30,7 +30,7 @@ KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 # Root height on every frame, fitted in Blender so the lowest part of the body touches the raised floor all the way
 # down (keying only frames 1/4/7 let the swinging lead foot dip 0.25 studs into the floor, and an extending lead leg
 # pushed the body up into a hop: the lead knee now stays tucked until the hips are low).
-HEIGHT = {1: 0.18, 2: 0.277, 3: 0.346, 4: 0.238, 5: -0.056, 6: -0.41, 7: -0.583}
+HEIGHT = {1: 0.18, 2: 0.312, 3: 0.277, 4: 0.253, 5: 0.31, 6: 0.027, 7: -0.318}
 for _f in KEYS:
     KEYS[_f]["height"] = HEIGHT[_f]
 
