@@ -10,7 +10,7 @@ into rotation instead of being taken in the knees:
 - FEET (frame 13): feet planted again in a deep crouch, chest over the knees, arms forward.
 - DRIVE (frame 16): pushing up out of the crouch, leaning into the run.
 The hips turn a full 360 degrees forward over the clip; the chest, head and arms trail them by a frame or two. Feet are
-fitted to the floor whenever they are down (frames 1-2 and 13-16). Heights keep the rolling body on the floor.
+fitted to the floor whenever they are down (frames 1-2 and 13-16). Heights keep the rolling body on the floor (see HEIGHT).
 Angles are relative to the body ("relative": legs (hip, knee, ankle), arms (shoulder, elbow, wrist, lift)).
 """
 
@@ -57,7 +57,13 @@ OVERLAP = {
 }
 
 KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
-HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
+# Root height on every frame. While the body is rolling (frames 3-12) it was fitted in Blender so the lowest part of
+# the body just touches the floor (hips rise high as the body goes over the shoulders, then drop as it rolls across
+# the back); on the other frames the feet are planted by ik.solve.
+HEIGHT = {
+    1: -0.9, 2: -1.03, 3: -0.64, 4: -0.02, 5: 0.78, 6: 0.94, 7: 0.34, 8: -0.5,
+    9: -1.27, 10: -1.69, 11: -1.55, 12: -1.12, 13: -1.0, 14: -0.8, 15: -0.6, 16: -0.4,
+}
 
 # Feet planted at the start and again at the end. (side, toe y, pitch, hip_out, foot x)
 _FEET = [("Right", 0.65, 0, 0, 0.5), ("Left", 0.45, 0, 0, -0.5)]
