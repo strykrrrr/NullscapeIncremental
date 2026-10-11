@@ -201,7 +201,8 @@ local function startVault(
 	local toY = if solid(below) then (below :: RaycastResult).Position.Y + stand else state.Y
 	ctx.VaultFrom = Vector3.new(state.X, state.Y, state.Z)
 	ctx.VaultTo = Vector3.new(land.X, toY, land.Z)
-	ctx.VaultPeak = feet.Y + top + cfg.Vault.Clear + stand * 0.6 -- the legs tuck, so the root passes lower than standing
+	-- The legs tuck and one hand goes down on the top, so the root passes low over it (the Vault clip is built for this).
+	ctx.VaultPeak = feet.Y + top + cfg.Vault.Clear + stand * cfg.Vault.PeakStand
 	local distance = (Vector3.new(land.X, 0, land.Z) - Vector3.new(state.X, 0, state.Z)).Magnitude
 	begin(ctx, "Vault", now)
 	ctx.MoveLength = math.max(cfg.Vault.Seconds, distance / math.max(speed, 1))

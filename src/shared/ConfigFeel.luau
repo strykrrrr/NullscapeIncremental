@@ -70,7 +70,8 @@ Feel.Parkour = {
 		MaxHeight = 3.8, -- ...to here are vaulted at speed
 		MinSpeed = 8,
 		Seconds = 0.3, -- time to clear it; horizontal speed is kept
-		Clear = 0.6, -- studs above the top the body passes
+		Clear = 0.6, -- studs above the top the body passes...
+		PeakStand = 0.35, -- ...plus this share of the standing root height (legs tucked, a hand on the top)
 		MaxDepth = 6, -- thicker than this is a platform: the vault lands on top of it instead of past it
 	},
 	Mantle = {
