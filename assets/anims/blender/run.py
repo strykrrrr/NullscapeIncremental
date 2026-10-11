@@ -7,6 +7,7 @@ Few strong poses, smooth automatic curves, a cyclic loop:
 - DOWN (frame 3): the body drops onto the front foot; the back foot lifts off and turns horizontal.
 - UP (frame 6): the body rises higher than the stride pose; the supporting leg pushes long behind on its toe, the
   other knee drives forward with the foot lifted; the hands come in close to the body as the arms pass.
+- FLIGHT (frame 8): both feet off the floor; the back heel folds up so it never drags, the front leg unfolds.
 DOWN and UP sit early in each half (frames 3 and 6 rather than 4 and 7), the tutorial's offset that makes the drop
 snappy and the rise floaty. One arm runs a frame late (review.build's overlap) so the arms do not move as a block.
 v1-v8 keyed the supporting leg on every frame to stop foot slide; the dense curves made the motion stiff.
@@ -41,6 +42,12 @@ KEY_POSES = {
         "R_leg": (-26, 14, 40), "L_leg": (50, 92, -6),
         "R_arm": (10, 75), "L_arm": (-20, 70),
         "pelvis_yaw": -4, "chest_yaw": 6, "head_pitch": 9,
+    },
+    8: {  # FLIGHT: top of the short airborne moment; the back heel folds up off the floor, the front leg unfolds
+        "height": 0.0, "lean": 12,
+        "R_leg": (-28, 64, 28), "L_leg": (40, 34, 4),
+        "R_arm": (35, 82), "L_arm": (-45, 34),
+        "pelvis_yaw": -9, "chest_yaw": 12, "head_pitch": 10,
     },
 }
 
@@ -94,6 +101,5 @@ for _f, _pitch in _PITCH.items():
     STANCE[_f + HALF] = ("Left", _toe, _pitch, 0)
 STANCE[2 * HALF + 1] = STANCE[1]
 
-# Root height at the keys, plus the top of the short flight between push-off and the next landing.
+# Root height at the keys.
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
-HEIGHT.update({8: 0.0, 8 + HALF: 0.0})
