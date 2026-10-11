@@ -420,7 +420,7 @@ function FeedbackController.Start()
 	surgeLabel.Font = Enum.Font.BuilderSansBold
 	surgeLabel.TextSize = 13
 	surgeLabel.TextColor3 = Palette.Subtext
-	surgeLabel.Text = "SURGE - chain gifts to go faster      hold SHIFT / C / B to slide"
+	surgeLabel.Text = "SURGE - chain gifts to go faster      hold SHIFT to sprint, C / CTRL / B to slide"
 	surgeLabel.AnchorPoint = Vector2.new(0.5, 1)
 	surgeLabel.Position = UDim2.new(0.5, 0, 1, -98)
 	surgeLabel.Size = UDim2.fromOffset(460, 16)
@@ -455,7 +455,7 @@ function FeedbackController.Start()
 		surgeLabel.Text = if slideState == "sliding"
 			then "SLIDING - steer to carve, jump to hop, release to end"
 			elseif slideState == "cooldown" then string.format("slide ready in %.1fs", cooldown)
-			else "SURGE: chain gifts   |   hold SHIFT / C / B to SLIDE"
+			else "SURGE: chain gifts   |   SHIFT: sprint   |   C / CTRL / B: SLIDE"
 		surgeLabel.TextColor3 = if slideState == "sliding"
 			then Palette.Amber
 			elseif slideState == "ready" then Palette.Subtext
