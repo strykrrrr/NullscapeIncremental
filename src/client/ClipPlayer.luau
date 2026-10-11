@@ -4,6 +4,7 @@
 -- Owns the AnimationTracks only: what to play is decided by PoseController (through ClipMath). Created and destroyed by
 -- PoseController for each character.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared").Config)
@@ -26,16 +27,21 @@ function ClipPlayer.IsOwn(track: AnimationTrack): boolean
 	return track.Animation ~= nil and ownIds[track.Animation.AnimationId] == true
 end
 
+-- Loads every clip onto `animator` and starts downloading them all at once, so none is still missing the first time
+-- its move happens.
 function ClipPlayer.new(animator: Animator): ClipPlayer
 	local tracks = {}
+	local animations = {}
 	for name, id in Config.Clips.Ids do
 		local animation = Instance.new("Animation")
 		animation.AnimationId = id
+		table.insert(animations, animation)
 		local ok, track = pcall(animator.LoadAnimation, animator, animation)
 		if ok then
 			tracks[name] = track
 		end
 	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, animations)
 	return setmetatable({ tracks = tracks, current = nil, rate = 1 }, ClipPlayer)
 end
 

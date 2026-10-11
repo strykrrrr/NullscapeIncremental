@@ -1,5 +1,5 @@
 -- ConfigFeel: tuning data for how the character feels, split out of Config so each file stays small: movement, Surge,
--- Slide, procedural poses, character clips, the stance MovementMath reads and pad contact. Config merges every key of this table into itself, so call sites keep writing
+-- Slide, pose states, character clips, the stance MovementMath reads and pad contact. Config merges every key of this table into itself, so call sites keep writing
 -- `Config.Movement`, `Config.Slide` and so on. Pure data: it requires nothing.
 
 local Feel = {}
@@ -71,7 +71,7 @@ Feel.Parkour = {
 		MinSpeed = 8,
 		Seconds = 0.3, -- time to clear it; horizontal speed is kept
 		Clear = 0.6, -- studs above the top the body passes
-		MaxDepth = 6, -- thicker than this is a platform to mantle onto, not a vault
+		MaxDepth = 6, -- thicker than this is a platform: the vault lands on top of it instead of past it
 	},
 	Mantle = {
 		MaxHeight = 7, -- a ledge up to here above the feet can be grabbed (jumping or running at it)
@@ -129,53 +129,22 @@ Feel.Slide = {
 	StandHeight = 2.2, -- crouched root height (normal is 3)
 }
 
--- Procedural animation (style guide "Animation language"): angles in degrees, times in seconds. The pose is evaluated in
--- 12 fps steps for the stepped look, and eased only for BlendSeconds when the state changes (run to slide and so on).
+-- Pose states (PoseMath): when a landing, a skydive or a slide recovery shows. Every state plays a character clip
+-- (Feel.Clips); these only time the states.
 Feel.Pose = {
-	StepsPerSecond = 12,
-	BlendSeconds = 0.06, -- short: a new state shows on the frame it starts, this only takes the pop out
-	WalkSpeed = 7, -- studs/s that count as a walk (below it the lean scales down to standing)
-	LeanWalkDeg = 18, -- torso pitch forward at a walk...
-	LeanRunDeg = 40, -- ...and at top speed; the head counter-pitches to keep the eyes level
-	BreathDeg = 3, -- +/- torso breathing
-	BreathWalkSeconds = 0.9, -- breathing cycle at a walk...
-	BreathRunSeconds = 0.75, -- ...and at top speed
-	ArmBackWalkDeg = 50, -- arms swept back and out
-	ArmBackRunDeg = 80,
-	ArmOutWalkDeg = 18,
-	ArmOutRunDeg = 26,
-	ArmSwayDeg = 4,
-	LegSwayDeg = 8, -- legs stay close together: only a small mirrored sway
-	KneeBendDeg = 8,
-	TurnLeanDeg = 15, -- lean into a turn, at full turn rate
-	MaxTurnRate = 5, -- rad/s of heading change that counts as a full turn
-	IdleBreathDeg = 1.2,
-	SlideCrouchSeconds = 0.04, -- one quick crouch frame...
-	SlideSnapSeconds = 0.08, -- ...then snap into the slide pose by the next 12 fps step
-	SlideLeanBackDeg = 25,
-	SlideJitterDeg = 1.5, -- tiny jitter while holding the slide pose
-	SlideExitCrouchSeconds = 0.15, -- pop up through a crouch...
-	SlideExitSettleSeconds = 0.35, -- ...and settle into the run lean by here
-	SlideExitExtraLeanDeg = 10,
-	-- Landing: an impact crouch scaled by how fast you were falling, held one step, then a quick recovery.
-	LandMinSpeed = 30, -- falling slower than this lands without a crouch...
-	LandFullSpeed = 90, -- ...and this fast lands in the deepest crouch
-	LandImpactSeconds = 0.09, -- deepest for about one 12 fps step...
-	LandSeconds = 0.3, -- ...back to running by here
-	LandDepth = 0.85, -- share of the full crouch at a full-speed landing
-	-- Skydive: a long fall tips the whole body flat, arms and legs spread, with a slight flutter.
-	SkydiveAfter = 0.45, -- seconds in the air before it starts...
+	LandMinSpeed = 30, -- falling slower than this lands without the landing clip...
+	LandFullSpeed = 90, -- ...and this fast is a full-strength landing
+	LandSeconds = 0.3, -- a light landing stays in the landing state this long...
+	LandHardSeconds = 0.8, -- ...a full-strength one this long
+	SkydiveAfter = 0.45, -- seconds in the air before the skydive starts...
 	SkydiveMinFall = 35, -- ...and only while falling faster than this (studs/s)
-	SkydiveRampSeconds = 0.3, -- tipping over takes this long
-	SkydivePitchDeg = 65, -- the whole body tips forward this far
-	SkydiveFlutterDeg = 4,
-	WallRunTiltDeg = 28, -- the body tilts this far away from the wall it runs along
-	LandHardSeconds = 0.8, -- a landing at full strength stays in the landing pose this long (a light one: LandSeconds)
+	SkydiveRampSeconds = 0.3, -- the skydive clip fades in over this
+	SlideExitSettleSeconds = 0.35, -- the slide recovery clip plays over this after a slide ends
 }
 
 -- Character clips: animations made in Blender (assets/anims/blender, uploaded with tools/anim + tools/art/upload.py).
--- PoseController plays them through ClipPlayer, picked by ClipMath; states without a clip (mantle, wall climb,
--- stumble, dead) keep the procedural poses in PoseMath, which are also the fallback if a clip cannot load.
+-- PoseController plays them through ClipPlayer, picked by ClipMath for every pose state (PoseMath). Moves without a
+-- clip of their own yet borrow the nearest one (mantle: vault, wall climb: run, stumble: land, dead: fall).
 Feel.Clips = {
 	Ids = {
 		Idle = "rbxassetid://118585108645446",
@@ -204,6 +173,7 @@ Feel.Clips = {
 	MaxRate = 1.6,
 	JumpSeconds = 0.5, -- the jump clip plays out over this (the rise is ~0.3 s, plus the hang at the top)
 	SlideInSeconds = 0.18, -- the drop into a slide, before the held slide loop
+	WallClimbRate = 1.3, -- running up a wall: the run clip, a little faster
 }
 
 -- MovementMath reads friction / turn / Momentum multipliers from a stance; the rework has only the balanced one.

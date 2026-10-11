@@ -42,8 +42,8 @@ only through public functions or handlers they register.
 | `BoonMath` | boons: one slot per move, take / level / replace, rarity-weighted offers |
 | `TileGen` / `TileGeometry` / `TilePieces` / `TilePlacement` | deterministic plot layouts and reachability |
 | `MovementMath` / `CharacterController` / `SurgeMath` | the custom character controller, slide and Surge |
-| `PoseMath` | the pose state machine and procedural R15 poses (mantle, wall climb, stumble, dead; fallback for clips) |
-| `ClipMath` | which Blender-made character clip shows for a pose state, its playback speed and fade |
+| `PoseMath` | the pose state machine: which state (idle, move, air, slide, skid, a parkour move...) the character is in |
+| `ClipMath` | which Blender-made character clip each pose state plays (moves without their own borrow the nearest), its speed and fade |
 | `BigNum` / `Formatter` | big numbers and how they are shown |
 | `VisualStyle` | the palette, materials, tile looks, lighting |
 | `AssetIds` | the art kit mesh ids, sizes and offsets (generated) |
@@ -75,8 +75,8 @@ only through public functions or handlers they register.
 | `ClientState` | the read-only mirror of server state and the touch prediction |
 | `MovementController` | the custom character controller loop, walk / sprint (hold Shift), slide (C / Ctrl), pads, FOV |
 | `ParkourController` | world probes and the parkour moves inside the movement loop (wall run, vault, mantle, roll, stumble) |
-| `PoseController` | animates the R15 rig: plays a character clip when the state has one, otherwise the procedural pose |
-| `ClipPlayer` | the character clips' AnimationTracks on one Animator: loading, crossfades, playback speed, holding one-shots |
+| `PoseController` | animates the character: pose state -> clip, every frame (no procedural poses) |
+| `ClipPlayer` | the character clips' AnimationTracks on one Animator: preloading, crossfades, playback speed, holding one-shots |
 | `CollectController` | touching gifts on the frame you reach them |
 | `HUDController` | Depth/quota panel, currencies, message row, round summary, nearest-gift marker |
 | `ShopController` | the three upgrades and Ignite |

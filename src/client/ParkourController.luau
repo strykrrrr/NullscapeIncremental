@@ -110,22 +110,19 @@ local function wallAhead(ctx: Ctx, feet: Vector3, dir: Vector3, reach: number): 
 	return nil, 0
 end
 
--- The top of an obstacle hit at `hit` (moving along `dir`), above the feet, and its depth along `dir`.
-local function measureObstacle(ctx: Ctx, feet: Vector3, dir: Vector3, hit: RaycastResult, hitHeight: number): (number, number)
+-- The top of an obstacle hit at `hit` (moving along `dir`), above the feet (math.huge: a wall).
+local function measureObstacle(ctx: Ctx, feet: Vector3, dir: Vector3, hit: RaycastResult, hitHeight: number): number
 	local inside = Vector3.new(hit.Position.X, 0, hit.Position.Z) + dir * 0.4
 	local from = Vector3.new(inside.X, feet.Y + cfg.Mantle.MaxHeight + 0.5, inside.Z)
 	local top = Workspace:Raycast(from, -UP * (cfg.Mantle.MaxHeight + 0.5), ctx.Params)
 	if not solid(top) then
-		return math.huge, math.huge
+		return math.huge
 	end
 	local topAbove = (top :: RaycastResult).Position.Y - feet.Y
 	if topAbove < hitHeight - 0.2 then
-		return math.huge, math.huge -- the probe started inside a taller wall and found the floor: it is a wall
+		return math.huge -- the probe started inside a taller wall and found the floor: it is a wall
 	end
-	local farFrom = from + dir * (cfg.Vault.MaxDepth + 0.4)
-	local far = Workspace:Raycast(farFrom, -UP * (cfg.Mantle.MaxHeight + 0.5), ctx.Params)
-	local deep = solid(far) and math.abs((far :: RaycastResult).Position.Y - (top :: RaycastResult).Position.Y) < 0.5
-	return topAbove, if deep then math.huge else 0
+	return topAbove
 end
 
 -- How far the obstacle's top (at `topY`) runs on along `dir` past `start`, probing down every half stud.
@@ -182,8 +179,9 @@ local function stepMantle(ctx: Ctx, state: CharacterController.State, now: numbe
 end
 
 -- A vault carries the body over the whole obstacle along a fixed arc, from where it took off to the floor past the far
--- edge, so touching the obstacle's top never ends it early. Horizontal speed is kept; it lasts at least Vault.Seconds,
--- longer when the obstacle is deep for the speed.
+-- edge, so touching the obstacle's top never ends it early; a deep platform (its top runs on past Vault.MaxDepth) is
+-- vaulted onto instead, landing on its top just past the edge. Horizontal speed is kept; it lasts at least
+-- Vault.Seconds, longer when the obstacle is deep for the speed.
 local function startVault(
 	ctx: Ctx,
 	state: CharacterController.State,
@@ -197,7 +195,8 @@ local function startVault(
 	local stand = state.Y - feet.Y
 	local edge = Vector3.new(hit.Position.X, feet.Y, hit.Position.Z)
 	local depth = topDepth(ctx, edge, dir, feet.Y + top)
-	local land = edge + dir * (depth + cfg.BodyRadius + 0.3)
+	local onto = depth >= cfg.Vault.MaxDepth
+	local land = edge + dir * (if onto then cfg.BodyRadius + 1 else depth + cfg.BodyRadius + 0.3)
 	local below = Workspace:Raycast(Vector3.new(land.X, feet.Y + top + 1, land.Z), -UP * (top + 12), ctx.Params)
 	local toY = if solid(below) then (below :: RaycastResult).Position.Y + stand else state.Y
 	ctx.VaultFrom = Vector3.new(state.X, state.Y, state.Z)
@@ -304,8 +303,8 @@ local function handleAhead(ctx: Ctx, state: CharacterController.State, r: Result
 		return
 	end
 	local normal = flat((hit :: RaycastResult).Normal)
-	local top, depth = measureObstacle(ctx, feet, dir, hit :: RaycastResult, height)
-	local kind = ParkourMath.Classify(top, depth, speed)
+	local top = measureObstacle(ctx, feet, dir, hit :: RaycastResult, height)
+	local kind = ParkourMath.Classify(top, speed)
 	if kind == "Vault" and ctx.Move == "None" then
 		startVault(ctx, state, feet, dir, hit :: RaycastResult, top, speed, now)
 	elseif kind == "Mantle" and ctx.Move == "None" then

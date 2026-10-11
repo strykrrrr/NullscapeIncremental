@@ -22,12 +22,13 @@ function ParkourMath.SlideAlong(vx: number, vz: number, nx: number, nz: number):
 	return vx - nx * into, vz - nz * into
 end
 
--- What an obstacle in front of you is, from its top's height above your feet and its depth (studs to its far side, or
--- math.huge for a wall or a platform you can't see past): "Step", "Vault", "Mantle" or "Wall".
-function ParkourMath.Classify(topAboveFeet: number, depth: number, speed: number): string
+-- What an obstacle in front of you is, from its top's height above your feet (math.huge for a wall you can't see the
+-- top of): "Step", "Vault", "Mantle" or "Wall". Anything waist-high taken at speed is a vault: over it when it is
+-- thin, onto it when it is a deep platform (ParkourController measures the depth and decides where to land).
+function ParkourMath.Classify(topAboveFeet: number, speed: number): string
 	if topAboveFeet <= cfg.StepHeight then
 		return "Step"
-	elseif topAboveFeet <= cfg.Vault.MaxHeight and depth <= cfg.Vault.MaxDepth and speed >= cfg.Vault.MinSpeed then
+	elseif topAboveFeet <= cfg.Vault.MaxHeight and speed >= cfg.Vault.MinSpeed then
 		return "Vault"
 	elseif topAboveFeet <= cfg.Mantle.MaxHeight then
 		return "Mantle"

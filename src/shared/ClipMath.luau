@@ -1,6 +1,7 @@
 -- ClipMath: which character clip shows for a pose state, how fast it plays and how quickly it fades in. Pure (no
--- instances): PoseController asks every frame and hands the answer to ClipPlayer. States without a clip (mantle, wall
--- climb, stumble, dead) return nil and stay procedural (PoseMath). Numbers in Config.Clips.
+-- instances): PoseController asks every frame and hands the answer to ClipPlayer. Every state has a clip; moves
+-- without one of their own yet borrow the nearest (mantle: vault, wall climb: run, stumble: land, dead: fall).
+-- Numbers in Config.Clips.
 -- Must not touch instances or know about tracks: a clip's length is applied by ClipPlayer (Seconds -> playback rate).
 
 local Config = require(script.Parent.Config)
@@ -24,7 +25,7 @@ local function locomotion(speed: number): Choice
 	return { Name = name, Rate = math.clamp(speed / reference, cfg.MinRate, cfg.MaxRate), Fade = cfg.FadeSeconds }
 end
 
-function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
+function ClipMath.Choose(state: string, input: PoseMath.Input): Choice
 	if state == "Idle" then
 		return { Name = "Idle", Rate = 1, Fade = cfg.FadeSeconds }
 	elseif state == "Move" then
@@ -64,8 +65,16 @@ function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
 	elseif state == "Vault" then
 		local seconds = if (input.MoveLength or 0) > 0 then input.MoveLength :: number else Config.Parkour.Vault.Seconds
 		return { Name = "Vault", Seconds = seconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Mantle" then
+		return { Name = "Vault", Seconds = Config.Parkour.Mantle.Seconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "WallClimb" then
+		return { Name = "Run", Rate = cfg.WallClimbRate, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Stumble" then
+		return { Name = "Land", Seconds = Config.Parkour.Stumble.Seconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Dead" then
+		return { Name = "Fall", Rate = 1, Fade = cfg.FadeSeconds }
 	end
-	return nil
+	return locomotion(input.Speed)
 end
 
 return ClipMath

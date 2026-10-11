@@ -39,9 +39,10 @@ return function(test, expect)
 		end
 	end)
 
-	test("states without a clip stay procedural", function()
-		for _, state in { "Mantle", "WallClimb", "Stumble", "Dead" } do
-			expect(ClipMath.Choose(state, input()) == nil, state .. " should be procedural")
+	test("moves without their own clip borrow the nearest one", function()
+		local borrowed = { Mantle = "Vault", WallClimb = "Run", Stumble = "Land", Dead = "Fall" }
+		for state, clip in borrowed do
+			expect(ClipMath.Choose(state, input()).Name == clip, state .. " should play " .. clip)
 		end
 	end)
 

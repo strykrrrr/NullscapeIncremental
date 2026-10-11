@@ -11,7 +11,7 @@ a folder another session uses; one branch and worktree per session. Older docs (
 ## Project facts
 - Rojo project: files in `src/` are the source of truth. Never edit scripts directly in Studio; edit files and let Rojo sync.
 - Roblox Studio is connected over MCP: use it to inspect the place, play-test and read the console.
-- Character rig is **R15**, animated procedurally by `PoseController` + `PoseMath` (Roblox default animations are disabled). Movement is custom (`MovementController`, `CharacterController`); the Humanoid only handles health.
+- Character rig is **R15**, animated by our own clips made in Blender (`assets/anims/blender`), played by `PoseController` (state from `PoseMath`, clip from `ClipMath`, tracks in `ClipPlayer`); no procedural poses, Roblox default animations are disabled. Movement is custom (`MovementController`, `CharacterController`); the Humanoid only handles health.
 - Numbers use the project's own `BigNum` (mantissa;exponent strings). Never store currencies as plain numbers.
 - Colours, materials and lighting come only from `ReplicatedStorage/Shared/VisualStyle`.
 - `DebugService` / `DebugCommand` must stay Studio-only (`RunService:IsStudio()`).
