@@ -29,17 +29,17 @@ KEY_POSES = {
     4: {  # DIVE
         "relative": True, "height": -1.3, "lean": 100, "chest_lean": 28, "head_pitch": -40,
         "R_leg": (70, 120, 30), "L_leg": (62, 112, 30),
-        "R_arm": (70, 100, 10, 24), "L_arm": (64, 104, 10, 26),
+        "R_arm": (40, 120, 10, 24), "L_arm": (36, 124, 10, 26),
     },
     7: {  # OVER
         "relative": True, "height": -0.3, "lean": 180, "chest_lean": 34, "head_pitch": -44,
         "R_leg": (112, 140, 30), "L_leg": (104, 138, 30),
-        "R_arm": (54, 112, 10, 20), "L_arm": (50, 116, 10, 22),
+        "R_arm": (40, 124, 10, 20), "L_arm": (36, 126, 10, 22),
     },
     10: {  # BACK
         "relative": True, "height": -1.2, "lean": 270, "chest_lean": 26, "head_pitch": -30,
         "R_leg": (100, 138, 20), "L_leg": (94, 134, 22),
-        "R_arm": (60, 90, 6, 24), "L_arm": (56, 94, 6, 26),
+        "R_arm": (50, 104, 6, 24), "L_arm": (46, 108, 6, 26),
     },
     13: {  # FEET
         "relative": True, "height": -1.0, "lean": 380, "chest_lean": 14, "head_pitch": 6,

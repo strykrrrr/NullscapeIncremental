@@ -19,20 +19,20 @@ _BASE = {"relative": True, "height": 0.0, "lean": 65}
 
 POSE_A = {
     **_BASE, "chest_lean": -16, "head_pitch": 34,
-    "R_leg": (26, 84, 30, 18), "L_leg": (20, 92, 34, 16),
-    "R_arm": (26, 78, 6, 82), "L_arm": (32, 84, 8, 78),
+    "R_leg": (-4, 72, 30, 18), "L_leg": (-10, 80, 34, 16),
+    "R_arm": (26, 44, 6, 82), "L_arm": (32, 50, 8, 78),
     "pelvis_roll": 3, "chest_roll": -2, "pelvis_yaw": 2, "chest_yaw": -3,
 }
 POSE_B = {
     **_BASE, "chest_lean": -19, "head_pitch": 38,
-    "R_leg": (22, 90, 34, 20), "L_leg": (24, 86, 30, 20),
-    "R_arm": (30, 82, 8, 86), "L_arm": (28, 80, 6, 86),
+    "R_leg": (-8, 78, 34, 20), "L_leg": (-6, 74, 30, 20),
+    "R_arm": (30, 48, 8, 86), "L_arm": (28, 46, 6, 86),
     "pelvis_roll": 0, "chest_roll": 0, "pelvis_yaw": -1, "chest_yaw": 1,
 }
 POSE_C = {
     **_BASE, "chest_lean": -16, "head_pitch": 34,
-    "R_leg": (19, 94, 34, 16), "L_leg": (27, 82, 30, 18),
-    "R_arm": (33, 86, 8, 77), "L_arm": (25, 76, 6, 83),
+    "R_leg": (-11, 82, 34, 16), "L_leg": (-3, 70, 30, 18),
+    "R_arm": (33, 52, 8, 77), "L_arm": (25, 42, 6, 83),
     "pelvis_roll": -3, "chest_roll": 2, "pelvis_yaw": -2, "chest_yaw": 3,
 }
 KEY_POSES = {1: POSE_A, 17: POSE_B, 33: POSE_C, 49: POSE_A}
