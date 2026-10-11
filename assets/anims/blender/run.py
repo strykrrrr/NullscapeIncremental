@@ -80,13 +80,15 @@ for _f in KEY_POSES:
     KEYS[_f + HALF] = mirror(_pose(_f))
 KEYS[2 * HALF + 1] = KEYS[1]
 
-# Ground contact, solved only at the key frames so the curves stay sparse and smooth: the supporting leg is fitted
-# (ik.solve) so its toe sits on the floor on one straight track that moves back at a constant 0.38 studs/frame
-# (11.4 studs/s at 30 fps: play the clip at run speed / 11.4). (side, toe y, foot pitch toes-down, hip_out)
-STRIDE_SPEED = 0.38
-_TOE_AT_CONTACT = 1.1
+# Ground contact: on every frame the supporting foot is down (1-6), ik.solve fits only that leg so its toe sits on
+# the floor on one straight track moving back at a constant 0.4 studs/frame (12 studs/s at 30 fps: play the clip at
+# run speed / 12). The body's height stays on the sparse keys below, so its curve stays smooth.
+# (side, toe y, foot pitch toes-down, hip_out)
+STRIDE_SPEED = 0.4
+_TOE_AT_CONTACT = 1.15
+_PITCH = {1: 0, 2: 0, 3: 0, 4: 4, 5: 16, 6: 40}
 STANCE = {}
-for _f, _pitch in ((1, -5), (3, 0), (6, 40)):
+for _f, _pitch in _PITCH.items():
     _toe = _TOE_AT_CONTACT - STRIDE_SPEED * (_f - 1)
     STANCE[_f] = ("Right", _toe, _pitch, 0)
     STANCE[_f + HALF] = ("Left", _toe, _pitch, 0)
