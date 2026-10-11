@@ -5,6 +5,8 @@ separation. The front leg lands nearly straight and only softens ~25 degrees; th
 toe-off and only folds during recovery; the recovering foot lifts behind, passes under the hips and drives the knee
 forward, then unfolds into extension before landing. Modest lean (~16 degrees), subtle hip/shoulder counter-rotation,
 arms swinging evenly forward and back from the shoulders against the legs, hands kept in the direction of travel.
+v6 (user: arms and upper body still stiff): arm swing ~70/80 degrees forward/back, elbows 60-110, chest twisting
+~30 against the hips with a shoulder dip, the chest pitching once per step, the head holding still in the world.
 
 Thighs are written as world angles (forward of straight down) so the lean cannot bend them by accident; _pose turns
 them into the rig's hip values (hip = thigh + pelvis lean). Frames 1-8 are the right step; 9-16 mirror them.
@@ -60,18 +62,23 @@ def _pose(frame):
     c = _cos(frame, lag=1)  # the arms and torso peak a frame after contact
     right = STANCE_SEED[i] if frame <= 5 else SWING[i - 5]
     left = SWING[i + 3]  # the left leg is 8 frames (half a cycle) behind the right
-    arm_center = lean + chest_lean - 8  # cancels the lean so the swing is even about the vertical
+    c2 = math.cos(4 * math.pi * (frame - 1) / (2 * HALF))  # twice per cycle: once per step
+    # Arms: big, even swings from the shoulder. In the world the upper arm reaches ~70 forward and ~80 back; the
+    # elbow closes to ~110 as the hand comes up in front and opens to ~60 on the back swing.
+    arm_center = lean + chest_lean - 5
     pose = {
         "height": BOUNCE[i],
         "lean": lean,
-        "chest_lean": chest_lean,
-        "pelvis_yaw": 8 * c,  # right hip forward with the right leg
-        "chest_yaw": -12 * c,  # shoulders counter-rotate
-        "head_yaw": 5 * c,  # head keeps facing the run
-        "head_pitch": 10,
-        "pelvis_roll": 3 * math.sin(math.pi * i / 4) if frame <= 5 else 0,  # settles over the stance leg
-        "L_shoulder": arm_center + 50 * c, "L_elbow": 80 + 20 * c, "L_shoulder_out": 3,
-        "R_shoulder": arm_center - 50 * c, "R_elbow": 80 - 20 * c, "R_shoulder_out": 3,
+        "chest_lean": chest_lean + 3 * c2,  # the chest dips forward on each landing and lifts in flight
+        "pelvis_yaw": 14 * c,  # right hip forward with the right leg
+        "chest_yaw": -30 * c,  # shoulders counter-rotate hard against the hips (net ~16 the other way)
+        "chest_roll": -5 * c,  # the shoulder of the back-swinging arm dips
+        "head_yaw": 14 * c,  # the head holds still in the world: it undoes the chest twist
+        "head_roll": 4 * c,
+        "head_pitch": 10 - 3 * c2,
+        "pelvis_roll": 5 * math.sin(math.pi * i / 4) if frame <= 5 else 0,  # settles over the stance leg
+        "L_shoulder": arm_center + 75 * c, "L_elbow": 85 + 25 * c, "L_shoulder_out": 4 - 4 * c,
+        "R_shoulder": arm_center - 75 * c, "R_elbow": 85 - 25 * c, "R_shoulder_out": 4 + 4 * c,
     }
     pose.update(_leg("R_", *right, lean))
     pose.update(_leg("L_", *left, lean))

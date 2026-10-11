@@ -48,7 +48,7 @@ def mirror(pose):
             out["R_" + key[2:]] = value
         else:
             out[key] = value
-    for key in ("pelvis_yaw", "chest_yaw", "head_yaw", "pelvis_roll"):
+    for key in ("pelvis_yaw", "chest_yaw", "head_yaw", "pelvis_roll", "chest_roll", "head_roll"):
         if key in out:
             out[key] = -out[key]
     return out
@@ -58,7 +58,8 @@ def to_bones(pose, rest):
     """Body-terms pose -> {bone: {"rotation_quaternion": ..., "location": ...}} for apply_pose.
 
     Body terms (degrees; studs for height): height, lean (pelvis forward), pelvis_yaw, pelvis_roll (+ dips toward
-    the right side, i.e. onto a right stance leg), chest_lean, chest_yaw,
+    the right side, i.e. onto a right stance leg), chest_lean, chest_yaw, chest_roll and head_roll (same sign as
+    pelvis_roll),
     head_pitch (+ looks up), head_yaw, and per side (R_ / L_): hip (+ forward), hip_out, knee (+ bends), ankle
     (+ toes down), shoulder (+ forward), shoulder_out, elbow (+ bends).
     """
@@ -68,8 +69,8 @@ def to_bones(pose, rest):
             "rotation_quaternion": _quat(-g("lean", 0), g("pelvis_yaw", 0), -g("pelvis_roll", 0)),
             "location": [0, g("height", 0), 0],
         },
-        "UpperTorso": {"rotation_quaternion": _quat(-g("chest_lean", 0), g("chest_yaw", 0), 0)},
-        "Head": {"rotation_quaternion": _quat(g("head_pitch", 0), g("head_yaw", 0), 0)},
+        "UpperTorso": {"rotation_quaternion": _quat(-g("chest_lean", 0), g("chest_yaw", 0), -g("chest_roll", 0))},
+        "Head": {"rotation_quaternion": _quat(g("head_pitch", 0), g("head_yaw", 0), -g("head_roll", 0))},
     }
     for side in SIDES:
         p = side[0] + "_"
