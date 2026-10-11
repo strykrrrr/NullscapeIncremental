@@ -75,14 +75,7 @@ KEYS[LOOP[1]] = KEYS[1]
 
 HEIGHT = {f: KEYS[f]["height"] for f in KEYS}
 
-# Both feet planted on every key: (side, toe y, foot pitch, hip_out). Right foot a little ahead, left a little behind,
-# both flat. When the hips sway sideways the legs angle in or out (hip_out, + = outward) so the feet stay put.
-import math
-
-_LEG_DROP = 1.88  # hip joint to ankle, standing
-_FEET = (("Right", 0.65), ("Left", 0.15))
-STANCE = {}
-for _f, _k in KEY_POSES.items():
-    _lean_out = math.degrees(math.atan2(_k["sway"], _LEG_DROP))
-    STANCE[_f] = [(side, toe, 0, _lean_out if side == "Right" else -_lean_out) for side, toe in _FEET]
-STANCE[LOOP[1]] = STANCE[1]
+# Both feet planted on every key: (side, toe y, foot pitch, hip_out, foot x). Right foot a little ahead, left a little
+# behind, both flat, each kept at its own x while the hips sway over them (ik.solve angles the legs to suit).
+_FEET = (("Right", 0.65, 0.5), ("Left", 0.15, -0.5))
+STANCE = {f: [(side, toe, 0, 0, x) for side, toe, x in _FEET] for f in KEYS}

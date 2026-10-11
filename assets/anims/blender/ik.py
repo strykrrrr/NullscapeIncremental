@@ -27,14 +27,17 @@ def _ankle_target(toe_y, pitch):
     return heel_y + TOE_AHEAD * math.cos(p), GROUND_Z + ANKLE_ABOVE_SOLE * math.cos(p) + TOE_AHEAD * math.sin(-p)
 
 
-def _solve_leg(armature, side, target, foot_pitch, hip_out, frame, iterations=4):
-    """Sets and keys hip/knee/ankle so the ankle lands on `target` (y, z) and the foot sits at `foot_pitch`."""
+def _solve_leg(armature, side, target, foot_pitch, hip_out, frame, foot_x=None, iterations=6):
+    """Sets and keys hip/knee/ankle so the ankle lands on `target` (y, z) and the foot sits at `foot_pitch`. With
+    `foot_x` the thigh also swings sideways until the ankle sits at that x (feet stay put while the hips sway);
+    otherwise it keeps the fixed sideways angle `hip_out` (+ = outward)."""
     import bpy
 
     pose = armature.pose.bones
     thigh, shin, foot = pose[side + "UpperLeg"], pose[side + "LowerLeg"], pose[side + "Foot"]
     l1, l2 = thigh.bone.length, shin.bone.length
     out = 1 if side == "Right" else -1
+    side_angle = out * hip_out  # local Z of the thigh: + swings either leg towards world +X
     thigh_world = shin_world = 0.0
     for _ in range(iterations):
         bpy.context.view_layer.update()
@@ -49,7 +52,10 @@ def _solve_leg(armature, side, target, foot_pitch, hip_out, frame, iterations=4)
         now_vec = (armature.matrix_world @ thigh.tail) - hip
         now = math.atan2(now_vec.y, -now_vec.z)
         hip_local = -math.degrees(_euler_x(thigh)) + math.degrees(want - now)
-        _set_x(thigh, -hip_local, out * hip_out)
+        if foot_x is not None:
+            ankle = armature.matrix_world @ shin.tail
+            side_angle += math.degrees(math.atan2(foot_x - ankle.x, max(hip.z - ankle.z, 0.5)))
+        _set_x(thigh, -hip_local, side_angle)
         _set_x(shin, math.degrees(knee))
         thigh_world, shin_world = want, want - knee
     bpy.context.view_layer.update()
@@ -69,8 +75,8 @@ def _set_x(bone, x_degrees, z_degrees=0.0):
 
 
 def solve(clip):
-    """Keys clip.HEIGHT on the root and solves every clip.STANCE frame (one (side, toe y, pitch, hip_out) tuple, or a
-    list of them when both feet are down). Returns the worst ankle miss in studs."""
+    """Keys clip.HEIGHT on the root and solves every clip.STANCE frame (one (side, toe y, pitch, hip_out[, foot x])
+    tuple, or a list of them when both feet are down). Returns the worst ankle miss in studs."""
     import bpy
 
     armature = bpy.data.objects[ARMATURE]
@@ -83,8 +89,10 @@ def solve(clip):
     worst = 0.0
     for frame, feet in sorted(clip.STANCE.items()):
         scene.frame_set(frame)
-        for side, toe_y, pitch, hip_out in feet if isinstance(feet, list) else [feet]:  # one foot or both
-            worst = max(worst, _solve_leg(armature, side, _ankle_target(toe_y, pitch), pitch, hip_out, frame))
+        for side, toe_y, pitch, hip_out, *foot_x in feet if isinstance(feet, list) else [feet]:  # one foot or both
+            target = _ankle_target(toe_y, pitch)
+            x = foot_x[0] if foot_x else None
+            worst = max(worst, _solve_leg(armature, side, target, pitch, hip_out, frame, x))
     _smooth(bpy.data.actions[clip.ACTION])
     return worst
 
