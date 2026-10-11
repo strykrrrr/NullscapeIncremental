@@ -24,6 +24,12 @@ return function(test, expect)
 				{ "Skydive", {} },
 				{ "Land", { LandStrength = 0.5 } },
 				{ "Roll", {} },
+				{ "Slide", {} },
+				{ "SlideExit", { Speed = 20 } },
+				{ "WallRun", { WallSide = 1 } },
+				{ "WallRun", { WallSide = -1 } },
+				{ "WallFlip", {} },
+				{ "Vault", {} },
 			}
 		do
 			local choice = ClipMath.Choose(case[1], input(case[2]))
@@ -32,7 +38,7 @@ return function(test, expect)
 	end)
 
 	test("states without a clip stay procedural", function()
-		for _, state in { "Slide", "SlideExit", "WallRun", "Vault", "Mantle", "Stumble", "Dead" } do
+		for _, state in { "Mantle", "WallClimb", "Stumble", "Dead" } do
 			expect(ClipMath.Choose(state, input()) == nil, state .. " should be procedural")
 		end
 	end)

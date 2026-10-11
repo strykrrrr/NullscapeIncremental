@@ -1,6 +1,6 @@
 -- ClipMath: which character clip shows for a pose state, how fast it plays and how quickly it fades in. Pure (no
--- instances): PoseController asks every frame and hands the answer to ClipPlayer. States without a clip (slide, wall
--- run, vault, mantle, stumble, dead) return nil and stay procedural (PoseMath). Numbers in Config.Clips.
+-- instances): PoseController asks every frame and hands the answer to ClipPlayer. States without a clip (mantle, wall
+-- climb, stumble, dead) return nil and stay procedural (PoseMath). Numbers in Config.Clips.
 -- Must not touch instances or know about tracks: a clip's length is applied by ClipPlayer (Seconds -> playback rate).
 
 local Config = require(script.Parent.Config)
@@ -45,6 +45,17 @@ function ClipMath.Choose(state: string, input: PoseMath.Input): Choice?
 		return { Name = "Land", Seconds = seconds, Fade = cfg.ImpactFadeSeconds }
 	elseif state == "Roll" then
 		return { Name = "Roll", Seconds = Config.Parkour.Roll.Seconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Slide" then
+		return { Name = "Slide", Rate = 1, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "SlideExit" then
+		return if input.Speed < 1.5 then { Name = "Idle", Rate = 1, Fade = cfg.FadeSeconds } else locomotion(input.Speed)
+	elseif state == "WallRun" then
+		local name = if (input.WallSide or 1) >= 0 then "WallRunR" else "WallRunL"
+		return { Name = name, Rate = 1, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "WallFlip" then
+		return { Name = "WallFlip", Seconds = Config.Parkour.WallFlip.Seconds, Fade = cfg.ImpactFadeSeconds }
+	elseif state == "Vault" then
+		return { Name = "Vault", Seconds = Config.Parkour.Vault.Seconds, Fade = cfg.ImpactFadeSeconds }
 	end
 	return nil
 end

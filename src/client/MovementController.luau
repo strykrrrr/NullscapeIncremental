@@ -342,10 +342,9 @@ local function bind(character: Model)
 			else nil
 		FlowMath.Step(flow, doing, speed, dt, now)
 
-		-- Face where we are going (turning at a limited rate, never snapping); lean back into a slide.
+		-- Face where we are going (turning at a limited rate, never snapping). The slide's lean back is in its clip.
 		yaw = MovementMath.Face(yaw, vx, vz, state.Grounded, dt)
-		local lean = if sliding then -0.2 else 0
-		root.CFrame = CFrame.new(state.X, state.Y, state.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(lean, 0, 0)
+		root.CFrame = CFrame.new(state.X, state.Y, state.Z) * CFrame.Angles(0, yaw, 0)
 		local snap = MovementController.Snapshot
 		snap.Speed, snap.VY, snap.Grounded, snap.Sliding, snap.Top = speed, state.VY, state.Grounded, sliding, top
 		snap.Yaw = yaw
