@@ -30,7 +30,7 @@ KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 KEYS[11] = run._pose(1)  # the run's stride pose
 # Root height on every frame, fitted in Blender so the lowest part of the body touches the floor as the hips rise
 # (keying only the key poses let the body sink 0.26 studs between them).
-HEIGHT = {1: -1.118, 2: -0.664, 3: -0.292, 4: -0.163, 5: -0.184, 6: -0.279, 7: -0.35, 8: -0.302, 9: -0.255,
+HEIGHT = {1: -1.569, 2: -0.97, 3: -0.358, 4: -0.163, 5: -0.172, 6: -0.27, 7: -0.35, 8: -0.302, 9: -0.255,
           10: -0.207, 11: -0.16}
 for _f in KEYS:
     KEYS[_f]["height"] = HEIGHT[_f]
