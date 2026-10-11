@@ -5,6 +5,7 @@ import animation_tools
 import poses
 
 ARMATURE = "__AnimRig_Armature"
+GROUND_Z = 1.81  # bottom of the feet at rest: the review ground line
 
 
 def block(clip, review_dir=None, label=None):
@@ -101,9 +102,16 @@ def strip(frames, out_path, side=True, size=320):
     if cam is None:
         cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
         coll.objects.link(cam)
+    ground = bpy.data.objects.get("Review_Ground")
+    if ground is None:
+        mesh = bpy.data.meshes.new("Review_Ground")
+        mesh.from_pydata([(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)], [], [(0, 1, 2, 3)])
+        ground = bpy.data.objects.new("Review_Ground", mesh)
+        coll.objects.link(ground)
+    ground.location.z = GROUND_Z
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = 6.4
-    target = Vector((0, 0, 4.5))
+    target = Vector((0, 0, 4.1))
     cam.location = target + (Vector((9, 0, 0)) if side else Vector((6.8, 8.8, 2.2)))
     direction = target - cam.location
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()

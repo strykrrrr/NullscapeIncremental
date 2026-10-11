@@ -1,9 +1,13 @@
 """Run cycle: 30 fps, 16-frame loop in place (frame 17 repeats frame 1 for the seam check).
 
-Brief (approved 2026-10-10): athletic, punchy. ~11 degrees lean, landing nearly under the hips on the ball of the foot,
-quick 2-frame compression, explosive toe-off, short compact flight with a fast heel recovery, head mostly steady.
-Hip angles are relative to the pelvis, which leans forward with "lean", so a thigh points (hip - lean)
-degrees forward in the world. Frames 1-7 are the right step; frames 9-15 mirror them for the left step.
+Brief (v2, 2026-10-11, from the user's reference stills): a low, driving parkour run. Torso leans ~40 degrees, long
+stride (front foot reaches far out, back leg extends far behind), whole arms swing big and nearly level at the ends of
+the swing, elbows open on the back swing and bend on the way forward; quick compression, explosive toe-off, short
+compact flight. v1 (11 degree lean, small swings) read as stiff.
+
+Hip angles are relative to the pelvis and shoulder angles to the chest, so with the body leaning a thigh points
+(hip - lean) degrees forward in the world and an arm (shoulder - lean - chest_lean). Frames 1-7 are the right step;
+frames 9-15 mirror them for the left step.
 """
 
 from poses import mirror
@@ -12,37 +16,37 @@ ACTION = "Run"
 FPS = 30
 LOOP = (1, 17)
 
-# Right foot lands.
+# Right foot reaches out and lands far ahead; left leg still extended behind.
 CONTACT = {
-    "height": -0.05, "lean": 8, "chest_lean": 3, "pelvis_yaw": 7, "chest_yaw": -13, "head_pitch": 9, "head_yaw": 3,
-    "R_hip": 30, "R_knee": 18, "R_ankle": 2,
-    "L_hip": -26, "L_knee": 62, "L_ankle": 22,
-    "L_shoulder": 34, "L_elbow": 86, "L_shoulder_out": 6,
-    "R_shoulder": -36, "R_elbow": 72, "R_shoulder_out": 8,
+    "height": -0.55, "lean": 24, "chest_lean": 14, "pelvis_yaw": 12, "chest_yaw": -20, "head_pitch": 30, "head_yaw": 6,
+    "R_hip": 72, "R_knee": 22, "R_ankle": -6,
+    "L_hip": -22, "L_knee": 34, "L_ankle": 30,
+    "L_shoulder": 118, "L_elbow": 38, "L_shoulder_out": 10,
+    "R_shoulder": -48, "R_elbow": 18, "R_shoulder_out": 14,
 }
-# Quick compression over the planted right foot.
+# Weight drops onto the right leg; left heel tucks as it swings through; arms pass the body.
 DOWN = {
-    "height": -0.26, "lean": 10, "chest_lean": 3, "pelvis_yaw": 3, "chest_yaw": -6, "head_pitch": 11, "head_yaw": 1,
-    "R_hip": 28, "R_knee": 36, "R_ankle": -8,
-    "L_hip": 4, "L_knee": 112, "L_ankle": 14,
-    "L_shoulder": 12, "L_elbow": 92, "L_shoulder_out": 6,
-    "R_shoulder": -16, "R_elbow": 80, "R_shoulder_out": 7,
+    "height": -0.78, "lean": 27, "chest_lean": 14, "pelvis_yaw": 4, "chest_yaw": -6, "head_pitch": 32, "head_yaw": 2,
+    "R_hip": 34, "R_knee": 58, "R_ankle": -14,
+    "L_hip": 30, "L_knee": 118, "L_ankle": 20,
+    "L_shoulder": 46, "L_elbow": 70, "L_shoulder_out": 8,
+    "R_shoulder": 20, "R_elbow": 62, "R_shoulder_out": 8,
 }
-# Explosive toe-off: right leg extends behind, left knee drives up.
+# Explosive toe-off: right leg drives long behind, left knee punches forward and up.
 PUSH = {
-    "height": 0.04, "lean": 9, "chest_lean": 3, "pelvis_yaw": -5, "chest_yaw": 10, "head_pitch": 9, "head_yaw": -2,
-    "R_hip": -24, "R_knee": 12, "R_ankle": 34,
-    "L_hip": 48, "L_knee": 88, "L_ankle": 6,
-    "L_shoulder": -32, "L_elbow": 74, "L_shoulder_out": 8,
-    "R_shoulder": 32, "R_elbow": 86, "R_shoulder_out": 6,
+    "height": -0.42, "lean": 25, "chest_lean": 14, "pelvis_yaw": -10, "chest_yaw": 18, "head_pitch": 30, "head_yaw": -5,
+    "R_hip": -18, "R_knee": 14, "R_ankle": 42,
+    "L_hip": 98, "L_knee": 92, "L_ankle": 8,
+    "L_shoulder": -44, "L_elbow": 22, "L_shoulder_out": 14,
+    "R_shoulder": 112, "R_elbow": 44, "R_shoulder_out": 10,
 }
-# Brief flight: right heel snaps up, left leg reaches out to land.
+# Short flight: right heel snaps up behind, left leg unfolds to reach for the next landing.
 FLIGHT = {
-    "height": 0.14, "lean": 8, "chest_lean": 3, "pelvis_yaw": -7, "chest_yaw": 13, "head_pitch": 9, "head_yaw": -3,
-    "R_hip": -14, "R_knee": 78, "R_ankle": 20,
-    "L_hip": 38, "L_knee": 22, "L_ankle": -4,
-    "L_shoulder": -34, "L_elbow": 72, "L_shoulder_out": 8,
-    "R_shoulder": 34, "R_elbow": 86, "R_shoulder_out": 6,
+    "height": -0.34, "lean": 24, "chest_lean": 14, "pelvis_yaw": -13, "chest_yaw": 21, "head_pitch": 30, "head_yaw": -6,
+    "R_hip": -24, "R_knee": 70, "R_ankle": 26,
+    "L_hip": 88, "L_knee": 46, "L_ankle": -2,
+    "L_shoulder": -50, "L_elbow": 18, "L_shoulder_out": 14,
+    "R_shoulder": 122, "R_elbow": 36, "R_shoulder_out": 10,
 }
 
 KEYS = {
