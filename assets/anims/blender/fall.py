@@ -1,38 +1,38 @@
-"""Fall: 30 fps, 24-frame loop (frame 25 repeats frame 1), played while airborne and coming down.
+"""Fall: 30 fps, 32-frame loop (frame 33 repeats frame 1), played while airborne and coming down.
 
-Brief (2026-10-11): picks up from the top of Jump (or walking off an edge). Legs hang a little open and bent, ready
-to land, one ahead of the other; arms out to the sides for balance, elbows soft. A slow flutter (the legs and arms
-trade places a little, the hips and shoulders rock) keeps it alive without reading as swimming. The head tips down
-slightly to look for the ground. Long falls are handled separately (the skydive).
+Brief (v2, 2026-10-11; user: v1 was stiff and awkward): a slow float, not a twitch. Arms up and out to the sides
+(air pushes them up), legs hanging below the body reaching for the ground with the knees soft, head tipped down to
+find the landing. Every half loop the legs and arms trade places a little and the hips rock, and the motion rolls
+down each limb (upper arm -> forearm -> hand, thigh -> shin -> foot trail one another), so it waves instead of
+switching. Frame 1 is Jump's last pose exactly, so takeoff flows straight in.
 """
 
 from poses import from_world
 
 ACTION = "Fall"
 FPS = 30
-LOOP = (1, 25)
+LOOP = (1, 33)
 
-KEY_POSES = {
-    1: {
-        "height": 0.05, "lean": 4, "chest_lean": 2, "head_pitch": -4,
-        "R_leg": (22, 42, 8), "L_leg": (0, 24, 14),
-        "R_arm": (16, 35, 0, 58), "L_arm": (4, 30, 0, 64),
-        "pelvis_roll": 2, "chest_roll": -2, "pelvis_yaw": 2, "chest_yaw": -3,
-    },
-    13: {
-        "height": 0.05, "lean": 5, "chest_lean": 2, "head_pitch": -6,
-        "R_leg": (12, 30, 10), "L_leg": (10, 40, 8),
-        "R_arm": (6, 30, 0, 66), "L_arm": (16, 38, 0, 56),
-        "pelvis_roll": -2, "chest_roll": 2, "pelvis_yaw": -2, "chest_yaw": 3,
-    },
+POSE_A = {
+    "height": 0.1, "lean": 2, "chest_lean": 1, "head_pitch": -8,
+    "R_leg": (26, 38, 12), "L_leg": (4, 22, 20),
+    "R_arm": (34, 40, 0, 70), "L_arm": (18, 34, 0, 80),
+    "pelvis_roll": 3, "chest_roll": -2, "pelvis_yaw": 3, "chest_yaw": -4,
 }
-KEY_POSES[25] = KEY_POSES[1]
+POSE_B = {
+    "height": 0.1, "lean": 3, "chest_lean": 1, "head_pitch": -10,
+    "R_leg": (12, 26, 16), "L_leg": (20, 40, 12),
+    "R_arm": (20, 34, 0, 80), "L_arm": (32, 42, 0, 70),
+    "pelvis_roll": -3, "chest_roll": 2, "pelvis_yaw": -3, "chest_yaw": 4,
+}
+KEY_POSES = {1: POSE_A, 17: POSE_B, 33: POSE_A}
 
-# Arms and hands lag the body so the flutter rolls out to the fingertips.
+# The flutter rolls out along every limb: each joint trails the one above it.
 OVERLAP = {
-    "RightUpperArm": 2, "RightLowerArm": 3, "RightHand": 4,
-    "LeftUpperArm": 2, "LeftLowerArm": 3, "LeftHand": 4,
-    "Head": 2,
+    "RightUpperArm": 2, "RightLowerArm": 5, "RightHand": 8,
+    "LeftUpperArm": 3, "LeftLowerArm": 6, "LeftHand": 9,
+    "RightLowerLeg": 2, "RightFoot": 5, "LeftLowerLeg": 3, "LeftFoot": 6,
+    "Head": 3,
 }
 
 KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
