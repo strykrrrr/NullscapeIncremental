@@ -1,7 +1,7 @@
 """Slide recovery: 30 fps, 11 frames, played as a slide ends (over Config.Pose.SlideExitSettleSeconds). Brief
 (2026-10-11, the user's phase 5): the game raises the body back to standing height the moment the slide ends, so
-frame 1 is the slide pose sat on the normal floor; the trailing foot plants under the hips and the weight shifts
-forward (frame 4), the hips rise as the body leans into the run (frame 7), ending on the run's stride pose
+frame 1 is the slide pose sat on the normal floor; the front foot plants and the weight shifts
+forward over it, the back knee leaving the floor (frame 4), the hips rise as the body leans into the run (frame 7), ending on the run's stride pose
 (frame 11) so the sprint picks straight up. Both feet are fitted to the floor once planted.
 """
 
@@ -17,9 +17,9 @@ FPS = 30
 
 KEY_POSES = {
     1: copy.deepcopy(slide.SLIDE),
-    4: {"relative": True, "height": 0.0, "lean": 8, "chest_lean": 10, "head_pitch": 6, "pelvis_yaw": 8,
-        "chest_yaw": -8, "pelvis_roll": 8, "R_leg": (60, 70, 0, 0), "L_leg": (10, 115, 10, 10),
-        "R_arm": (20, 40, 4, 22), "L_arm": (40, 50, 0, 40)},  # back leg pulled under, weight forward
+    4: {"height": 0.0, "lean": 18, "chest_lean": 8, "head_pitch": 8, "pelvis_yaw": 8, "chest_yaw": -8,
+        "pelvis_roll": -3, "R_leg": (45, 85, 0, 3), "L_leg": (5, 100, 130, 8),
+        "R_arm": (20, 40, 4, 22), "L_arm": (30, 50, 0, 30)},  # front foot planted, weight over it, knee leaving
     7: {"height": -0.35, "lean": 16, "chest_lean": 8, "head_pitch": 12, "pelvis_yaw": 4, "chest_yaw": -14,
         "R_leg": (30, 50, 0), "L_leg": (-10, 70, 20), "R_arm": (-40, 50, -6, 16), "L_arm": (50, 100, 6, 16)},
 }
@@ -30,7 +30,7 @@ KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 KEYS[11] = run._pose(1)  # the run's stride pose
 # Root height on every frame, fitted in Blender so the lowest part of the body touches the floor as the hips rise
 # (keying only the key poses let the body sink 0.26 studs between them).
-HEIGHT = {1: -1.569, 2: -0.97, 3: -0.358, 4: -0.163, 5: -0.172, 6: -0.27, 7: -0.35, 8: -0.302, 9: -0.255,
+HEIGHT = {1: -0.724, 2: -0.6, 3: -0.5, 4: -0.4, 5: -0.35, 6: -0.35, 7: -0.35, 8: -0.302, 9: -0.255,
           10: -0.207, 11: -0.16}
 for _f in KEYS:
     KEYS[_f]["height"] = HEIGHT[_f]
