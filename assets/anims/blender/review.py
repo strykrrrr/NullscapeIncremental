@@ -49,6 +49,49 @@ def foot_track(clip, side, frames):
     return track
 
 
+def body_low(frame, floor=GROUND_Z):
+    """How far the lowest point of the whole body sits above `floor` on `frame` (negative = through it), and which
+    part it is."""
+    import bpy
+
+    bpy.context.scene.frame_set(frame)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    review = bpy.data.collections.get("Review")
+    low, part = float("inf"), None
+    for obj in bpy.data.objects:
+        if obj.type != "MESH" or (review and obj.name in review.objects):
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        z = min((evaluated.matrix_world @ v.co).z for v in evaluated.data.vertices)
+        if z < low:
+            low, part = z, obj.name
+    return low - floor, part
+
+
+def fit_heights(clip, frames):
+    """Root heights that put the body's lowest point exactly on the clip's floor on each of `frames` (the clip must
+    already be built). Two passes, since the frame's root height is the only thing that changes."""
+    floor = GROUND_Z + getattr(clip, "GROUND_RAISE", 0.0)
+    heights = {}
+    for frame in frames:
+        height = clip.KEYS[frame]["height"] if frame in clip.KEYS else clip.HEIGHT[frame]
+        for _ in range(2):
+            gap, _part = body_low(frame, floor)
+            height = round(height - gap, 3)
+            _key_height(frame, height)
+        heights[frame] = height
+    return heights
+
+
+def _key_height(frame, height):
+    import bpy
+
+    root = bpy.data.objects[ARMATURE].pose.bones["LowerTorso"]
+    bpy.context.scene.frame_set(frame)
+    root.location[1] = height
+    root.keyframe_insert("location", index=1, frame=frame, group="LowerTorso")
+
+
 def _delay(curve, frames, loop):
     """Shifts a curve's keys later by `frames`. On a loop the keys pushed past the end wrap round to the start (one
     period earlier), and the loop's first and last frames get explicit keys (the audit and the exporter need them)."""
