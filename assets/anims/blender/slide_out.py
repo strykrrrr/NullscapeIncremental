@@ -18,7 +18,7 @@ FPS = 30
 KEY_POSES = {
     1: copy.deepcopy(slide.SLIDE),
     4: {"height": 0.0, "lean": 18, "chest_lean": 8, "head_pitch": 8, "pelvis_yaw": 8, "chest_yaw": -8,
-        "pelvis_roll": -3, "R_leg": (45, 85, 0, 3), "L_leg": (5, 100, 130, 8),
+        "pelvis_roll": -3, "R_leg": (50, 95, 0, 3), "L_leg": (-5, 70, 50, 8),
         "R_arm": (20, 40, 4, 22), "L_arm": (30, 50, 0, 30)},  # front foot planted, weight over it, knee leaving
     7: {"height": -0.35, "lean": 16, "chest_lean": 8, "head_pitch": 12, "pelvis_yaw": 4, "chest_yaw": -14,
         "R_leg": (30, 50, 0), "L_leg": (-10, 70, 20), "R_arm": (-40, 50, -6, 16), "L_arm": (50, 100, 6, 16)},
@@ -30,8 +30,8 @@ KEYS = {f: from_world(k) for f, k in KEY_POSES.items()}
 KEYS[11] = run._pose(1)  # the run's stride pose
 # Root height on every frame, fitted in Blender so the lowest part of the body touches the floor as the hips rise
 # (keying only the key poses let the body sink 0.26 studs between them).
-HEIGHT = {1: -0.724, 2: -0.6, 3: -0.5, 4: -0.4, 5: -0.35, 6: -0.35, 7: -0.35, 8: -0.302, 9: -0.255,
-          10: -0.207, 11: -0.16}
+HEIGHT = {1: -0.714, 2: -0.6, 3: -0.391, 4: -0.41, 5: -0.345, 6: -0.316, 7: -0.35, 8: -0.302, 9: -0.255,
+          10: -0.065, 11: -0.038}
 for _f in KEYS:
     KEYS[_f]["height"] = HEIGHT[_f]
 
